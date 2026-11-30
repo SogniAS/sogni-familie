@@ -91,7 +91,7 @@ const Back={
 };
 
 /* ---------- state ---------- */
-const S={listSeg:'handle',hub:null,cal:'ar',year:new Date().getFullYear(),fid:null,mid:null,fam:null,items:[],priv:[],fr:[],acts:[],feeds:[],tab:'idag',week:0,todoWho:'alle',dinMonth:new Date().getMonth()+1,seen:null,unsubs:[],loaded:{fam:false,items:false,acts:false}};
+const S={listSeg:'handle',hub:null,pack:null,cal:'ar',year:new Date().getFullYear(),fid:null,mid:null,fam:null,items:[],priv:[],fr:[],acts:[],feeds:[],tab:'idag',week:0,todoWho:'alle',dinMonth:new Date().getMonth()+1,seen:null,unsubs:[],loaded:{fam:false,items:false,acts:false}};
 const me=()=>S.fam&&S.fam.members.find(m=>m.id===S.mid);
 const member=id=>S.fam&&S.fam.members.find(m=>m.id===id);
 const mname=id=>{const m=member(id);return m?m.name:'Noen'};
@@ -354,14 +354,37 @@ idag:{
 lister:{
   mount(el){const n=items('shop').filter(x=>!x.done).length,t=items('todo').filter(x=>!x.done).length;
     el.innerHTML=`<div class="sechead"><div><div class="eyebrow">Lister</div><h2>Familiens lister</h2></div></div>
-    <div class="seg seg3" role="tablist">${[['handle','Handleliste'],['gjore','Gjøremål'],['notater','Notater']].map(([k,l])=>`<button data-ls="${k}" aria-pressed="${S.listSeg===k}">${l}</button>`).join('')}</div><div id="lsub"></div>`;
+    <div class="seg seg3" role="tablist">${[['handle','Handleliste'],['gjore','Gjøremål'],['pakk','Pakkeliste'],['notater','Notater']].map(([k,l])=>`<button data-ls="${k}" aria-pressed="${S.listSeg===k}">${l}</button>`).join('')}</div><div id="lsub"></div>`;
     el.querySelectorAll('[data-ls]').forEach(b=>b.onclick=()=>{S.listSeg=b.dataset.ls;setTab('lister')});
     VIEWS[S.listSeg].mount($('#lsub'))},
   paint(){VIEWS[S.listSeg].paint()}},
+pakk:{
+  mount(el){el.innerHTML=`<div class="chips" id="pchips" style="margin-bottom:12px"></div><div id="pbody"></div>`},
+  paint(){const lists=packLists();if(!lists.find(l=>l.id===S.pack))S.pack=lists.length?lists[0].id:null;
+    const sugg=Object.keys(PACK_TPL).filter(n=>!lists.some(l=>l.text.toLowerCase()===n.toLowerCase()));
+    $('#pchips').innerHTML=lists.map(l=>`<button class="fchip" data-pl="${l.id}" aria-pressed="${l.id===S.pack}">${esc(l.text)}</button>`).join('')
+      +sugg.map(n=>`<button class="fchip add" data-pt="${esc(n)}">+ ${esc(n)}</button>`).join('')+`<button class="fchip add" id="pnew">+ Ny pakkeliste</button>`;
+    $('#pchips').querySelectorAll('[data-pl]').forEach(b=>b.onclick=()=>{S.pack=b.dataset.pl;VIEWS.pakk.paint()});
+    $('#pchips').querySelectorAll('[data-pt]').forEach(b=>b.onclick=()=>newPack(b.dataset.pt,PACK_TPL[b.dataset.pt]));
+    $('#pnew').onclick=()=>sheet(`<h2>Ny pakkeliste</h2><form class="stack" id="pnf" style="margin-top:10px"><div class="field"><label for="pnn">Hva skal dere pakke til?</label><input class="input" id="pnn" required maxlength="40" placeholder="F.eks. Skitur eller Syden"></div><button class="btn block">Lag listen</button></form>`,()=>{$('#pnf').onsubmit=e=>{e.preventDefault();const n=$('#pnn').value.trim();if(n){closeSheet();newPack(n,[])}}});
+    const l=lists.find(x=>x.id===S.pack);
+    if(!l){$('#pbody').innerHTML=`<div class="card muted">Lag en pakkeliste én gang, og bruk den hver gang dere skal på tur. Trykk på <b>Hytta</b> eller <b>Båten</b> over for å starte med en ferdig liste.</div>`;return}
+    const its=l.list||[],done=its.filter(x=>x.d).length;
+    $('#pbody').innerHTML=`<p class="muted small" style="margin:0 0 10px">${done} av ${its.length} pakket</p>
+      <form class="addrow" id="paf" style="margin-bottom:12px"><input class="input" id="pai" placeholder="Legg til i ${esc(l.text.toLowerCase())}-listen" maxlength="60" autocomplete="off" aria-label="Ny ting å pakke"><button class="btn">Legg til</button></form>
+      <div class="card" style="padding:4px 14px"><div class="list">${its.length?its.map((x,i)=>`<div class="item ${x.d?'done':''}"><input type="checkbox" class="check" data-pi="${i}" ${x.d?'checked':''} aria-label="${esc(x.t)}"><div class="txt"><div class="main">${esc(x.t)}</div></div><button class="x" data-px="${i}" aria-label="Fjern ${esc(x.t)}">×</button></div>`).join(''):'<p class="empty" style="padding:10px 0;margin:0">Listen er tom. Skriv inn det dere pleier å ta med.</p>'}</div></div>
+      <div class="stack" style="margin-top:12px">${done?'<button class="btn line block" id="preset">Start på nytt (fjern alle kryss)</button>':''}<button class="link" id="pdel" style="align-self:center">Slett pakkelisten</button></div>`;
+    const put=list=>savePack(l,list);
+    $('#paf').onsubmit=e=>{e.preventDefault();const v=$('#pai').value.trim();if(!v)return;put(its.concat({t:v.slice(0,60),d:false}))};
+    $('#pbody').querySelectorAll('[data-pi]').forEach(c=>c.onchange=()=>put(its.map((x,i)=>i===+c.dataset.pi?{t:x.t,d:c.checked}:x)));
+    $('#pbody').querySelectorAll('[data-px]').forEach(b=>b.onclick=()=>put(its.filter((x,i)=>i!==+b.dataset.px)));
+    const r=$('#preset');if(r)r.onclick=()=>{put(its.map(x=>({t:x.t,d:false})));act(`startet pakkelisten «${l.text}» på nytt`)};
+    $('#pdel').onclick=()=>sheet(`<h2>Slette «${esc(l.text)}»?</h2><p class="muted">Listen blir borte for hele familien.</p><div class="stack"><button class="btn block" id="pdy">Ja, slett</button><button class="btn line block" id="pdn">Avbryt</button></div>`,()=>{$('#pdn').onclick=closeSheet;$('#pdy').onclick=()=>{safe(removeItem(l.id));S.pack=null;closeSheet()}});
+  }},
 notater:{
   mount(el){el.innerHTML=`<div class="addrow" style="margin-bottom:12px"><input class="input" id="nq" type="search" placeholder="Søk i notater" aria-label="Søk i notater" autocomplete="off"><button class="btn" id="nnew">+ Nytt</button></div><div class="stack" id="nlist"></div>`;
     $('#nq').oninput=()=>VIEWS.notater.paint();$('#nnew').onclick=()=>noteSheet()},
-  paint(){const q=($('#nq').value||'').trim().toLowerCase();const all=items('note').filter(x=>!q||(x.text+' '+(x.body||'')).toLowerCase().includes(q)).sort((a,b)=>(b.at||0)-(a.at||0));
+  paint(){const q=($('#nq').value||'').trim().toLowerCase();const all=items('note').filter(x=>x.kind!=='pack').filter(x=>!q||(x.text+' '+(x.body||'')).toLowerCase().includes(q)).sort((a,b)=>(b.at||0)-(a.at||0));
     $('#nlist').innerHTML=all.length?all.map(x=>`<button class="card note" data-n="${x.id}"><b>${esc(x.text)}</b>${x.body?`<span>${esc(x.body)}</span>`:''}<span class="muted small">${esc(mname(x.by))} · ${ago(x.at)}</span></button>`).join(''):`<div class="card muted">${q?'Fant ingen notater.':'Ingen notater ennå. Her kan dere samle julegaveønsker, koder, størrelser og annet dere vil huske.'}</div>`;
     $('#nlist').querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>noteSheet(findItem(b.dataset.n)))}},
 hjem:{
@@ -372,9 +395,10 @@ hjem:{
       <div class="stack">${card('familie','people','Familien',`${n} ${n===1?'person':'personer'} · invitere og legge til`)}
       ${card('skole','bag','Skoleruta',kd?esc(kd.name)+' · ferier og fridager':'Velg kommune, så vises skolefri i kalenderen')}
       ${card('kalendere','link','Spond og andre kalendere',S.feeds.length?`${S.feeds.length} koblet til · oppdateres av seg selv`:'Hent treninger og kamper automatisk')}
+      ${card('pakk','boat','Hytte og båt',(()=>{const n=packLists().length;return n?`${n} ${n===1?'pakkeliste':'pakkelister'} · kryss av før dere drar`:'Pakkelister for hytta og båten'})())}
       ${card('abonnement','heart','Abonnement',`${priceFor(n)} kr i måneden`)}</div>
       <button class="btn line block" id="lo" style="margin-top:18px">Logg ut</button>`;
-      el.querySelectorAll('[data-hub]').forEach(b=>b.onclick=()=>{S.hub=b.dataset.hub;paint();window.scrollTo(0,0)});$('#lo').onclick=logout;return}
+      el.querySelectorAll('[data-hub]').forEach(b=>b.onclick=()=>{if(b.dataset.hub==='pakk'){S.listSeg='pakk';setTab('lister');return}S.hub=b.dataset.hub;paint();window.scrollTo(0,0)});$('#lo').onclick=logout;return}
     const back=`<button class="back" id="hback">‹ Hjem</button>`;
     if(S.hub==='familie'){el.innerHTML=back+`<div class="sechead"><div><div class="eyebrow">Hjem</div><h2>Familien</h2></div></div><div class="stack">
       <div class="box stack" style="gap:8px"><div class="eyebrow">Familiekode</div><div class="row between"><span class="code">${esc(S.fam.code)}</span><button class="btn sm ghost" id="cp">Kopier</button></div>
@@ -395,10 +419,19 @@ hjem:{
     $('#hback').onclick=()=>{S.hub=null;paint();window.scrollTo(0,0)}
   }}
 };
-const HI={people:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2c2.4-.3 4.4 1.2 5 4.3"/></svg>',
+const HI={boat:'<svg viewBox="0 0 24 24"><path d="M3 16.5h18l-2.5 3.5h-13z"/><path d="M12 3v13.5M12 4.5l6.5 9H12M12 6.5 7 13.5h5"/></svg>',people:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2c2.4-.3 4.4 1.2 5 4.3"/></svg>',
  bag:'<svg viewBox="0 0 24 24"><path d="M7 8V6a5 5 0 0 1 10 0v2"/><rect x="4" y="8" width="16" height="12.5" rx="3"/><path d="M9 13h6"/></svg>',
  link:'<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
  heart:'<svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.6 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></svg>'};
+/* ---------- pakkelister (lagres som notat med kind:'pack', én rad per liste) ---------- */
+const PACK_TPL={
+  Hytta:['Sengetøy og håndklær','Mat til første dag','Kaffe','Toalettpapir','Ved og tennbriketter','Ladere','Ullundertøy og varme klær','Innesko','Spill og bøker','Medisiner','Nøkkel til hytta'],
+  Båten:['Redningsvester til alle','Solkrem og solbriller','Vann og drikke','Mat og snacks','Badetøy og håndklær','Vindjakke','Mobil i vanntett pose','Båtnøkkel og papirer','Sjekke drivstoff','Søppelpose']};
+const packLists=()=>items('note').filter(x=>x.kind==='pack').sort((a,b)=>a.text.localeCompare(b.text,'nb'));
+async function savePack(l,list){try{await saveItem(l.id,Object.assign({},l,{list,at:Date.now()}))}catch(e){toast('Pakkelisten ble ikke lagret. Pakkelister må slås på i lagringen først.')}}
+async function newPack(name,tpl){const id=uid();S.pack=id;
+  try{await saveItem(id,{type:'note',kind:'pack',text:name.slice(0,40),list:tpl.map(t=>({t,d:false})),by:S.mid,at:Date.now()});act(`laget pakkelisten «${name}»`)}
+  catch(e){toast('Pakkelisten ble ikke lagret. Pakkelister må slås på i lagringen først.')}}
 function noteSheet(x){sheet(`<h2>${x?'Notat':'Nytt notat'}</h2><form class="stack" id="nf" style="margin-top:10px">
   <div class="field"><label for="nt">Overskrift</label><input class="input" id="nt" required maxlength="60" value="${x?esc(x.text):''}" placeholder="F.eks. Julegaver"></div>
   <div class="field"><label for="nb">Tekst</label><textarea class="input" id="nb" maxlength="2000" rows="6">${x?esc(x.body||''):''}</textarea></div>

@@ -215,7 +215,9 @@ details.help li{margin:2px 0}
 .mini{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .mini .k{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700}
 .mini .v{font-weight:800;color:var(--head);font-size:16px}
-.seg.seg3{grid-template-columns:repeat(3,1fr)}
+.seg.seg3{grid-template-columns:repeat(4,1fr)}
+.seg.seg3 button{font-size:13px;padding:8px 2px}
+.fchip.add{border-style:dashed;color:var(--accent);border-color:var(--accent)}
 #lsub>.sechead{display:none}
 .note{gap:6px}
 .note b{font-family:var(--display);font-size:22px;color:var(--head);font-weight:600}
