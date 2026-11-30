@@ -2,7 +2,7 @@
 :root{
   --bg:#f8f5f0; --surface:#fcfaf6; --fill:#f3ebe4; --fill2:#efe6dc; --line:#e3d9cf;
   --ink:#5c4d43; --head:#7e6a5a; --muted:#8a7666; --soft:#b9aa9a; --rose:#b7766e;
-  --accent:#7e6a5a; --on-accent:#fffaf4; --shadow:0 1px 2px rgba(92,77,67,.06),0 6px 20px rgba(92,77,67,.06);
+  --accent:#c8283f; --on-accent:#ffffff; --accent-soft:#fbe3e5; --shadow:0 1px 2px rgba(92,77,67,.06),0 6px 20px rgba(92,77,67,.06);
   --display:"Cormorant Garamond",Georgia,"Times New Roman",serif;
   --body:"Nunito Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --r:14px;
@@ -10,11 +10,11 @@
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#211b17; --surface:#2a231e; --fill:#312822; --fill2:#382e27; --line:#473b32;
   --ink:#ece2d7; --head:#e2cfbd; --muted:#b9a593; --soft:#8a7868; --rose:#dc9d94;
-  --accent:#d6c0aa; --on-accent:#241d18; --shadow:0 1px 2px rgba(0,0,0,.3); color-scheme:dark}}
+  --accent:#ff6b7d; --on-accent:#2a0f13; --accent-soft:#4a2026; --shadow:0 1px 2px rgba(0,0,0,.3); color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#211b17; --surface:#2a231e; --fill:#312822; --fill2:#382e27; --line:#473b32;
   --ink:#ece2d7; --head:#e2cfbd; --muted:#b9a593; --soft:#8a7868; --rose:#dc9d94;
-  --accent:#d6c0aa; --on-accent:#241d18; --shadow:0 1px 2px rgba(0,0,0,.3); color-scheme:dark}
+  --accent:#ff6b7d; --on-accent:#2a0f13; --accent-soft:#4a2026; --shadow:0 1px 2px rgba(0,0,0,.3); color-scheme:dark}
 html,body{height:100%}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45;-webkit-tap-highlight-color:transparent}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--bg)}
@@ -188,3 +188,44 @@ details.help summary{cursor:pointer;font-weight:700;color:var(--head)}
 details.help ol{margin:6px 0 10px;padding-left:20px}
 details.help li{margin:2px 0}
 .box a{color:var(--head);font-weight:700}
+
+/* ---------- ny utforming: kirsebær som knallfarge, store kort, fem faner ---------- */
+:root{--r:18px}
+.eyebrow{color:var(--accent)}
+.sechead h2,h2.big{font-size:34px}
+.tab[aria-current="page"]{color:var(--accent);background:none}
+.tab[aria-current="page"] svg{stroke-width:2.3}
+.box,.day,.mon{border-radius:var(--r);box-shadow:var(--shadow)}
+.card{display:flex;flex-direction:column;align-items:stretch;gap:2px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:var(--shadow);color:inherit}
+.sec{margin-top:24px}
+.lab{display:flex;align-items:center;justify-content:space-between;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:10px}
+.lnk{border:none;background:none;color:var(--accent);font-weight:700;font-size:14px;letter-spacing:0;text-transform:none;padding:4px 0}
+.greet{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:16px}
+.greet .fam{display:flex;flex:none}
+.greet .fam .avatar{border:2px solid var(--bg);margin-left:-8px}
+.hero{background:var(--accent);border-color:var(--accent);color:var(--on-accent);gap:4px}
+.hero .eyebrow,.hero .muted,.hero .cta{color:var(--on-accent);opacity:.85}
+.hero .ttl{font-family:var(--display);font-size:27px;font-weight:600;line-height:1.15}
+.evc{flex-direction:row;align-items:center;gap:14px}
+.evc .t{width:48px;flex:none;font-weight:800;color:var(--head);font-variant-numeric:tabular-nums;font-size:15px;text-transform:capitalize}
+.evc .t small{display:block;color:var(--muted);font-weight:600;font-size:12px}
+.evc .b{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;overflow-wrap:anywhere}
+.evc .meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--muted)}
+.tag{font-size:11px;font-weight:700;border-radius:99px;padding:2px 8px;background:var(--fill);color:var(--muted)}
+.mini{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mini .k{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.mini .v{font-weight:800;color:var(--head);font-size:16px}
+.seg.seg3{grid-template-columns:repeat(3,1fr)}
+#lsub>.sechead{display:none}
+.note{gap:6px}
+.note b{font-family:var(--display);font-size:22px;color:var(--head);font-weight:600}
+.note span:not(.muted){white-space:pre-line;overflow-wrap:anywhere}
+.hub{flex-direction:row;align-items:center;gap:14px}
+.hub .hi{width:50px;height:50px;border-radius:15px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;flex:none}
+.hub .hi svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.hub .tx{flex:1;min-width:0}
+.hub .tx b{display:block;color:var(--head);font-size:16px}
+.hub .tx small{color:var(--muted);font-size:14px;line-height:1.35;display:block}
+.hub .go{color:var(--soft);font-size:24px;line-height:1}
+.back{border:none;background:none;color:var(--accent);font-weight:700;padding:0 0 10px;font-size:15px}
+.dinrow .none{color:var(--accent);font-weight:700}

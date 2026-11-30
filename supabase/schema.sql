@@ -152,9 +152,9 @@ end $$;
 grant execute on function public.create_family(text, text) to authenticated;
 grant execute on function public.join_family(text, text) to authenticated;
 
--- Skoleruta (type 'school') kom til senere: sørg for at den er tillatt også i eldre databaser.
+-- Skoleruta (type 'school') og notater (type 'note') kom til senere: sørg for at de er tillatt også i eldre databaser.
 alter table public.items drop constraint if exists items_type_check;
-alter table public.items add constraint items_type_check check (type in ('event','todo','shop','dinner','school'));
+alter table public.items add constraint items_type_check check (type in ('event','todo','shop','dinner','school','note'));
 
 -- Kalenderlenker (Spond, skole, jobb …). Lenken er hemmelig, så bare den som la den inn kan se den.
 -- Avtalene fra lenken lagres i items (data.src = feeds.id), så hele familien ser dem.

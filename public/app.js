@@ -91,7 +91,7 @@ const Back={
 };
 
 /* ---------- state ---------- */
-const S={cal:'ar',year:new Date().getFullYear(),fid:null,mid:null,fam:null,items:[],priv:[],fr:[],acts:[],feeds:[],tab:'uke',week:0,todoWho:'alle',dinMonth:new Date().getMonth()+1,seen:null,unsubs:[],loaded:{fam:false,items:false,acts:false}};
+const S={listSeg:'handle',hub:null,cal:'ar',year:new Date().getFullYear(),fid:null,mid:null,fam:null,items:[],priv:[],fr:[],acts:[],feeds:[],tab:'idag',week:0,todoWho:'alle',dinMonth:new Date().getMonth()+1,seen:null,unsubs:[],loaded:{fam:false,items:false,acts:false}};
 const me=()=>S.fam&&S.fam.members.find(m=>m.id===S.mid);
 const member=id=>S.fam&&S.fam.members.find(m=>m.id===id);
 const mname=id=>{const m=member(id);return m?m.name:'Noen'};
@@ -314,30 +314,99 @@ middag:{
     $('#frec').innerHTML=S.fr.length?S.fr.map(r=>recCard(r,'f:'+r.id)).join(''):'<p class="empty" style="margin:0">Ingen egne oppskrifter ennå. Hent en fra en nettside du liker.</p>';
     $('#frec').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>recipeSheet(parseKey(b.dataset.r)))}
   },
-familie:{
-  mount(el){el.innerHTML=`<div class="sechead"><div><div class="eyebrow">Konto og personer</div><h2 id="fn"></h2></div></div><div class="stack" id="fam"></div>`},
-  paint(){const n=S.fam.members.length,ex=Math.max(0,n-PRICE.incl);$('#fn').textContent=S.fam.name;
-    $('#fam').innerHTML=`
-    <div class="box stack" style="gap:8px"><div class="eyebrow">Familiekode</div><div class="row between"><span class="code">${esc(S.fam.code)}</span><button class="btn sm ghost" id="cp">Kopier</button></div>
-      <p class="muted small" style="margin:0">Send invitasjonslenken til de andre. De logger inn med e-posten sin og blir med i familien.</p><button class="btn block" id="inv">Kopier invitasjonslenke</button></div>
-    <div class="box stack" style="gap:10px"><div class="row between"><div><div class="eyebrow">Abonnement</div><span class="price">${priceFor(n)} kr</span> <span class="muted">/ mnd</span></div><button class="btn sm ghost" id="up">Se prisen</button></div>
-      <div class="small">${PRICE.base} kr for ${PRICE.incl} personer (${PRICE.inclText})${ex?` + ${ex} ${ex===1?'ekstra person':'ekstra personer'} à ${PRICE.extra} kr`:''} · ${n} ${n===1?'person':'personer'} i familien</div></div>
-    <div class="box" style="padding:4px 14px"><div class="list">${S.fam.members.map(m=>`<div class="item"><span class="avatar" style="background:${m.color};width:36px;height:36px">${esc(initials(m.name))}</span><div class="txt"><div><b>${esc(m.name)}</b>${m.id===S.mid?' <span class="muted small">(deg)</span>':''}${m.user_id?'':' <span class="muted small">· uten egen innlogging</span>'}</div><div class="meta">${items('todo').filter(t=>t.who===m.id&&!t.done).length} åpne gjøremål</div></div>${m.id!==S.mid&&S.fam.owner===(USER&&USER.id)?`<button class="x" data-rm="${m.id}" aria-label="Fjern ${esc(m.name)}">×</button>`:''}</div>`).join('')}</div></div>
-    <button class="btn ghost block" id="addm">+ Legg til barn eller person uten mobil</button>
-    ${schoolBox()}
-    ${feedsBox()}
-    <div class="box stack" style="gap:8px"><div class="eyebrow">Kalenderkobling</div><b>Google, Samsung og iPhone</b>
+idag:{
+  mount(el){el.innerHTML='<div id="idag"></div>'},
+  paint(){const now=new Date(),k=ymd(now),m=me(),h=now.getHours();
+    const hi=h<10?'God morgen':h<17?'God dag':'God kveld';
+    const ev=items('event').filter(x=>occurs(x,k)).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));
+    const din=items('dinner').find(x=>x.date===k);const rk=din?keyOf(din):null,r=rk!=null&&rec(rk);
+    const shop=items('shop').filter(x=>!x.done).length;
+    const mine=items('todo').filter(x=>!x.done&&x.who===S.mid).sort((a,b)=>(a.date||'9').localeCompare(b.date||'9')||(b.at-a.at)).slice(0,4);
+    const sc=schoolCfg();let skole='',skoleSub='';
+    if(sc&&SR[sc.kommune]){const sd=schoolDay(k),dow=(now.getDay()+6)%7;skole=sd?sd.name:dow>4?'Helg':'Vanlig skoledag';
+      for(let i=1;i<200;i++){const d=addDays(k,i),x=schoolDay(d);if(x&&x.off&&!(sd&&sd.off&&x.name===sd.name)){skoleSub='Neste fri: '+x.name.toLowerCase()+' '+shortDate(parseYmd(d));break}}}
+    else{skole='Ikke valgt';skoleSub='Velg kommune'}
+    const soon=[];for(let i=1;i<=7&&soon.length<5;i++){const d=addDays(k,i);items('event').filter(x=>occurs(x,d)).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99')).forEach(x=>{if(soon.length<5)soon.push([d,x])})}
+    const evRow=(x,d)=>`<button class="card evc" data-ev="${x.id}" data-k="${d}"><span class="t">${x.time?esc(x.time):'Hele<small>dagen</small>'}</span><span class="b"><b>${esc(x.text)}</b><span class="meta">${x.private?privChip:chip(x.who)}${x.src?`<span class="tag">fra ${esc(x.srcName||'kalender')}</span>`:''}${x.place?`<span>${esc(x.place)}</span>`:''}</span></span></button>`;
+    $('#idag').innerHTML=`
+    <div class="greet"><div style="min-width:0"><div class="eyebrow">${dayName(k)} ${now.getDate()}. ${MONTHS[now.getMonth()]} · uke ${isoWeek(now)}</div><h2 class="big">${hi}, ${esc((m&&m.name||'').split(' ')[0])}</h2></div>
+      <div class="fam">${S.fam.members.slice(0,6).map(x=>`<span class="avatar av-sm" style="background:${x.color}" title="${esc(x.name)}">${esc(initials(x.name))}</span>`).join('')}</div></div>
+    <button class="card hero" id="tdin"><span class="eyebrow">Middag i dag</span>${din?`<span class="ttl">${esc(dinnerTitle(din))}</span>${r?`<span class="muted small">${recMeta(r,rk)}</span>`:''}`:`<span class="ttl">Ingen middag valgt ennå</span><span class="small cta">Trykk for å velge</span>`}</button>
+    <section class="sec"><div class="lab"><span>Dette skjer i dag</span><button class="lnk" id="tnew">+ Ny avtale</button></div>
+      <div class="stack">${ev.length?ev.map(x=>evRow(x,k)).join(''):'<div class="card muted">Ingen avtaler i dag.</div>'}</div></section>
+    <section class="sec mini">
+      <button class="card" id="tsk"><span class="k">Skolen</span><span class="v">${esc(skole)}</span><span class="muted small">${esc(skoleSub)}</span></button>
+      <button class="card" id="tshop"><span class="k">Handleliste</span><span class="v">${shop?shop+(shop===1?' vare':' varer'):'Tom'}</span><span class="muted small">${shop?'Trykk for å se listen':'Ingenting å kjøpe'}</span></button>
+    </section>
+    <section class="sec"><div class="lab"><span>Dine gjøremål</span><button class="lnk" id="tall">Alle</button></div>
+      <div class="card" style="padding:4px 14px"><div class="list">${mine.length?mine.map(x=>`<div class="item"><input type="checkbox" class="check" data-todo="${x.id}" aria-label="${esc(x.text)}"><div class="txt"><div class="main">${esc(x.text)}</div>${x.date?`<div class="meta">${dayName(x.date)} ${parseYmd(x.date).getDate()}.</div>`:''}</div></div>`).join(''):'<p class="empty" style="padding:10px 0;margin:0">Ingen gjøremål på deg nå.</p>'}</div></div></section>
+    ${soon.length?`<section class="sec"><div class="lab"><span>Kommende dager</span><button class="lnk" id="tcal">Kalender</button></div><div class="stack">${soon.map(([d,x])=>`<button class="card evc" data-ev="${x.id}" data-k="${d}"><span class="t">${dayName(d).slice(0,3)}<small>${parseYmd(d).getDate()}.</small></span><span class="b"><b>${esc(x.text)}</b><span class="meta">${x.time?esc(x.time)+' · ':''}${x.private?privChip:chip(x.who)}</span></span></button>`).join('')}</div></section>`:''}`;
+    const el=$('#idag');
+    el.querySelectorAll('[data-ev]').forEach(b=>b.onclick=()=>eventActions(b.dataset.ev,b.dataset.k));
+    el.querySelectorAll('[data-todo]').forEach(c=>c.onchange=()=>toggleTodo(c.dataset.todo,c.checked));
+    $('#tdin').onclick=()=>{if(!din)pickDinner(k);else if(rk!=null&&r)recipeSheet(rk,k);else customDinnerSheet(din)};
+    $('#tnew').onclick=()=>eventSheet(k);
+    $('#tsk').onclick=()=>{S.hub='skole';setTab('hjem')};
+    $('#tshop').onclick=()=>{S.listSeg='handle';setTab('lister')};
+    $('#tall').onclick=()=>{S.listSeg='gjore';setTab('lister')};
+    const tc=$('#tcal');if(tc)tc.onclick=()=>{S.cal='uke';S.week=0;setTab('uke')};
+  }},
+lister:{
+  mount(el){const n=items('shop').filter(x=>!x.done).length,t=items('todo').filter(x=>!x.done).length;
+    el.innerHTML=`<div class="sechead"><div><div class="eyebrow">Lister</div><h2>Familiens lister</h2></div></div>
+    <div class="seg seg3" role="tablist">${[['handle','Handleliste'],['gjore','Gjøremål'],['notater','Notater']].map(([k,l])=>`<button data-ls="${k}" aria-pressed="${S.listSeg===k}">${l}</button>`).join('')}</div><div id="lsub"></div>`;
+    el.querySelectorAll('[data-ls]').forEach(b=>b.onclick=()=>{S.listSeg=b.dataset.ls;setTab('lister')});
+    VIEWS[S.listSeg].mount($('#lsub'))},
+  paint(){VIEWS[S.listSeg].paint()}},
+notater:{
+  mount(el){el.innerHTML=`<div class="addrow" style="margin-bottom:12px"><input class="input" id="nq" type="search" placeholder="Søk i notater" aria-label="Søk i notater" autocomplete="off"><button class="btn" id="nnew">+ Nytt</button></div><div class="stack" id="nlist"></div>`;
+    $('#nq').oninput=()=>VIEWS.notater.paint();$('#nnew').onclick=()=>noteSheet()},
+  paint(){const q=($('#nq').value||'').trim().toLowerCase();const all=items('note').filter(x=>!q||(x.text+' '+(x.body||'')).toLowerCase().includes(q)).sort((a,b)=>(b.at||0)-(a.at||0));
+    $('#nlist').innerHTML=all.length?all.map(x=>`<button class="card note" data-n="${x.id}"><b>${esc(x.text)}</b>${x.body?`<span>${esc(x.body)}</span>`:''}<span class="muted small">${esc(mname(x.by))} · ${ago(x.at)}</span></button>`).join(''):`<div class="card muted">${q?'Fant ingen notater.':'Ingen notater ennå. Her kan dere samle julegaveønsker, koder, størrelser og annet dere vil huske.'}</div>`;
+    $('#nlist').querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>noteSheet(findItem(b.dataset.n)))}},
+hjem:{
+  mount(el){el.innerHTML='<div id="hjem"></div>'},
+  paint(){const el=$('#hjem');if(!S.hub){const n=S.fam.members.length,c=schoolCfg(),kd=c&&SR[c.kommune];
+      const card=(k,ic,t,s)=>`<button class="card hub" data-hub="${k}"><span class="hi">${HI[ic]}</span><span class="tx"><b>${t}</b><small>${s}</small></span><span class="go" aria-hidden="true">›</span></button>`;
+      el.innerHTML=`<div class="sechead"><div><div class="eyebrow">Hjem</div><h2>${esc(S.fam.name)}</h2></div></div><p class="muted" style="margin:-4px 0 16px">Det praktiske for familien, samlet på ett sted.</p>
+      <div class="stack">${card('familie','people','Familien',`${n} ${n===1?'person':'personer'} · invitere og legge til`)}
+      ${card('skole','bag','Skoleruta',kd?esc(kd.name)+' · ferier og fridager':'Velg kommune, så vises skolefri i kalenderen')}
+      ${card('kalendere','link','Spond og andre kalendere',S.feeds.length?`${S.feeds.length} koblet til · oppdateres av seg selv`:'Hent treninger og kamper automatisk')}
+      ${card('abonnement','heart','Abonnement',`${priceFor(n)} kr i måneden`)}</div>
+      <button class="btn line block" id="lo" style="margin-top:18px">Logg ut</button>`;
+      el.querySelectorAll('[data-hub]').forEach(b=>b.onclick=()=>{S.hub=b.dataset.hub;paint();window.scrollTo(0,0)});$('#lo').onclick=logout;return}
+    const back=`<button class="back" id="hback">‹ Hjem</button>`;
+    if(S.hub==='familie'){el.innerHTML=back+`<div class="sechead"><div><div class="eyebrow">Hjem</div><h2>Familien</h2></div></div><div class="stack">
+      <div class="box stack" style="gap:8px"><div class="eyebrow">Familiekode</div><div class="row between"><span class="code">${esc(S.fam.code)}</span><button class="btn sm ghost" id="cp">Kopier</button></div>
+        <p class="muted small" style="margin:0">Send invitasjonslenken til de andre. De logger inn med e-posten sin og blir med i familien.</p><button class="btn block" id="inv">Kopier invitasjonslenke</button></div>
+      <div class="box" style="padding:4px 14px"><div class="list">${S.fam.members.map(m=>`<div class="item"><span class="avatar" style="background:${m.color};width:36px;height:36px">${esc(initials(m.name))}</span><div class="txt"><div><b>${esc(m.name)}</b>${m.id===S.mid?' <span class="muted small">(deg)</span>':''}${m.user_id?'':' <span class="muted small">· uten egen innlogging</span>'}</div><div class="meta">${items('todo').filter(t=>t.who===m.id&&!t.done).length} åpne gjøremål</div></div>${m.id!==S.mid&&S.fam.owner===(USER&&USER.id)?`<button class="x" data-rm="${m.id}" aria-label="Fjern ${esc(m.name)}">×</button>`:''}</div>`).join('')}</div></div>
+      <button class="btn ghost block" id="addm">+ Legg til barn eller person uten mobil</button></div>`;
+      $('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(S.fam.code);toast('Koden er kopiert')}catch(e){toast('Koden er '+esc(S.fam.code))}};
+      $('#inv').onclick=async()=>{const link=location.origin+'/?kode='+S.fam.code;try{await navigator.clipboard.writeText(link);toast('Lenken er kopiert. Send den på SMS eller Messenger.')}catch(e){toast('Lenken er '+esc(link))}};
+      $('#addm').onclick=addMemberSheet;el.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>removeMemberSheet(b.dataset.rm))}
+    else if(S.hub==='skole'){el.innerHTML=back+`<div class="sechead"><div><div class="eyebrow">Hjem</div><h2>Skoleruta</h2></div></div>${schoolBox()}`;bindSchool()}
+    else if(S.hub==='kalendere'){el.innerHTML=back+`<div class="sechead"><div><div class="eyebrow">Hjem</div><h2>Kalendere</h2></div></div><div class="stack">${feedsBox()}
+      <div class="box stack" style="gap:8px"><div class="eyebrow">Kalenderfil</div><b>Google, Samsung og iPhone</b>
       <p class="small" style="margin:0">Hent avtaler fra en kalenderfil, for eksempel fra skolen eller idrettslaget. For å sende en avtale til din egen kalender, trykker du ⋯ på avtalen og velger «Legg i Google-kalenderen».</p>
-      <button class="btn line block" id="ics">Hent avtaler fra kalenderfil</button>
-      </div>
-    <button class="btn line block" id="lo">Logg ut</button>`;
-    $('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(S.fam.code);toast('Koden er kopiert')}catch(e){toast('Koden er '+esc(S.fam.code))}};
-    $('#up').onclick=()=>upgradeSheet();$('#ics').onclick=importCalSheet;bindSchool();bindFeeds();$('#addm').onclick=addMemberSheet;
-    $('#fam').querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>removeMemberSheet(b.dataset.rm));
-    $('#lo').onclick=logout;
-    $('#inv').onclick=async()=>{const link=location.origin+'/?kode='+S.fam.code;try{await navigator.clipboard.writeText(link);toast('Lenken er kopiert. Send den på SMS eller Messenger.')}catch(e){toast('Lenken er '+esc(link))}};
+      <button class="btn line block" id="ics">Hent avtaler fra kalenderfil</button></div></div>`;bindFeeds();$('#ics').onclick=importCalSheet}
+    else{const n=S.fam.members.length,ex=Math.max(0,n-PRICE.incl);el.innerHTML=back+`<div class="sechead"><div><div class="eyebrow">Hjem</div><h2>Abonnement</h2></div></div>
+      <div class="box stack" style="gap:10px"><div class="row between"><div><span class="price">${priceFor(n)} kr</span> <span class="muted">/ mnd</span></div><button class="btn sm ghost" id="up">Se prisen</button></div>
+      <div class="small">${PRICE.base} kr for ${PRICE.incl} personer (${PRICE.inclText})${ex?` + ${ex} ${ex===1?'ekstra person':'ekstra personer'} à ${PRICE.extra} kr`:''} · ${n} ${n===1?'person':'personer'} i familien</div></div>`;$('#up').onclick=()=>upgradeSheet()}
+    $('#hback').onclick=()=>{S.hub=null;paint();window.scrollTo(0,0)}
   }}
 };
+const HI={people:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2c2.4-.3 4.4 1.2 5 4.3"/></svg>',
+ bag:'<svg viewBox="0 0 24 24"><path d="M7 8V6a5 5 0 0 1 10 0v2"/><rect x="4" y="8" width="16" height="12.5" rx="3"/><path d="M9 13h6"/></svg>',
+ link:'<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
+ heart:'<svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.6 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></svg>'};
+function noteSheet(x){sheet(`<h2>${x?'Notat':'Nytt notat'}</h2><form class="stack" id="nf" style="margin-top:10px">
+  <div class="field"><label for="nt">Overskrift</label><input class="input" id="nt" required maxlength="60" value="${x?esc(x.text):''}" placeholder="F.eks. Julegaver"></div>
+  <div class="field"><label for="nb">Tekst</label><textarea class="input" id="nb" maxlength="2000" rows="6">${x?esc(x.body||''):''}</textarea></div>
+  <button class="btn block">Lagre</button>${x?'<button type="button" class="btn line block" id="ndel">Slett notatet</button>':''}</form>`,()=>{
+  $('#nf').onsubmit=async e=>{e.preventDefault();const t=$('#nt').value.trim();if(!t)return;const d={type:'note',text:t.slice(0,60),body:$('#nb').value.trim().slice(0,2000),by:x?x.by:S.mid,at:Date.now()};
+    try{await saveItem(x?x.id:uid(),d);closeSheet();if(!x)act(`la til notatet «${d.text}»`)}catch(er){toast('Notatet ble ikke lagret. Notater må slås på i lagringen først.')}};
+  const dl=$('#ndel');if(dl)dl.onclick=()=>{safe(removeItem(x.id));closeSheet()}})}
+
 
 /* ---------- actions & sheets ---------- */
 function toggleTodo(id,on){const x=findItem(id);if(!x)return;const d=Object.assign({},x);delete d.id;d.done=on;safe(saveItem(id,d));if(on&&!x.private)act(`fullførte «${x.text}»`)}
