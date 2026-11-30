@@ -588,14 +588,25 @@ function upgradeSheet(full){const n=S.fam.members.length;
   <p class="muted small" style="margin:12px 0 0">Betaling med kort og Vipps settes opp før lansering.</p>`)}
 
 /* ---------- start ---------- */
+// Aldri en tom skjerm: vis hva som skjer hvis appen ikke kommer i gang.
+function stuck(why){if(!$('#app').hidden||($('#auth').innerHTML.trim()&&!$('#auth').querySelector('.booting')))return;
+  showAuth(`<div class="box stack"><h2 style="font-size:24px">Appen fikk ikke startet</h2><p class="muted" style="margin:0">${why==='slow'?'Lagringen svarer ikke akkurat nå. Sjekk at du har nett, og prøv igjen om litt.':'Noe gikk galt da appen startet. Prøv igjen. Hjelper det ikke, ta et skjermbilde av denne siden og send til SOGNI.'}</p>${why&&why!=='slow'?`<p class="small muted" style="margin:0">${esc(String(why)).slice(0,160)}</p>`:''}<button class="btn block" id="retry">Prøv igjen</button></div>`);
+  $('#retry').onclick=()=>location.reload()}
+window.addEventListener('error',e=>stuck(e.message||'feil'));
+window.addEventListener('unhandledrejection',e=>stuck((e.reason&&e.reason.message)||'feil'));
 (async function boot(){
+  if('serviceWorker' in navigator){try{navigator.serviceWorker.register('/sw.js')}catch(e){}}
+  $('#auth').innerHTML='<div class="auth booting"><p class="muted" style="text-align:center;margin-top:40vh">Åpner SOGNI …</p></div>';
+  setTimeout(()=>stuck('slow'),12000);
   const cfg=window.SOGNI_CONFIG||{};
   if(!cfg.supabaseUrl||!cfg.supabaseAnonKey||!window.supabase){showAuth('<div class="box">Appen er ikke satt opp ennå. Legg inn Supabase-adressen og nøkkelen i <b>config.js</b>.</div>');return}
   // Innlogging med lenke i e-posten: implicit flow virker selv om lenken åpnes i en annen nettleser enn der den ble bestilt.
   SB=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'implicit'}});
   SB.auth.onAuthStateChange((ev,session)=>{if(ev==='SIGNED_OUT'){started=false;if(S.fam){S.unsubs.forEach(u=>{try{u()}catch(e){}});S.unsubs=[];S.fam=null;welcome()}}
     else if(ev==='SIGNED_IN'&&session&&!S.fam&&!$('#auth').hidden)setTimeout(loginOnce,0)});
-  const {data}=await SB.auth.getSession();
+  // Er innloggingen gammel, må den fornyes over nett. Henger det, viser vi en melding i stedet for en tom skjerm.
+  let res;try{res=await Promise.race([SB.auth.getSession(),new Promise(r=>setTimeout(()=>r('slow'),10000))])}catch(e){res={}}
+  if(res==='slow'){stuck('slow');return}
+  const data=res&&res.data;
   if(data&&data.session)await loginOnce();else welcome();
-  if('serviceWorker' in navigator){try{navigator.serviceWorker.register('/sw.js')}catch(e){}}
 })();
