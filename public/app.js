@@ -368,9 +368,9 @@ pakk:{
     $('#pchips').querySelectorAll('[data-pt]').forEach(b=>b.onclick=()=>newPack(b.dataset.pt,PACK_TPL[b.dataset.pt]));
     $('#pnew').onclick=()=>sheet(`<h2>Ny pakkeliste</h2><form class="stack" id="pnf" style="margin-top:10px"><div class="field"><label for="pnn">Hva skal dere pakke til?</label><input class="input" id="pnn" required maxlength="40" placeholder="F.eks. Skitur eller Syden"></div><button class="btn block">Lag listen</button></form>`,()=>{$('#pnf').onsubmit=e=>{e.preventDefault();const n=$('#pnn').value.trim();if(n){closeSheet();newPack(n,[])}}});
     const l=lists.find(x=>x.id===S.pack);
-    if(!l){$('#pbody').innerHTML=`<div class="card muted">Lag en pakkeliste én gang, og bruk den hver gang dere skal på tur. Trykk på <b>Hytta</b> eller <b>Båten</b> over for å starte med en ferdig liste.</div>`;return}
+    if(!l){$('#pbody').innerHTML=`<div class="card muted">Lag en pakkeliste én gang, og bruk den hver gang dere skal på tur. Trykk på et av forslagene over for å starte med en ferdig liste du kan endre.</div>`;return}
     const its=l.list||[],done=its.filter(x=>x.d).length;
-    $('#pbody').innerHTML=`<p class="muted small" style="margin:0 0 10px">${done} av ${its.length} pakket</p>
+    $('#pbody').innerHTML=`<p class="muted small" style="margin:0 0 10px">${done} av ${its.length} krysset av</p>
       <form class="addrow" id="paf" style="margin-bottom:12px"><input class="input" id="pai" placeholder="Legg til i ${esc(l.text.toLowerCase())}-listen" maxlength="60" autocomplete="off" aria-label="Ny ting å pakke"><button class="btn">Legg til</button></form>
       <div class="card" style="padding:4px 14px"><div class="list">${its.length?its.map((x,i)=>`<div class="item ${x.d?'done':''}"><input type="checkbox" class="check" data-pi="${i}" ${x.d?'checked':''} aria-label="${esc(x.t)}"><div class="txt"><div class="main">${esc(x.t)}</div></div><button class="x" data-px="${i}" aria-label="Fjern ${esc(x.t)}">×</button></div>`).join(''):'<p class="empty" style="padding:10px 0;margin:0">Listen er tom. Skriv inn det dere pleier å ta med.</p>'}</div></div>
       <div class="stack" style="margin-top:12px">${done?'<button class="btn line block" id="preset">Start på nytt (fjern alle kryss)</button>':''}<button class="link" id="pdel" style="align-self:center">Slett pakkelisten</button></div>`;
@@ -425,8 +425,12 @@ const HI={boat:'<svg viewBox="0 0 24 24"><path d="M3 16.5h18l-2.5 3.5h-13z"/><pa
  heart:'<svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.6 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></svg>'};
 /* ---------- pakkelister (lagres som notat med kind:'pack', én rad per liste) ---------- */
 const PACK_TPL={
-  Hytta:['Sengetøy og håndklær','Mat til første dag','Kaffe','Toalettpapir','Ved og tennbriketter','Ladere','Ullundertøy og varme klær','Innesko','Spill og bøker','Medisiner','Nøkkel til hytta'],
-  Båten:['Redningsvester til alle','Solkrem og solbriller','Vann og drikke','Mat og snacks','Badetøy og håndklær','Vindjakke','Mobil i vanntett pose','Båtnøkkel og papirer','Sjekke drivstoff','Søppelpose']};
+  Hytta:['Sengetøy og håndklær','Mat til første dag','Kaffe og melk','Toalettpapir og tørkerull','Ved og tennbriketter','Fyrstikker','Ladere og powerbank','Ullundertøy og varme klær','Innesko','Regntøy og støvler','Hodelykt','Spill og bøker','Førstehjelpsskrin og medisiner','Nøkkel til hytta','Søppelposer'],
+  Båten:['Redningsvester til alle','Solkrem og solbriller','Vann og drikke','Mat og snacks','Badetøy og håndklær','Vindjakke og ekstra genser','Mobil i vanntett pose','Båtnøkkel og båtpapirer','Sjekke drivstoff','Øsekar og fendere','Fortøyningstau','Førstehjelpsskrin','Søppelpose'],
+  'Åpne hytta':['Slå på strømmen','Sette på vannet og sjekke for lekkasjer','Lufte godt','Sjekke for mus og skadedyr','Fyre opp og sjekke pipa','Sjekke røykvarsler og brannslukker','Se over tak og takrenner','Sjekke at do og avløp virker'],
+  'Stenge hytta':['Tømme kjøleskapet og la døren stå åpen','Ta med søppel','Skru av vannet og tømme rørene','Slå av varmtvannsberederen','Skru ned varmen','Sjekke at ovnen er slokket','Lukke og låse vinduer','Trekke ut ledninger','Låse dører og bod','Legge nøkkelen på plass'],
+  'Båten ut (vår)':['Vaske og polere skroget','Bunnstoff','Sjekke offeranoder','Service på motoren','Bytte impeller og filter','Lade eller bytte batteri','Sjekke lanterner og lys','Sjekke redningsvester og brannslukker','Forsikring og båtregistrering','Fylle drivstoff'],
+  'Båten opp (høst)':['Ta ut verdisaker og mat','Vinterlagre motoren','Skylle motoren med ferskvann','Tømme vann og septik','Ta batteriet hjem og lade det','Vaske båten','Sette på presenning','Sjekke at båten står støtt']};
 const packLists=()=>items('note').filter(x=>x.kind==='pack').sort((a,b)=>a.text.localeCompare(b.text,'nb'));
 async function savePack(l,list){try{await saveItem(l.id,Object.assign({},l,{list,at:Date.now()}))}catch(e){toast('Pakkelisten ble ikke lagret. Pakkelister må slås på i lagringen først.')}}
 async function newPack(name,tpl){const id=uid();S.pack=id;
