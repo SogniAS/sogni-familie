@@ -294,3 +294,7 @@ a.btn{display:block;text-align:center;text-decoration:none}
 .icpick button{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:20px;padding:0}
 .icpick button[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
 .item .emo{font-size:22px}
+
+.chore{flex-direction:row;align-items:center;gap:10px}
+.chore .tx{flex:1;min-width:0}.chore .tx b{display:block;color:var(--head)}.chore .tx small{font-size:13px}
+.chore.on{opacity:.7}

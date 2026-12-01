@@ -443,6 +443,7 @@ hjem:{
       ${card('skole','bag','Skoleruta',kd?esc(kd.name)+' · ferier og fridager':'Velg kommune, så vises skolefri i kalenderen')}
       ${card('kalendere','link','Spond og andre kalendere',S.feeds.length?`${S.feeds.length} koblet til · oppdateres av seg selv`:'Hent treninger og kamper automatisk')}
       ${card('rutiner','star','Rutiner for barna','Morgen og kveld med bilder barna kan krysse av')}
+      ${card('oppgaver','coin','Oppgaver og ukepenger','Barna får stjerner som blir til ukepenger')}
       ${card('bursdager','cake','Bursdager',(()=>{const l=bdays().map(x=>[x,nextBday(x)]).sort((a,b)=>a[1].days-b[1].days);return l.length?`Neste: ${esc(l[0][0].text)} ${daysTxt(l[0][1].days)}`:'Husk bursdagene og se hvem som snart har bursdag'})())}
       ${card('pakk','boat','Hytte og båt',(()=>{const n=packLists().length;return n?`${n} ${n===1?'pakkeliste':'pakkelister'} · kryss av før dere drar`:'Pakkelister for hytta og båten'})())}
       ${card('abonnement','heart','Abonnement',`${priceFor(n)} kr i måneden`)}</div>
@@ -463,6 +464,7 @@ hjem:{
       <p class="small" style="margin:0">Hent avtaler fra en kalenderfil, for eksempel fra skolen eller idrettslaget. For å sende en avtale til din egen kalender, trykker du ⋯ på avtalen og velger «Legg i Google-kalenderen».</p>
       <button class="btn line block" id="ics">Hent avtaler fra kalenderfil</button></div></div>`;bindFeeds();$('#ics').onclick=importCalSheet}
     else if(S.hub==='rutiner'){routPage(el,back)}
+    else if(S.hub==='oppgaver'){chorePage(el,back)}
     else if(S.hub==='bursdager'){const l=bdays().map(x=>[x,nextBday(x)]).sort((a,b)=>a[1].days-b[1].days);
       el.innerHTML=back+`<div class="sechead"><div><div class="eyebrow">Hjem</div><h2>Bursdager</h2></div></div><button class="btn block" id="badd" style="margin-bottom:12px">+ Legg til bursdag</button>
       <div class="stack">${l.length?l.map(([x,n])=>`<button class="card bday" data-b="${x.id}"><span class="cd"><b>${n.days===0?'🎉':n.days}</b><small>${n.days===0?'i dag':n.days===1?'dag':'dager'}</small></span><span class="tx"><b>${esc(x.text)}</b><small>${parseYmd(n.k).getDate()}. ${MONTHS[parseYmd(n.k).getMonth()]}${n.age!=null?` · fyller ${n.age}`:''} · ${daysTxt(n.days)}</small></span></button>`).join(''):'<div class="card muted">Ingen bursdager ennå. Legg inn familie og venner, så ser dere hvem som har bursdag snart. Bursdagene vises også i kalenderen hvert år.</div>'}</div>`;
@@ -473,7 +475,7 @@ hjem:{
     $('#hback').onclick=()=>{S.hub=null;paint();window.scrollTo(0,0)}
   }}
 };
-const HI={star:'<svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>',cake:'<svg viewBox="0 0 24 24"><path d="M4 20.5h16V14a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2z"/><path d="M4 16c2 1.5 4 1.5 6 0s4-1.5 6 0 3 1.2 4 .5M12 12V8.5M12 6.5c-1-.8-1-2 0-3 1 1 1 2.2 0 3z"/></svg>',boat:'<svg viewBox="0 0 24 24"><path d="M3 16.5h18l-2.5 3.5h-13z"/><path d="M12 3v13.5M12 4.5l6.5 9H12M12 6.5 7 13.5h5"/></svg>',people:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2c2.4-.3 4.4 1.2 5 4.3"/></svg>',
+const HI={coin:'<svg viewBox="0 0 24 24"><ellipse cx="12" cy="7" rx="7" ry="3"/><path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/></svg>',star:'<svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>',cake:'<svg viewBox="0 0 24 24"><path d="M4 20.5h16V14a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2z"/><path d="M4 16c2 1.5 4 1.5 6 0s4-1.5 6 0 3 1.2 4 .5M12 12V8.5M12 6.5c-1-.8-1-2 0-3 1 1 1 2.2 0 3z"/></svg>',boat:'<svg viewBox="0 0 24 24"><path d="M3 16.5h18l-2.5 3.5h-13z"/><path d="M12 3v13.5M12 4.5l6.5 9H12M12 6.5 7 13.5h5"/></svg>',people:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2c2.4-.3 4.4 1.2 5 4.3"/></svg>',
  bag:'<svg viewBox="0 0 24 24"><path d="M7 8V6a5 5 0 0 1 10 0v2"/><rect x="4" y="8" width="16" height="12.5" rx="3"/><path d="M9 13h6"/></svg>',
  link:'<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
  heart:'<svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.6 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></svg>'};
@@ -516,7 +518,7 @@ const routines=who=>items('note').filter(x=>x.kind==='routine'&&(!who||x.who===w
 const routDone=x=>x.day===ymd(new Date())?(x.done||[]):[];
 async function saveRout(x,patch){try{await saveItem(x.id,Object.assign({},x,patch,{at:Date.now()}))}catch(e){toast('Rutinen ble ikke lagret. Notater og lister må slås på i lagringen først.')}}
 function tickRout(x,i){const d=routDone(x).slice(),j=d.indexOf(i);if(j<0)d.push(i);else d.splice(j,1);saveRout(x,{day:ymd(new Date()),done:d});
-  if(j<0&&d.length===x.steps.length){toast(`⭐ Bra jobbet, ${esc(mname(x.who))}! ${esc(x.text)}-rutinen er ferdig.`);act(`fullførte ${x.text.toLowerCase()}srutinen`)}}
+  if(j<0&&d.length===x.steps.length){addStars(x.who,1,x.text+'srutinen');toast(`⭐ Bra jobbet, ${esc(mname(x.who))}! ${esc(x.text)}-rutinen er ferdig. +1 stjerne.`);act(`fullførte ${x.text.toLowerCase()}srutinen`)}}
 function routEditSheet(x,who){const steps=(x?x.steps:[]).map(s=>Object.assign({},s));let ic=ROUT_ICONS[0];
   const draw=()=>{$('#rsteps').innerHTML=steps.length?steps.map((s,i)=>`<div class="item"><span class="emo">${s.i}</span><div class="txt"><div class="main">${esc(s.t)}</div></div><button type="button" class="x" data-up="${i}" aria-label="Flytt opp">↑</button><button type="button" class="x" data-rx="${i}" aria-label="Fjern ${esc(s.t)}">×</button></div>`).join(''):'<p class="empty" style="margin:8px 0">Ingen steg ennå.</p>';
     $('#rsteps').querySelectorAll('[data-rx]').forEach(b=>b.onclick=()=>{steps.splice(+b.dataset.rx,1);draw()});
@@ -549,6 +551,41 @@ function routPage(el,back){const kids=S.fam.members;if(!S.rwho||!member(S.rwho))
   el.querySelectorAll('[data-re]').forEach(b=>b.onclick=()=>routEditSheet(findItem(b.dataset.re)));
   el.querySelectorAll('[data-rt]').forEach(b=>b.onclick=()=>addRoutTpl(b.dataset.rt,who));
   $('#rnew').onclick=()=>routEditSheet(null,who)}
+/* ---------- oppgaver med stjerner og ukepenger ---------- */
+// Oppgave: notat kind:'chore' {text, n: stjerner, who, day, doneBy}. Lommebok per barn: notat id 'wal-<mid>' kind:'wallet' {who, rate, log:[{t,n,at}]}
+const CHORE_TPL=[['Rydde rommet',2],['Dekke på bordet',1],['Rydde av bordet',1],['Tømme oppvaskmaskinen',2],['Støvsuge',3],['Bære ut søppel',1],['Mate dyret',1],['Brette klær',2]];
+const chores=who=>items('note').filter(x=>x.kind==='chore'&&(x.who===who||x.who==='alle')).sort((a,b)=>a.text.localeCompare(b.text,'nb'));
+const wallet=who=>findItem('wal-'+who)||{id:'wal-'+who,type:'note',kind:'wallet',text:'Stjerner',who,rate:5,log:[]};
+const starSum=w=>(w.log||[]).reduce((a,l)=>a+l.n,0);
+async function addStars(who,n,t){const w=wallet(who);const log=(w.log||[]).concat({t:String(t).slice(0,50),n,at:Date.now()}).slice(-200);
+  try{await saveItem(w.id,Object.assign({},w,{log,by:S.mid,at:Date.now()}))}catch(e){toast('Stjernene ble ikke lagret. Notater og lister må slås på i lagringen først.')}}
+function choreSheet(who){sheet(`<h2>Ny oppgave</h2><form class="stack" id="chf" style="margin-top:10px">
+  <div class="field"><label for="cht">Hva skal gjøres?</label><input class="input" id="cht" required maxlength="40" placeholder="F.eks. Rydde rommet"></div>
+  <div class="grid2"><div class="field"><label for="chn">Stjerner</label><select class="select" id="chn">${[1,2,3,4,5].map(n=>`<option value="${n}"${n===2?' selected':''}>${'⭐'.repeat(n)}</option>`).join('')}</select></div>
+  <div class="field"><label for="chw">For hvem</label><select class="select" id="chw"><option value="alle">Alle barna</option>${S.fam.members.map(m=>`<option value="${m.id}"${m.id===who?' selected':''}>${esc(m.name)}</option>`).join('')}</select></div></div>
+  <div class="chips">${CHORE_TPL.map(([t,n])=>`<button type="button" class="fchip" data-ct="${t}" data-cn="${n}">${t}</button>`).join('')}</div>
+  <button class="btn block">Lagre</button></form>`,b=>{
+  b.querySelectorAll('[data-ct]').forEach(x=>x.onclick=()=>{$('#cht').value=x.dataset.ct;$('#chn').value=x.dataset.cn});
+  $('#chf').onsubmit=async e=>{e.preventDefault();const t=$('#cht').value.trim();if(!t)return;
+    try{await saveItem(uid(),{type:'note',kind:'chore',text:t.slice(0,40),n:+$('#chn').value,who:$('#chw').value,day:'',doneBy:[],by:S.mid,at:Date.now()});closeSheet()}catch(er){toast('Oppgaven ble ikke lagret. Notater og lister må slås på i lagringen først.')}}})}
+function chorePage(el,back){const kids=S.fam.members;if(!S.rwho||!member(S.rwho))S.rwho=(kids.find(m=>!m.user_id)||kids[0]).id;const who=S.rwho,m=member(who),w=wallet(who),sum=starSum(w),today=ymd(new Date());
+  const list=chores(who),isDone=x=>x.day===today&&(x.doneBy||[]).includes(who);
+  el.innerHTML=back+`<div class="sechead"><div><div class="eyebrow">Hjem</div><h2>Oppgaver og ukepenger</h2></div></div>
+  <div class="chips" style="margin-bottom:14px">${kids.map(k=>`<button class="fchip" data-rw="${k.id}" aria-pressed="${k.id===who}"><span class="dot" style="background:${k.color}"></span>${esc(k.name)}</button>`).join('')}</div>
+  <div class="card hero" style="cursor:default"><span class="eyebrow">${esc(m.name)} har tjent</span><span class="ttl">⭐ ${sum} ${sum===1?'stjerne':'stjerner'}</span><span class="small">= ${sum*(w.rate||0)} kr · ${w.rate||0} kr per stjerne</span></div>
+  <section class="sec"><div class="lab"><span>Oppgaver i dag</span><button class="lnk" id="chadd">+ Ny oppgave</button></div><div class="stack">
+  ${list.length?list.map(x=>`<div class="card chore${isDone(x)?' on':''}"><span class="tx"><b>${esc(x.text)}</b><small>${'⭐'.repeat(x.n)}${x.who==='alle'?' · alle barna':''}</small></span>${isDone(x)?'<span class="muted small">Gjort ✓</span>':`<button class="btn sm" data-cd="${x.id}">Gjort!</button>`}<button class="x" data-cx="${x.id}" aria-label="Slett ${esc(x.text)}">×</button></div>`).join(''):'<div class="card muted">Ingen oppgaver ennå. Legg inn det barna kan hjelpe til med, og hvor mange stjerner det gir.</div>'}</div></section>
+  <section class="sec"><div class="lab"><span>Siste stjerner</span></div><div class="card" style="padding:4px 14px"><div class="list">${(w.log||[]).slice(-6).reverse().map(l=>`<div class="item"><div class="txt"><div class="main">${esc(l.t)}</div><div class="meta">${ago(l.at)}</div></div><b style="color:${l.n<0?'var(--muted)':'var(--accent)'}">${l.n>0?'+':''}${l.n} ⭐</b></div>`).join('')||'<p class="empty" style="margin:10px 0">Ingen stjerner ennå.</p>'}</div></div></section>
+  <div class="stack" style="margin-top:14px">${sum>0?`<button class="btn line block" id="chpay">Betal ut ${sum*(w.rate||0)} kr og start på null</button>`:''}
+  <div class="field"><label for="chr">Kroner per stjerne for ${esc(m.name)}</label><select class="select" id="chr">${[0,1,2,3,5,10,15,20].map(r=>`<option value="${r}"${r===(w.rate??5)?' selected':''}>${r} kr</option>`).join('')}</select></div></div>`;
+  el.querySelectorAll('[data-rw]').forEach(b=>b.onclick=()=>{S.rwho=b.dataset.rw;paint()});
+  $('#chadd').onclick=()=>choreSheet(who);
+  el.querySelectorAll('[data-cd]').forEach(b=>b.onclick=async()=>{const x=findItem(b.dataset.cd);b.disabled=true;
+    try{await saveItem(x.id,Object.assign({},x,{day:today,doneBy:(x.day===today?(x.doneBy||[]):[]).concat(who)}))}catch(e){toast('Ble ikke lagret.');return}
+    await addStars(who,x.n,x.text);toast(`⭐ ${'+'+x.n} til ${esc(m.name)}!`);act(`${m.name} fikk ${x.n} ${x.n===1?'stjerne':'stjerner'} for «${x.text}»`)});
+  el.querySelectorAll('[data-cx]').forEach(b=>b.onclick=()=>safe(removeItem(b.dataset.cx)));
+  const pay=$('#chpay');if(pay)pay.onclick=()=>{addStars(who,-sum,`Utbetalt ${sum*(w.rate||0)} kr`);act(`betalte ut ${sum*(w.rate||0)} kr i ukepenger til ${m.name}`)};
+  $('#chr').onchange=()=>{safe(saveItem(w.id,Object.assign({},w,{rate:+$('#chr').value,by:S.mid,at:Date.now()})))}}
 function noteSheet(x){sheet(`<h2>${x?'Notat':'Nytt notat'}</h2><form class="stack" id="nf" style="margin-top:10px">
   <div class="field"><label for="nt">Overskrift</label><input class="input" id="nt" required maxlength="60" value="${x?esc(x.text):''}" placeholder="F.eks. Julegaver"></div>
   <div class="field"><label for="nb">Tekst</label><textarea class="input" id="nb" maxlength="2000" rows="6">${x?esc(x.body||''):''}</textarea></div>
