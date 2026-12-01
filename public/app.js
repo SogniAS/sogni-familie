@@ -93,7 +93,7 @@ const Back={
 };
 
 /* ---------- state ---------- */
-const S={dev:null,selDay:null,listSeg:'handle',hub:null,pack:null,cal:'ar',year:new Date().getFullYear(),fid:null,mid:null,fam:null,items:[],priv:[],fr:[],acts:[],feeds:[],tab:'idag',week:0,todoWho:'alle',dinMonth:new Date().getMonth()+1,seen:null,unsubs:[],loaded:{fam:false,items:false,acts:false}};
+const S={rwho:null,dev:null,selDay:null,listSeg:'handle',hub:null,pack:null,cal:'ar',year:new Date().getFullYear(),fid:null,mid:null,fam:null,items:[],priv:[],fr:[],acts:[],feeds:[],tab:'idag',week:0,todoWho:'alle',dinMonth:new Date().getMonth()+1,seen:null,unsubs:[],loaded:{fam:false,items:false,acts:false}};
 const me=()=>S.fam&&S.fam.members.find(m=>m.id===S.mid);
 const member=id=>S.fam&&S.fam.members.find(m=>m.id===id);
 const mname=id=>{const m=member(id);return m?m.name:'Noen'};
@@ -442,6 +442,7 @@ hjem:{
       <div class="stack">${card('familie','people','Familien',`${n} ${n===1?'person':'personer'} · invitere og legge til`)}
       ${card('skole','bag','Skoleruta',kd?esc(kd.name)+' · ferier og fridager':'Velg kommune, så vises skolefri i kalenderen')}
       ${card('kalendere','link','Spond og andre kalendere',S.feeds.length?`${S.feeds.length} koblet til · oppdateres av seg selv`:'Hent treninger og kamper automatisk')}
+      ${card('rutiner','star','Rutiner for barna','Morgen og kveld med bilder barna kan krysse av')}
       ${card('bursdager','cake','Bursdager',(()=>{const l=bdays().map(x=>[x,nextBday(x)]).sort((a,b)=>a[1].days-b[1].days);return l.length?`Neste: ${esc(l[0][0].text)} ${daysTxt(l[0][1].days)}`:'Husk bursdagene og se hvem som snart har bursdag'})())}
       ${card('pakk','boat','Hytte og båt',(()=>{const n=packLists().length;return n?`${n} ${n===1?'pakkeliste':'pakkelister'} · kryss av før dere drar`:'Pakkelister for hytta og båten'})())}
       ${card('abonnement','heart','Abonnement',`${priceFor(n)} kr i måneden`)}</div>
@@ -461,6 +462,7 @@ hjem:{
       <div class="box stack" style="gap:8px"><div class="eyebrow">Kalenderfil</div><b>Google, Samsung og iPhone</b>
       <p class="small" style="margin:0">Hent avtaler fra en kalenderfil, for eksempel fra skolen eller idrettslaget. For å sende en avtale til din egen kalender, trykker du ⋯ på avtalen og velger «Legg i Google-kalenderen».</p>
       <button class="btn line block" id="ics">Hent avtaler fra kalenderfil</button></div></div>`;bindFeeds();$('#ics').onclick=importCalSheet}
+    else if(S.hub==='rutiner'){routPage(el,back)}
     else if(S.hub==='bursdager'){const l=bdays().map(x=>[x,nextBday(x)]).sort((a,b)=>a[1].days-b[1].days);
       el.innerHTML=back+`<div class="sechead"><div><div class="eyebrow">Hjem</div><h2>Bursdager</h2></div></div><button class="btn block" id="badd" style="margin-bottom:12px">+ Legg til bursdag</button>
       <div class="stack">${l.length?l.map(([x,n])=>`<button class="card bday" data-b="${x.id}"><span class="cd"><b>${n.days===0?'🎉':n.days}</b><small>${n.days===0?'i dag':n.days===1?'dag':'dager'}</small></span><span class="tx"><b>${esc(x.text)}</b><small>${parseYmd(n.k).getDate()}. ${MONTHS[parseYmd(n.k).getMonth()]}${n.age!=null?` · fyller ${n.age}`:''} · ${daysTxt(n.days)}</small></span></button>`).join(''):'<div class="card muted">Ingen bursdager ennå. Legg inn familie og venner, så ser dere hvem som har bursdag snart. Bursdagene vises også i kalenderen hvert år.</div>'}</div>`;
@@ -471,7 +473,7 @@ hjem:{
     $('#hback').onclick=()=>{S.hub=null;paint();window.scrollTo(0,0)}
   }}
 };
-const HI={cake:'<svg viewBox="0 0 24 24"><path d="M4 20.5h16V14a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2z"/><path d="M4 16c2 1.5 4 1.5 6 0s4-1.5 6 0 3 1.2 4 .5M12 12V8.5M12 6.5c-1-.8-1-2 0-3 1 1 1 2.2 0 3z"/></svg>',boat:'<svg viewBox="0 0 24 24"><path d="M3 16.5h18l-2.5 3.5h-13z"/><path d="M12 3v13.5M12 4.5l6.5 9H12M12 6.5 7 13.5h5"/></svg>',people:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2c2.4-.3 4.4 1.2 5 4.3"/></svg>',
+const HI={star:'<svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>',cake:'<svg viewBox="0 0 24 24"><path d="M4 20.5h16V14a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2z"/><path d="M4 16c2 1.5 4 1.5 6 0s4-1.5 6 0 3 1.2 4 .5M12 12V8.5M12 6.5c-1-.8-1-2 0-3 1 1 1 2.2 0 3z"/></svg>',boat:'<svg viewBox="0 0 24 24"><path d="M3 16.5h18l-2.5 3.5h-13z"/><path d="M12 3v13.5M12 4.5l6.5 9H12M12 6.5 7 13.5h5"/></svg>',people:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2c2.4-.3 4.4 1.2 5 4.3"/></svg>',
  bag:'<svg viewBox="0 0 24 24"><path d="M7 8V6a5 5 0 0 1 10 0v2"/><rect x="4" y="8" width="16" height="12.5" rx="3"/><path d="M9 13h6"/></svg>',
  link:'<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
  heart:'<svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.6 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></svg>'};
@@ -506,6 +508,47 @@ function bdaySheet(x){const [mm,dd]=(x&&x.md||'-').split('-');
   $('#bf').onsubmit=async e=>{e.preventDefault();const t=$('#bn').value.trim();if(!t)return;const yv=+$('#by').value;const d={type:'note',kind:'bday',text:t.slice(0,40),md:$('#bm').value+'-'+$('#bd').value,y:yv>1900&&yv<=new Date().getFullYear()?yv:null,by:x?x.by:S.mid,at:Date.now()};
     try{await saveItem(x?x.id:uid(),d);closeSheet();if(!x)act(`la inn bursdagen til ${d.text}`)}catch(er){toast('Bursdagen ble ikke lagret. Notater og lister må slås på i lagringen først.')}};
   const dl=$('#bdel');if(dl)dl.onclick=()=>{safe(removeItem(x.id));closeSheet()}})}
+/* ---------- bilderutiner for barna: notat med kind:'routine' ({text, who, steps:[{t,i}], day:'YYYY-MM-DD', done:[indekser]}) ---------- */
+const ROUT_TPL={'Morgen':[['🛏️','Re opp sengen'],['👕','Kle på deg'],['🥣','Spis frokost'],['🪥','Puss tennene'],['💇','Gre håret'],['🎒','Ta med sekken'],['🧥','Yttertøy på']],
+  'Kveld':[['🛁','Dusj eller bad'],['🩲','Pysj på'],['🪥','Puss tennene'],['🎒','Pakk sekken til i morgen'],['📖','Les en bok'],['💡','Lys av og god natt']]};
+const ROUT_ICONS=['🛏️','👕','🥣','🪥','💇','🎒','🧥','🛁','🩲','📖','💡','🧸','🍎','💧','🐶','🧹','🍽️','🎹','⚽','📚','🧦','👟','🧴','🙏'];
+const routines=who=>items('note').filter(x=>x.kind==='routine'&&(!who||x.who===who)).sort((a,b)=>(a.text==='Morgen'?0:a.text==='Kveld'?1:2)-(b.text==='Morgen'?0:b.text==='Kveld'?1:2)||a.text.localeCompare(b.text,'nb'));
+const routDone=x=>x.day===ymd(new Date())?(x.done||[]):[];
+async function saveRout(x,patch){try{await saveItem(x.id,Object.assign({},x,patch,{at:Date.now()}))}catch(e){toast('Rutinen ble ikke lagret. Notater og lister må slås på i lagringen først.')}}
+function tickRout(x,i){const d=routDone(x).slice(),j=d.indexOf(i);if(j<0)d.push(i);else d.splice(j,1);saveRout(x,{day:ymd(new Date()),done:d});
+  if(j<0&&d.length===x.steps.length){toast(`⭐ Bra jobbet, ${esc(mname(x.who))}! ${esc(x.text)}-rutinen er ferdig.`);act(`fullførte ${x.text.toLowerCase()}srutinen`)}}
+function routEditSheet(x,who){const steps=(x?x.steps:[]).map(s=>Object.assign({},s));let ic=ROUT_ICONS[0];
+  const draw=()=>{$('#rsteps').innerHTML=steps.length?steps.map((s,i)=>`<div class="item"><span class="emo">${s.i}</span><div class="txt"><div class="main">${esc(s.t)}</div></div><button type="button" class="x" data-up="${i}" aria-label="Flytt opp">↑</button><button type="button" class="x" data-rx="${i}" aria-label="Fjern ${esc(s.t)}">×</button></div>`).join(''):'<p class="empty" style="margin:8px 0">Ingen steg ennå.</p>';
+    $('#rsteps').querySelectorAll('[data-rx]').forEach(b=>b.onclick=()=>{steps.splice(+b.dataset.rx,1);draw()});
+    $('#rsteps').querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{const i=+b.dataset.up;if(i>0){[steps[i-1],steps[i]]=[steps[i],steps[i-1]];draw()}})};
+  sheet(`<h2>${x?'Endre rutine':'Ny rutine'}</h2><form class="stack" id="rf" style="margin-top:10px">
+    <div class="field"><label for="rn">Navn</label><input class="input" id="rn" required maxlength="30" value="${x?esc(x.text):''}" placeholder="F.eks. Morgen, Kveld eller Etter skolen"></div>
+    <div class="list" id="rsteps"></div>
+    <div class="field"><span class="flabel">Nytt steg</span><div class="icpick" id="ric">${ROUT_ICONS.map((e,i)=>`<button type="button" data-ic="${e}" aria-pressed="${i===0}">${e}</button>`).join('')}</div>
+    <div class="addrow"><input class="input" id="rt" maxlength="40" placeholder="F.eks. Puss tennene" aria-label="Hva skal gjøres"><button type="button" class="btn" id="radd">Legg til</button></div></div>
+    <button class="btn block">Lagre rutinen</button>${x?'<button type="button" class="btn line block" id="rdel">Slett rutinen</button>':''}</form>`,()=>{
+    draw();$('#ric').querySelectorAll('[data-ic]').forEach(b=>b.onclick=()=>{ic=b.dataset.ic;$('#ric').querySelectorAll('[data-ic]').forEach(y=>y.setAttribute('aria-pressed',y===b))});
+    $('#radd').onclick=()=>{const t=$('#rt').value.trim();if(!t)return;steps.push({i:ic,t:t.slice(0,40)});$('#rt').value='';draw()};
+    $('#rf').onsubmit=async e=>{e.preventDefault();const n=$('#rn').value.trim();if(!n||!steps.length){toast('Gi rutinen et navn og minst ett steg.');return}
+      const d={type:'note',kind:'routine',text:n.slice(0,30),who:x?x.who:who,steps,day:x?x.day:'',done:x?x.done:[],by:x?x.by:S.mid,at:Date.now()};
+      try{await saveItem(x?x.id:uid(),d);closeSheet()}catch(er){toast('Rutinen ble ikke lagret. Notater og lister må slås på i lagringen først.')}};
+    const dl=$('#rdel');if(dl)dl.onclick=()=>{safe(removeItem(x.id));closeSheet()}})}
+async function addRoutTpl(name,who){try{await saveItem(uid(),{type:'note',kind:'routine',text:name,who,steps:ROUT_TPL[name].map(([i,t])=>({i,t})),day:'',done:[],by:S.mid,at:Date.now()})}catch(e){toast('Rutinen ble ikke lagret. Notater og lister må slås på i lagringen først.')}}
+function routPage(el,back){const kids=S.fam.members;if(!S.rwho||!member(S.rwho))S.rwho=(kids.find(m=>!m.user_id)||kids[0]).id;const who=S.rwho,list=routines(who);
+  const sugg=Object.keys(ROUT_TPL).filter(n=>!list.some(r=>r.text===n));
+  el.innerHTML=back+`<div class="sechead"><div><div class="eyebrow">Hjem</div><h2>Rutiner</h2></div></div>
+  <p class="muted" style="margin:-4px 0 12px">Barna trykker på bildene når de er ferdige. Alt starter på nytt hver dag.</p>
+  <div class="chips" style="margin-bottom:14px">${kids.map(m=>`<button class="fchip" data-rw="${m.id}" aria-pressed="${m.id===who}"><span class="dot" style="background:${m.color}"></span>${esc(m.name)}</button>`).join('')}</div>
+  <div class="stack">${list.map(r=>{const d=routDone(r),all=d.length===r.steps.length;return `<section class="card rout"><div class="row between"><b class="rtitle">${esc(r.text)}${all?' ⭐':''}</b><span class="muted small">${d.length} av ${r.steps.length}</span></div>
+    <div class="rgrid2">${r.steps.map((s,i)=>`<button class="rstep${d.includes(i)?' on':''}" data-rs="${r.id}" data-ri="${i}" aria-pressed="${d.includes(i)}"><span class="emo">${s.i}</span><span>${esc(s.t)}</span></button>`).join('')}</div>
+    <button class="link" data-re="${r.id}" style="align-self:flex-start">Endre rutinen</button></section>`}).join('')}
+  ${!list.length?'<div class="card muted">Ingen rutiner ennå. Start med en ferdig morgen- eller kveldsrutine under, og tilpass den.</div>':''}</div>
+  <div class="chips" style="margin-top:14px">${sugg.map(n=>`<button class="fchip add" data-rt="${n}">+ ${n}srutine</button>`).join('')}<button class="fchip add" id="rnew">+ Egen rutine</button></div>`;
+  el.querySelectorAll('[data-rw]').forEach(b=>b.onclick=()=>{S.rwho=b.dataset.rw;paint()});
+  el.querySelectorAll('[data-rs]').forEach(b=>b.onclick=()=>tickRout(findItem(b.dataset.rs),+b.dataset.ri));
+  el.querySelectorAll('[data-re]').forEach(b=>b.onclick=()=>routEditSheet(findItem(b.dataset.re)));
+  el.querySelectorAll('[data-rt]').forEach(b=>b.onclick=()=>addRoutTpl(b.dataset.rt,who));
+  $('#rnew').onclick=()=>routEditSheet(null,who)}
 function noteSheet(x){sheet(`<h2>${x?'Notat':'Nytt notat'}</h2><form class="stack" id="nf" style="margin-top:10px">
   <div class="field"><label for="nt">Overskrift</label><input class="input" id="nt" required maxlength="60" value="${x?esc(x.text):''}" placeholder="F.eks. Julegaver"></div>
   <div class="field"><label for="nb">Tekst</label><textarea class="input" id="nb" maxlength="2000" rows="6">${x?esc(x.body||''):''}</textarea></div>

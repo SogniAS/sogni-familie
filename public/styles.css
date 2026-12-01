@@ -281,3 +281,16 @@ a.btn{display:block;text-align:center;text-decoration:none}
 .bday .tx b{display:block;color:var(--head)}
 .bday .tx small{color:var(--muted);font-size:14px}
 .bdl{color:var(--accent)!important;font-weight:700}
+
+.rout{gap:10px}
+.rtitle{font-family:var(--display);font-size:24px;color:var(--head)}
+.rgrid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.rstep{border:2px solid var(--line);background:var(--surface);border-radius:16px;padding:10px 6px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;font-weight:700;color:var(--ink);text-align:center;min-height:96px;justify-content:center}
+.rstep .emo{font-size:34px;line-height:1}
+.rstep.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.rstep.on .emo{filter:grayscale(.2);opacity:.75}
+.rstep.on::after{content:"✓";font-weight:900}
+.icpick{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.icpick button{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:20px;padding:0}
+.icpick button[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.item .emo{font-size:22px}
