@@ -125,20 +125,26 @@ function showAuth(html){$('#app').hidden=true;const a=$('#auth');a.hidden=false;
 // Invitasjonskoden huskes en uke, så den ikke forsvinner om innloggingen åpner appen på nytt.
 const inviteCode=()=>{try{const u=(new URLSearchParams(location.search).get('kode')||'').toUpperCase().slice(0,6);if(u){localStorage.setItem('sogni_inv',JSON.stringify({c:u,t:Date.now()}));return u}
   const s=JSON.parse(localStorage.getItem('sogni_inv')||'null');return s&&Date.now()-s.t<7*864e5?s.c:''}catch(e){return ''}};
+// Åpnet fra Messenger, Facebook, Instagram, Snapchat eller e-postappen? Da glemmes innloggingen fort. Be om å åpne i vanlig nettleser.
+const inAppBrowser=()=>{const u=navigator.userAgent||'';return /FBAN|FBAV|FB_IAB|Messenger|Instagram|Snapchat|Line\/|GSA\/|; wv\)/i.test(u)};
+function inAppBox(){if(!inAppBrowser()||isStandalone())return '';const ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
+  return `<div class="box small" style="border-color:var(--accent)"><b>Åpne SOGNI i ${ios?'Safari':'Chrome'}</b><br>Du har åpnet lenken inne i en annen app. Da blir du logget ut når du lukker den. Trykk på ⋯ eller ⋮ øverst og velg <b>«Åpne i ${ios?'Safari':'nettleser'}»</b>, eller kopier lenken:
+    <button type="button" class="btn sm line" id="iacp" style="margin-top:8px">Kopier lenken</button></div>`}
+function bindInApp(){const b=$('#iacp');if(b)b.onclick=async()=>{const l=location.origin+'/'+(inviteCode()?'?kode='+inviteCode():'');try{await navigator.clipboard.writeText(l);toast('Lenken er kopiert. Lim den inn i Chrome eller Safari.')}catch(e){toast(esc(l))}}}
 function welcome(){
-  showAuth(`<form class="stack" id="f">
+  showAuth(`<form class="stack" id="f">${inAppBox()}
     <p style="margin:0 0 4px;max-width:34ch">Hele familiens uke på ett sted. Kalender, handleliste, gjøremål og middager, og alle ser endringene med en gang.</p>
     ${inviteCode()?`<div class="box small">Du er invitert til en familie 🎉 Du trenger ikke laste ned noe. Skriv e-posten din under, så får du en kode på e-post. Etterpå er du med i familien.</div>`:''}
-    <div class="field"><label for="em">Din e-post</label><input class="input" id="em" type="email" inputmode="email" autocomplete="email" required placeholder="navn@epost.no"></div>
+    <div class="field"><label for="em">Din e-post</label><input class="input" id="em" type="email" inputmode="email" autocomplete="email" required placeholder="navn@epost.no" value="${esc(ls.get('sogni_email','')||'')}"></div>
     <div id="err" class="err" hidden></div>
-    <button class="btn block" id="go">Send meg innloggingslenke</button>
-    <p class="muted small" style="margin:0">Vi sender en e-post med en lenke du trykker på. Du trenger ikke passord.</p>
+    <button class="btn block" id="go">Send meg en kode</button>
+    <p class="muted small" style="margin:0">Vi sender en e-post med en kode. Du trenger ikke passord. Er du logget ut, gjør du det samme igjen.</p>
     <p style="margin:6px 0 0"><button type="button" class="link small" id="pwl">Har du fått et passord? Logg inn med passord</button></p></form>`);
-  $('#pwl').onclick=pwLogin;
+  $('#pwl').onclick=pwLogin;bindInApp();
   const le=linkError();if(le){$('#err').hidden=false;$('#err').textContent=le}
   $('#f').onsubmit=async e=>{e.preventDefault();const email=$('#em').value.trim();const b=$('#go');b.disabled=true;b.textContent='Sender …';
-    try{await q(SB.auth.signInWithOtp({email,options:{shouldCreateUser:true,emailRedirectTo:location.origin+'/'+(inviteCode()?'?kode='+encodeURIComponent(inviteCode()):'')}}));codeScreen(email)}
-    catch(er){b.disabled=false;b.textContent='Send meg innloggingslenke';$('#err').hidden=false;$('#err').textContent=/rate|seconds/i.test(er.message||'')?'Vent litt før du ber om en ny kode.':'Klarte ikke å sende koden. Sjekk e-postadressen og prøv igjen.'}};
+    ls.set('sogni_email',email);try{await q(SB.auth.signInWithOtp({email,options:{shouldCreateUser:true,emailRedirectTo:location.origin+'/'+(inviteCode()?'?kode='+encodeURIComponent(inviteCode()):'')}}));codeScreen(email)}
+    catch(er){b.disabled=false;b.textContent='Send meg en kode';$('#err').hidden=false;$('#err').textContent=/rate|seconds/i.test(er.message||'')?'Vent litt før du ber om en ny kode.':'Klarte ikke å sende koden. Sjekk e-postadressen og prøv igjen.'}};
 }
 // Passord brukes bare for testkontoer (f.eks. for Google og Apple når de sjekker appen). Vanlige kunder logger inn med e-postlenke.
 function pwLogin(){const email=($('#em')&&$('#em').value||'').trim();
@@ -159,17 +165,16 @@ function codeScreen(email){const app=isStandalone();
   showAuth(`<form class="stack" id="f">
     <h2 style="font-size:30px">Sjekk e-posten</h2>
     <p style="margin:0">Vi har sendt en e-post til <b>${esc(email)}</b>. Den kan ligge i søppelpost.</p>
-    ${app?'':`<p style="margin:0">Trykk på lenken <b>«Sign in»</b> i e-posten, så er du logget inn.</p>`}
-    <div class="box stack" style="gap:8px"><b>${app?'Logg inn her i appen':'Bruker du SOGNI som app på Hjem-skjermen?'}</b>
-      <p class="small" style="margin:0">Hold fingeren på <b>«Sign in»</b> i e-posten, velg <b>Kopier lenke</b> og lim den inn her. Har e-posten en kode, skriv koden.</p>
-      <div class="field"><label for="cd">Lenken eller koden fra e-posten</label><input class="input" id="cd" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" placeholder="Lim inn lenken eller skriv koden"></div>
+    <div class="box stack" style="gap:8px"><b>Skriv koden fra e-posten her</b>
+      <p class="small" style="margin:0">Bli på denne siden mens du henter koden. Står det bare en lenke i e-posten: hold fingeren på lenken, velg <b>Kopier lenke</b> og lim den inn her.</p>
+      <div class="field"><label for="cd">Koden fra e-posten</label><input class="input" id="cd" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" placeholder="123456" inputmode="text" style="font-size:22px;letter-spacing:3px;text-align:center"></div>
       ${navigator.clipboard&&navigator.clipboard.readText?'<button type="button" class="btn line block" id="paste">Lim inn fra utklippstavlen</button>':''}</div>
     <div id="err" class="err" hidden></div>
     <button class="btn block" id="go">Logg inn</button><button type="button" class="link" id="back">Bruk en annen e-post</button></form>`);
   $('#back').onclick=welcome;
   const pb=$('#paste');if(pb)pb.onclick=async()=>{try{$('#cd').value=(await navigator.clipboard.readText()).trim();$('#f').requestSubmit()}catch(e){$('#cd').focus()}};
   $('#f').onsubmit=async e=>{e.preventDefault();const v=$('#cd').value.trim(),b=$('#go'),er=$('#err');er.hidden=true;
-    if(!v){er.hidden=false;er.textContent=app?'Lim inn lenken fra e-posten først.':'Trykk på lenken i e-posten, eller lim den inn i feltet.';return}
+    if(!v){er.hidden=false;er.textContent='Skriv koden fra e-posten først.';return}
     const lt=linkToken(v);if(!lt&&/^https?:/i.test(v)){er.hidden=false;er.textContent='Det ser ikke ut som lenken fra innloggings-e-posten. Kopier lenken «Sign in».';return}
     b.disabled=true;b.textContent='Logger inn …';
     try{await q(SB.auth.verifyOtp(lt?lt:{email,token:v.replace(/\s/g,''),type:'email'}));await loginOnce()}
