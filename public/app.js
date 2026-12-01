@@ -91,7 +91,7 @@ const Back={
 };
 
 /* ---------- state ---------- */
-const S={selDay:null,listSeg:'handle',hub:null,pack:null,cal:'ar',year:new Date().getFullYear(),fid:null,mid:null,fam:null,items:[],priv:[],fr:[],acts:[],feeds:[],tab:'idag',week:0,todoWho:'alle',dinMonth:new Date().getMonth()+1,seen:null,unsubs:[],loaded:{fam:false,items:false,acts:false}};
+const S={dev:null,selDay:null,listSeg:'handle',hub:null,pack:null,cal:'ar',year:new Date().getFullYear(),fid:null,mid:null,fam:null,items:[],priv:[],fr:[],acts:[],feeds:[],tab:'idag',week:0,todoWho:'alle',dinMonth:new Date().getMonth()+1,seen:null,unsubs:[],loaded:{fam:false,items:false,acts:false}};
 const me=()=>S.fam&&S.fam.members.find(m=>m.id===S.mid);
 const member=id=>S.fam&&S.fam.members.find(m=>m.id===id);
 const mname=id=>{const m=member(id);return m?m.name:'Noen'};
@@ -346,6 +346,7 @@ idag:{
     <div class="greet"><div style="min-width:0"><div class="eyebrow">${dayName(k)} ${now.getDate()}. ${MONTHS[now.getMonth()]} · uke ${isoWeek(now)}</div><h2 class="big">${hi}, ${esc((m&&m.name||'').split(' ')[0])}</h2></div>
       <div class="fam">${S.fam.members.slice(0,6).map(x=>`<span class="avatar av-sm" style="background:${x.color}" title="${esc(x.name)}">${esc(initials(x.name))}</span>`).join('')}</div></div>
     <button class="card hero" id="tdin"><span class="eyebrow">Middag i dag</span>${din?`<span class="ttl">${esc(dinnerTitle(din))}</span>${r?`<span class="muted small">${recMeta(r,rk)}</span>`:''}`:`<span class="ttl">Ingen middag valgt ennå</span><span class="small cta">Trykk for å velge</span>`}</button>
+    ${S.fam.members.filter(x=>x.user_id).length<2?`<button class="card hub" id="tinv" style="margin-top:12px"><span class="hi">${HI.people}</span><span class="tx"><b>Få med familien</b><small>Send en invitasjon på SMS eller Messenger</small></span><span class="go" aria-hidden="true">›</span></button>`:''}
     <section class="sec"><div class="lab"><span>Dette skjer i dag</span><button class="lnk" id="tnew">+ Ny avtale</button></div>
       <div class="stack">${ev.length?ev.map(x=>evRow(x,k)).join(''):'<div class="card muted">Ingen avtaler i dag.</div>'}</div></section>
     <section class="sec mini">
@@ -359,7 +360,7 @@ idag:{
     el.querySelectorAll('[data-ev]').forEach(b=>b.onclick=()=>eventActions(b.dataset.ev,b.dataset.k));
     el.querySelectorAll('[data-todo]').forEach(c=>c.onchange=()=>toggleTodo(c.dataset.todo,c.checked));
     $('#tdin').onclick=()=>{if(!din)pickDinner(k);else if(rk!=null&&r)recipeSheet(rk,k);else customDinnerSheet(din)};
-    $('#tnew').onclick=()=>eventSheet(k);
+    $('#tnew').onclick=()=>eventSheet(k);const ti=$('#tinv');if(ti)ti.onclick=shareInvite;
     $('#tsk').onclick=()=>{S.hub='skole';setTab('hjem')};
     $('#tshop').onclick=()=>{S.listSeg='handle';setTab('lister')};
     $('#tall').onclick=()=>{S.listSeg='gjore';setTab('lister')};
@@ -416,11 +417,11 @@ hjem:{
     const back=`<button class="back" id="hback">‹ Hjem</button>`;
     if(S.hub==='familie'){el.innerHTML=back+`<div class="sechead"><div><div class="eyebrow">Hjem</div><h2>Familien</h2></div></div><div class="stack">
       <div class="box stack" style="gap:8px"><div class="eyebrow">Familiekode</div><div class="row between"><span class="code">${esc(S.fam.code)}</span><button class="btn sm ghost" id="cp">Kopier</button></div>
-        <p class="muted small" style="margin:0">Send invitasjonslenken til de andre. De logger inn med e-posten sin og blir med i familien.</p><button class="btn block" id="inv">Kopier invitasjonslenke</button></div>
+        <p class="muted small" style="margin:0">Trykk på knappen og velg SMS, Messenger eller WhatsApp. De andre trykker på lenken, logger inn med e-posten sin og er med i familien.</p><button class="btn block" id="inv">📨 Send invitasjon til familien</button></div>
       <div class="box" style="padding:4px 14px"><div class="list">${S.fam.members.map(m=>`<div class="item"><span class="avatar" style="background:${m.color};width:36px;height:36px">${esc(initials(m.name))}</span><div class="txt"><div><b>${esc(m.name)}</b>${m.id===S.mid?' <span class="muted small">(deg)</span>':''}${m.user_id?'':' <span class="muted small">· uten egen innlogging</span>'}</div><div class="meta">${items('todo').filter(t=>t.who===m.id&&!t.done).length} åpne gjøremål</div></div>${m.id!==S.mid&&S.fam.owner===(USER&&USER.id)?`<button class="x" data-rm="${m.id}" aria-label="Fjern ${esc(m.name)}">×</button>`:''}</div>`).join('')}</div></div>
       <button class="btn ghost block" id="addm">+ Legg til barn eller person uten mobil</button></div>`;
       $('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(S.fam.code);toast('Koden er kopiert')}catch(e){toast('Koden er '+esc(S.fam.code))}};
-      $('#inv').onclick=async()=>{const link=location.origin+'/?kode='+S.fam.code;try{await navigator.clipboard.writeText(link);toast('Lenken er kopiert. Send den på SMS eller Messenger.')}catch(e){toast('Lenken er '+esc(link))}};
+      $('#inv').onclick=shareInvite;
       $('#addm').onclick=addMemberSheet;el.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>removeMemberSheet(b.dataset.rm))}
     else if(S.hub==='skole'){el.innerHTML=back+`<div class="sechead"><div><div class="eyebrow">Hjem</div><h2>Skoleruta</h2></div></div>${schoolBox()}`;bindSchool()}
     else if(S.hub==='kalendere'){el.innerHTML=back+`<div class="sechead"><div><div class="eyebrow">Hjem</div><h2>Kalendere</h2></div></div><div class="stack">${feedsBox()}
@@ -552,8 +553,8 @@ function feedsBox(){const mine=S.feeds,ids=new Set(mine.map(f=>f.id));
     <p class="small" style="margin:0">Lim inn en kalenderlenke én gang, så kommer treninger, kamper og avtaler inn av seg selv og oppdateres flere ganger om dagen.</p>
     ${mine.length||Object.keys(others).length?`<div class="list">${mine.map(f=>row(f.name,f.member_id,`${count(f.id)} avtaler · ${status(f)}${f.private?' · 🔒 privat':''}`,`<button class="btn sm ghost" data-fsync="${f.id}">Oppdater</button><button class="x" data-fdel="${f.id}" aria-label="Fjern ${esc(f.name)}">×</button>`)).join('')}
       ${Object.values(others).map(o=>row(o.name||'Kalender',o.who,`${o.n} avtaler · lagt inn av en annen i familien`)).join('')}</div>`:''}
-    <button class="btn block" id="fadd">+ Koble til Spond eller annen kalender</button></div>`}
-function bindFeeds(){$('#fadd').onclick=feedSheet;
+    <button class="btn block" id="fadd">+ Legg til kalender (Spond, Google, Outlook, iPhone)</button></div>`}
+function bindFeeds(){$('#fadd').onclick=()=>feedSheet();
   document.querySelectorAll('[data-fsync]').forEach(b=>b.onclick=async()=>{const f=S.feeds.find(x=>x.id===b.dataset.fsync);b.disabled=true;b.textContent='Henter …';const r=await syncFeed(f);toast(r.ok?`${f.name} er oppdatert`:'Fikk ikke hentet kalenderen. Sjekk at lenken fortsatt virker.');loadFeeds()});
   document.querySelectorAll('[data-fdel]').forEach(b=>b.onclick=()=>{const f=S.feeds.find(x=>x.id===b.dataset.fdel);
     sheet(`<h2>Fjerne ${esc(f.name)}?</h2><p class="muted">Kommende avtaler fra denne kalenderen blir borte fra SOGNI. Ingenting endres i ${esc(f.name)}.</p><div class="stack"><button class="btn block" id="fdy">Ja, fjern</button><button class="btn line block" id="fdn">Avbryt</button></div>`,()=>{
@@ -575,29 +576,80 @@ async function loadFeeds(autoSync){if(!S.fid)return;try{S.feeds=await Back.listF
   try{for(const f of S.feeds)if(!f.last_sync||Date.now()-Date.parse(f.last_sync)>SYNC_EVERY)await syncFeed(f)}finally{feedBusy=false}
   try{S.feeds=await Back.listFeeds(S.fid)}catch(e){}paint()}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.fam)loadFeeds(true)});
-function feedSheet(){
-  sheet(`<h2>Koble til en kalender</h2><p class="muted small" style="margin:0 0 10px">Aktivitetene hentes automatisk og vises i kalenderen med navnet og fargen til personen.</p>
-  <details class="help"><summary>Slik får du lenken fra Spond</summary>
-    <p class="small" style="margin:6px 0 0">Spond legger aktivitetene inn i kalenderen på telefonen. Den kalenderen har en lenke vi kan hente fra.</p>
-    <p class="small" style="margin:8px 0 0"><b>Samsung og Android (Google-kalender)</b></p>
-    <ol class="small"><li>I Spond: trykk på profilbildet, velg <b>Kalenderinnstillinger</b> og gi tilgang til kalenderen.</li><li>Velg Google-kalenderen din som kalender for Spond.</li><li>Åpne calendar.google.com på en PC eller i nettleseren, trykk tannhjulet og så <b>Innstillinger</b>.</li><li>Velg kalenderen til venstre og finn <b>Hemmelig adresse i iCal-format</b>. Kopier den og lim den inn her.</li></ol>
-    <p class="small" style="margin:0"><b>iPhone</b></p>
-    <ol class="small"><li>I Spond: trykk på profilbildet, velg <b>Kalenderinnstillinger</b> og gi full tilgang.</li><li>Åpne Kalender-appen, trykk <b>Kalendere</b> og ⓘ ved iCloud-kalenderen Spond bruker.</li><li>Slå på <b>Offentlig kalender</b>, trykk <b>Del lenke</b> og kopier. Lim den inn her.</li></ol>
-    <p class="small muted" style="margin:0 0 8px">Tips: Lag gjerne en egen kalender som heter «Spond», så kommer bare Spond-aktivitetene med.</p></details>
-  <details class="help"><summary>Skole, barnehage, jobb og andre</summary><p class="small" style="margin:6px 0 8px">Se etter «Abonner», «iCal», «webcal» eller «Legg til i kalender». Lenker som starter med webcal:// virker også.</p></details>
-  <form class="stack" id="ff" style="margin-top:8px">
-    <div class="field"><label for="fu">Lenken</label><input class="input" id="fu" required inputmode="url" autocomplete="off" placeholder="https://… eller webcal://…"></div>
-    <div class="grid2"><div class="field"><label for="fn3">Navn</label><input class="input" id="fn3" maxlength="40" value="Spond"></div>
+/* ---------- legg til kalender: velg hvor kalenderen ligger, få stegene for din telefon, lim inn ---------- */
+const myDevice=()=>{const u=navigator.userAgent||'';return /iPhone|iPad|iPod/i.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1)?'ios':/Android/i.test(u)?'android':'android'};
+const ICLOUD_STEPS=['Åpne <b>Kalender</b>-appen og trykk <b>Kalendere</b> nederst.','Trykk på ⓘ ved kalenderen du vil dele.','Slå på <b>Offentlig kalender</b>, trykk <b>Del lenke</b> og så <b>Kopier</b>.','Kom tilbake hit og trykk <b>Lim inn lenken</b>.'];
+const GOOGLE_STEPS={android:['Trykk på knappen under. Siden åpnes i nettleseren.','Ser siden liten eller rar ut: trykk på ⋮ øverst i Chrome og kryss av for <b>Datamaskinversjon</b>.','Trykk på navnet på kalenderen under <b>Innstillinger for mine kalendere</b> til venstre.','Bla ned til <b>Integrer kalender</b> og kopier <b>Hemmelig adresse i iCal-format</b>.','Kom tilbake hit og trykk <b>Lim inn lenken</b>.'],
+  ios:['Trykk på knappen under. Siden åpnes i Safari. Logg inn med Google-kontoen hvis du blir spurt.','Ser siden liten eller rar ut: trykk på <b>aA</b> i adressefeltet og velg <b>Be om skrivebordsnettsted</b>.','Trykk på navnet på kalenderen under <b>Innstillinger for mine kalendere</b> til venstre.','Bla ned til <b>Integrer kalender</b> og kopier <b>Hemmelig adresse i iCal-format</b>.','Kom tilbake hit og trykk <b>Lim inn lenken</b>.']};
+const GOOGLE_OPEN=['Åpne Google-kalenderens innstillinger','https://calendar.google.com/calendar/r/settings'];
+const CAL_SRC={
+  spond:{n:'Spond',name:'Spond',ic:'⚽',sub:'Treninger og kamper',
+    steps:{android:['Spond gir ikke en lenke direkte, så vi går via Google-kalenderen. Det gjør du bare én gang.','Åpne <b>Spond</b>, trykk på profilbildet ditt og velg <b>Kalender</b>. Slå på synkronisering og velg Google-kontoen din.'].concat(GOOGLE_STEPS.android),
+      ios:['Spond gir ikke en lenke direkte, så vi går via Kalender-appen på iPhonen. Det gjør du bare én gang.','Åpne <b>Spond</b>, trykk på profilbildet ditt og velg <b>Kalender</b>. Slå på synkronisering og gi full tilgang. Velg en iCloud-kalender, gjerne en ny som heter «Spond».'].concat(ICLOUD_STEPS)},
+    open:{android:GOOGLE_OPEN}},
+  google:{n:'Google- og Samsung-kalender',name:'Min kalender',ic:'📅',sub:{android:'Kalenderen på Samsung- og Android-telefonen',ios:'Hvis du bruker Google-kalender på iPhonen'},
+    steps:GOOGLE_STEPS,open:{android:GOOGLE_OPEN,ios:GOOGLE_OPEN},
+    tip:{android:'Samsung-kalenderen: avtaler som ligger i Samsung-kontoen kan ikke hentes. Åpne Samsung-kalenderen, trykk ☰ og tannhjulet, og velg Google-kontoen som standardkalender. Da kommer nye avtaler med.'}},
+  icloud:{n:'iPhone-kalender',name:'iPhone-kalender',ic:'🍎',sub:{ios:'Kalender-appen på iPhonen',android:'For de i familien som har iPhone'},
+    steps:{ios:ICLOUD_STEPS,android:['Dette må gjøres på iPhonen til den som eier kalenderen.','Det enkleste er at personen åpner SOGNI på iPhonen sin og legger til kalenderen der. Da får de riktig veiledning for iPhone.','Har du fått lenken fra dem på SMS, kan du kopiere den og trykke <b>Lim inn lenken</b> her.']}},
+  outlook:{n:'Outlook og Hotmail',name:'Outlook',ic:'✉️',sub:'Hotmail, Outlook.com og jobb',
+    steps:{android:['Trykk på knappen under. Siden åpnes i nettleseren. Logg inn med Outlook- eller Hotmail-kontoen.','Under <b>Publiser en kalender</b>: velg kalenderen og <b>Kan vise alle detaljer</b>, og trykk <b>Publiser</b>.','Kopier lenken ved siden av <b>ICS</b> (ikke HTML).','Kom tilbake hit og trykk <b>Lim inn lenken</b>.'],
+      ios:['Trykk på knappen under. Åpnes Outlook-appen, trykk og hold på knappen og velg <b>Åpne i Safari</b> i stedet. Logg inn med Outlook- eller Hotmail-kontoen.','Under <b>Publiser en kalender</b>: velg kalenderen og <b>Kan vise alle detaljer</b>, og trykk <b>Publiser</b>.','Kopier lenken ved siden av <b>ICS</b> (ikke HTML).','Kom tilbake hit og trykk <b>Lim inn lenken</b>.']},
+    open:{android:['Åpne Outlook-innstillingene','https://outlook.live.com/calendar/0/options/calendar/SharedCalendars'],ios:['Åpne Outlook-innstillingene','https://outlook.live.com/calendar/0/options/calendar/SharedCalendars']},
+    tip:{android:'Jobbkalender: bruk outlook.office.com i stedet. Noen arbeidsgivere har slått av publisering, og da går det dessverre ikke.',ios:'Jobbkalender: bruk outlook.office.com i stedet. Noen arbeidsgivere har slått av publisering, og da går det dessverre ikke.'}},
+  annet:{n:'Skole, jobb og annet',name:'Kalender',ic:'🏫',sub:'Lenker fra skolen, idrettslaget o.l.',
+    steps:{android:['Se etter <b>Abonner</b>, <b>iCal</b>, <b>webcal</b> eller <b>Legg til i kalender</b> på nettsiden eller i appen.','Trykk og hold på lenken og velg <b>Kopier lenkeadresse</b>.','Kom tilbake hit og trykk <b>Lim inn lenken</b>.'],
+      ios:['Se etter <b>Abonner</b>, <b>iCal</b>, <b>webcal</b> eller <b>Legg til i kalender</b> på nettsiden eller i appen.','Trykk og hold på lenken og velg <b>Kopier lenke</b>.','Kom tilbake hit og trykk <b>Lim inn lenken</b>.']}}};
+const byDev=(v,d)=>v==null?null:(typeof v==='string'||Array.isArray(v))?v:v[d]||null;
+function calKind(u){u=String(u||'');
+  if(/calendar\.google\.com/i.test(u)){if(/\/private-[a-f0-9]+\/basic\.ics/i.test(u))return ['ok','Google-kalender, hemmelig adresse. Riktig!','google'];
+    if(/\.ics/i.test(u))return ['warn','Dette er den offentlige adressen. Den virker bare hvis kalenderen er offentlig. Bruk heller «Hemmelig adresse i iCal-format».','google'];
+    return ['bad','Dette er ikke iCal-lenken. Kopier «Hemmelig adresse i iCal-format» under Integrer kalender.','google']}
+  if(/outlook\.(live|office|office365)\.com|office365\.com/i.test(u)){if(/\.ics(\?|$)/i.test(u))return ['ok','Outlook-kalender. Riktig!','outlook'];
+    if(/\.html(\?|$)/i.test(u))return ['bad','Du kopierte HTML-lenken. Kopier lenken ved siden av ICS i stedet.','outlook'];return ['warn','Outlook-lenke. Vi tester den når du trykker Koble til.','outlook']}
+  if(/icloud\.com/i.test(u))return ['ok','iPhone-kalender (iCloud). Riktig!','icloud'];
+  if(/spond/i.test(u))return ['ok','Spond-kalender.','spond'];
+  if(/^webcals?:|\.ics(\?|$)|ical/i.test(u))return ['ok','Ser ut som en kalenderlenke.','annet'];
+  if(/^https?:\/\//i.test(u)||/^[\w.-]+\.[a-z]{2,}\//i.test(u))return ['warn','Vi tester lenken når du trykker Koble til.',''];
+  return ['','','']}
+function feedSheet(src){
+  const dev=S.dev||(S.dev=myDevice()),devSw=`<div class="seg" role="group" aria-label="Telefonen din" style="margin:0 0 12px"><button type="button" data-dev="android" aria-pressed="${dev==='android'}">Samsung / Android</button><button type="button" data-dev="ios" aria-pressed="${dev==='ios'}">iPhone</button></div>`;
+  const bindDev=b=>b.querySelectorAll('[data-dev]').forEach(x=>x.onclick=()=>{S.dev=x.dataset.dev;feedSheet(src)});
+  if(!src){const order=dev==='ios'?['icloud','spond','google','outlook','annet']:['google','spond','outlook','icloud','annet'];
+    sheet(`<h2>Legg til kalender</h2><p class="muted small" style="margin:0 0 10px">Hvilken telefon har du? Da får du riktig veiledning.</p>${devSw}<p class="muted small" style="margin:0 0 10px">Hvor ligger kalenderen? Avtalene kommer inn av seg selv og oppdateres flere ganger om dagen.</p>
+    <div class="stack">${order.map(k=>{const c=CAL_SRC[k];return `<button class="card hub srcpick" data-src="${k}"><span class="hi emo" aria-hidden="true">${c.ic}</span><span class="tx"><b>${c.n}</b><small>${byDev(c.sub,dev)}</small></span><span class="go" aria-hidden="true">›</span></button>`}).join('')}</div>`,
+    b=>{bindDev(b);b.querySelectorAll('[data-src]').forEach(x=>x.onclick=()=>feedSheet(x.dataset.src))});return}
+  const c=CAL_SRC[src],steps=byDev(c.steps,dev),open=byDev(c.open,dev),tip=byDev(c.tip,dev);
+  sheet(`<button class="back" id="fback">‹ Velg en annen</button><h2>${c.ic} ${c.n}</h2>${devSw}
+  <ol class="steps">${steps.map(s=>`<li>${s}</li>`).join('')}</ol>
+  ${open?`<a class="btn line block" href="${open[1]}" target="_blank" rel="noopener">${open[0]} ↗</a>`:''}
+  ${tip?`<p class="small muted" style="margin:10px 0 0">${tip}</p>`:''}
+  <form class="stack" id="ff" style="margin-top:14px">
+    <button type="button" class="btn block" id="fpaste">📋 Lim inn lenken</button>
+    <div class="field"><label for="fu">Lenken</label><input class="input" id="fu" required inputmode="url" autocomplete="off" placeholder="Trykk og hold her og velg Lim inn"></div>
+    <p id="fkind" class="small" hidden></p>
+    <div class="grid2"><div class="field"><label for="fn3">Navn</label><input class="input" id="fn3" maxlength="40" value="${esc(c.name)}"></div>
     <div class="field"><label for="fw">Hvem gjelder det?</label><select class="select" id="fw">${whoOptions(S.mid)}</select></div></div>
     ${privBox('fp')}<p id="ferr" class="err" hidden></p>
-    <button class="btn block" id="fgo">Koble til</button></form>`,()=>{
+    <button class="btn block" id="fgo">Test og koble til</button></form>`,()=>{
+    $('#fback').onclick=()=>feedSheet();bindDev($('#sheetBody'));
+    const show=()=>{const [k,t,s2]=calKind($('#fu').value),el=$('#fkind');el.hidden=!t;el.className='small kind '+k;el.textContent=(k==='ok'?'✓ ':k==='bad'?'✗ ':'')+t;
+      if(s2&&CAL_SRC[s2]&&$('#fn3').value===c.name&&s2!==src)$('#fn3').value=CAL_SRC[s2].name};
+    $('#fu').oninput=show;
+    $('#fpaste').onclick=async()=>{try{const t=await navigator.clipboard.readText();if(t){$('#fu').value=t.trim();show();return}}catch(e){}
+      $('#fu').focus();toast('Trykk og hold i feltet og velg Lim inn')};
     $('#ff').onsubmit=async e=>{e.preventDefault();const url=SogniICS.normUrl($('#fu').value),err=$('#ferr');err.hidden=true;
       if(!url){err.textContent='Det ser ikke ut som en lenke. Kopier hele lenken og prøv igjen.';err.hidden=false;return}
-      const go=$('#fgo');go.disabled=true;go.textContent='Henter …';let txt;
-      try{txt=await fetchCal(url)}catch(x){err.textContent=x.message==='not_calendar'?'Lenken virker, men det er ikke en kalender. Sjekk at du kopierte iCal-lenken.':'Fikk ikke hentet kalenderen. Sjekk at lenken er riktig og prøv igjen.';err.hidden=false;go.disabled=false;go.textContent='Koble til';return}
+      if(calKind(url)[0]==='bad'){err.textContent=calKind(url)[1];err.hidden=false;return}
+      const go=$('#fgo');go.disabled=true;go.textContent='Tester lenken …';let txt;
+      try{txt=await fetchCal(url)}catch(x){err.textContent=x.message==='not_calendar'?'Lenken virker, men det er ikke en kalender. Sjekk at du kopierte iCal-lenken.':'Fikk ikke hentet kalenderen. Sjekk at lenken er riktig og prøv igjen.';err.hidden=false;go.disabled=false;go.textContent='Test og koble til';return}
       const f={id:(crypto.randomUUID?crypto.randomUUID():uuid4()),member_id:($('#fp')&&$('#fp').checked)?S.mid:$('#fw').value,name:$('#fn3').value.trim()||'Kalender',url,private:!!($('#fp')&&$('#fp').checked)};
-      try{await Back.addFeed(S.fid,f)}catch(x){err.textContent='Det ble ikke lagret. Prøv igjen.';err.hidden=false;go.disabled=false;go.textContent='Koble til';return}
+      try{await Back.addFeed(S.fid,f)}catch(x){err.textContent='Det ble ikke lagret. Prøv igjen.';err.hidden=false;go.disabled=false;go.textContent='Test og koble til';return}
       const r=await syncFeed(f,txt,true);closeSheet();toast(r.ok?`${esc(f.name)} er koblet til. ${r.count} avtaler hentet.`:'Lenken er lagret, men avtalene kom ikke inn ennå. Vi prøver igjen snart.');loadFeeds()}})}
+/* ---------- inviter familien: åpner delingsmenyen på telefonen (SMS, Messenger, WhatsApp) ---------- */
+async function shareInvite(){const link=location.origin+'/?kode='+S.fam.code;const text=`Bli med i ${S.fam.name} i SOGNI familieplanlegger, så har vi felles kalender, handleliste og middager. Trykk på lenken og logg inn med e-posten din. Familiekoden er ${S.fam.code}.`;
+  if(navigator.share){try{await navigator.share({title:'Bli med i '+S.fam.name,text,url:link});return}catch(e){if(e&&e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(text+' '+link);toast('Invitasjonen er kopiert. Lim den inn i en SMS eller på Messenger.')}catch(e){sheet(`<h2>Send denne til familien</h2><p class="small" style="user-select:all">${esc(text)} ${esc(link)}</p>`)}}
 const uuid4=()=>'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^Math.random()*16>>c/4).toString(16));
 
 /* ---------- reminders (while the app is open) ---------- */

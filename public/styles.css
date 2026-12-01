@@ -252,3 +252,10 @@ details.help li{margin:2px 0}
 .tiprow .d{width:34px;flex:none;text-transform:capitalize;color:var(--accent);font-size:13px}
 .tiprow .t{flex:1;min-width:0;border:none;background:none;text-align:left;padding:0;display:flex;flex-direction:column;color:inherit}
 .tiprow .t b{color:var(--ink);font-weight:700}
+
+.hub .hi.emo{background:var(--accent-soft);font-size:24px}
+.steps{margin:6px 0 12px;padding-left:22px;display:flex;flex-direction:column;gap:8px;font-size:15px}
+.steps li::marker{color:var(--accent);font-weight:800}
+.kind{margin:-4px 0 0;font-weight:700}
+.kind.ok{color:#3f7a4a}.kind.warn{color:var(--muted)}.kind.bad{color:var(--rose)}
+a.btn{display:block;text-align:center;text-decoration:none}
