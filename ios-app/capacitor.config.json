@@ -1,0 +1,1 @@
+{"appId":"no.sogni.familie","appName":"SOGNI","webDir":"www","server":{"url":"https://app.sogni.no/?kilde=ios","allowNavigation":["app.sogni.no","*.supabase.co"]},"ios":{"contentInset":"never","backgroundColor":"#f8f5f0","appendUserAgent":"SOGNI-iOS"}}
