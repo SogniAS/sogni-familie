@@ -246,3 +246,9 @@ details.help li{margin:2px 0}
 .wd7.sel .l,.wd7.sel .n{color:var(--on-accent)}
 .wd7.sel .dots i{background:var(--on-accent)}
 .sechead:has(.weeknav) h2{font-size:24px}
+
+.tiprow{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.tiprow:last-child{border-bottom:none}
+.tiprow .d{width:34px;flex:none;text-transform:capitalize;color:var(--accent);font-size:13px}
+.tiprow .t{flex:1;min-width:0;border:none;background:none;text-align:left;padding:0;display:flex;flex-direction:column;color:inherit}
+.tiprow .t b{color:var(--ink);font-weight:700}
