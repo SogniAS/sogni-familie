@@ -437,7 +437,7 @@ pakk:{
   mount(el){el.innerHTML=`<div class="chips" id="pchips" style="margin-bottom:12px"></div><div id="pbody"></div>`},
   paint(){const lists=packLists();if(!lists.find(l=>l.id===S.pack))S.pack=lists.length?lists[0].id:null;
     const sugg=Object.keys(PACK_TPL).filter(n=>!lists.some(l=>l.text.toLowerCase()===n.toLowerCase()));
-    $('#pchips').innerHTML=lists.map(l=>`<button class="fchip" data-pl="${l.id}" aria-pressed="${l.id===S.pack}">${esc(l.text)}</button>`).join('')
+    $('#pchips').innerHTML=lists.map(l=>`<button class="fchip" data-pl="${l.id}" aria-pressed="${l.id===S.pack}">${l.private?'🔒 ':''}${esc(l.text)}</button>`).join('')
       +sugg.map(n=>`<button class="fchip add" data-pt="${esc(n)}">+ ${esc(n)}</button>`).join('')+`<button class="fchip add" id="pnew">+ Ny pakkeliste</button>`;
     $('#pchips').querySelectorAll('[data-pl]').forEach(b=>b.onclick=()=>{S.pack=b.dataset.pl;VIEWS.pakk.paint()});
     $('#pchips').querySelectorAll('[data-pt]').forEach(b=>b.onclick=()=>newPack(b.dataset.pt,PACK_TPL[b.dataset.pt]));
@@ -445,11 +445,12 @@ pakk:{
     const l=lists.find(x=>x.id===S.pack);
     if(!l){$('#pbody').innerHTML=`<div class="card muted">Lag en pakkeliste én gang, og bruk den hver gang dere skal på tur. Trykk på et av forslagene over for å starte med en ferdig liste du kan endre.</div>`;return}
     const its=l.list||[],done=its.filter(x=>x.d).length;
-    $('#pbody').innerHTML=`<p class="muted small" style="margin:0 0 10px">${done} av ${its.length} krysset av</p>
+    $('#pbody').innerHTML=`<div class="row between" style="margin:0 0 10px;gap:8px"><span class="muted small">${done} av ${its.length} krysset av${l.private?' · 🔒 bare du ser denne':''}</span>${canVis(l)?`<button class="btn sm ghost" id="pvis">${l.private?'👨‍👩‍👧 Del med familien':'🔒 Gjør privat'}</button>`:''}</div>
       <form class="addrow" id="paf" style="margin-bottom:12px"><input class="input" id="pai" placeholder="Legg til i ${esc(l.text.toLowerCase())}-listen" maxlength="60" autocomplete="off" aria-label="Ny ting å pakke"><button class="btn">Legg til</button></form>
       <div class="card" style="padding:4px 14px"><div class="list">${its.length?its.map((x,i)=>`<div class="item ${x.d?'done':''}"><input type="checkbox" class="check" data-pi="${i}" ${x.d?'checked':''} aria-label="${esc(x.t)}"><div class="txt"><div class="main">${esc(x.t)}</div></div><button class="x" data-px="${i}" aria-label="Fjern ${esc(x.t)}">×</button></div>`).join(''):'<p class="empty" style="padding:10px 0;margin:0">Listen er tom. Skriv inn det dere pleier å ta med.</p>'}</div></div>
       <div class="stack" style="margin-top:12px">${done?'<button class="btn line block" id="preset">Start på nytt (fjern alle kryss)</button>':''}<button class="link" id="pdel" style="align-self:center">Slett pakkelisten</button></div>`;
     const put=list=>savePack(l,list);
+    const pv=$('#pvis');if(pv)pv.onclick=async()=>{const priv=!l.private;try{const nid=await saveVis(l,Object.assign({},l,priv?{private:true,owner:S.mid}:{private:false,owner:null},{at:Date.now()}));if(nid)S.pack=nid;toast(priv?'Nå er det bare du som ser denne listen.':'Nå ser hele familien listen.')}catch(e){toast('Ble ikke lagret. Prøv igjen.')}};
     $('#paf').onsubmit=e=>{e.preventDefault();const v=$('#pai').value.trim();if(!v)return;put(its.concat({t:v.slice(0,60),d:false}))};
     $('#pbody').querySelectorAll('[data-pi]').forEach(c=>c.onchange=()=>put(its.map((x,i)=>i===+c.dataset.pi?{t:x.t,d:c.checked}:x)));
     $('#pbody').querySelectorAll('[data-px]').forEach(b=>b.onclick=()=>put(its.filter((x,i)=>i!==+b.dataset.px)));
@@ -460,7 +461,7 @@ notater:{
   mount(el){el.innerHTML=`<div class="addrow" style="margin-bottom:12px"><input class="input" id="nq" type="search" placeholder="Søk i notater" aria-label="Søk i notater" autocomplete="off"><button class="btn" id="nnew">+ Nytt</button></div><div class="stack" id="nlist"></div>`;
     $('#nq').oninput=()=>VIEWS.notater.paint();$('#nnew').onclick=()=>noteSheet()},
   paint(){const q=($('#nq').value||'').trim().toLowerCase();const all=items('note').filter(x=>!x.kind).filter(x=>!q||(x.text+' '+(x.body||'')).toLowerCase().includes(q)).sort((a,b)=>(b.at||0)-(a.at||0));
-    $('#nlist').innerHTML=all.length?all.map(x=>`<button class="card note" data-n="${x.id}"><b>${esc(x.text)}</b>${x.body?`<span>${esc(x.body)}</span>`:''}<span class="muted small">${esc(mname(x.by))} · ${ago(x.at)}</span></button>`).join(''):`<div class="card muted">${q?'Fant ingen notater.':'Ingen notater ennå. Her kan dere samle julegaveønsker, koder, størrelser og annet dere vil huske.'}</div>`;
+    $('#nlist').innerHTML=all.length?all.map(x=>`<button class="card note" data-n="${x.id}"><b>${x.private?'🔒 ':''}${esc(x.text)}</b>${x.body?`<span>${esc(x.body)}</span>`:''}<span class="muted small">${esc(mname(x.by))} · ${ago(x.at)}</span></button>`).join(''):`<div class="card muted">${q?'Fant ingen notater.':'Ingen notater ennå. Her kan dere samle julegaveønsker, koder, størrelser og annet dere vil huske.'}</div>`;
     $('#nlist').querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>noteSheet(findItem(b.dataset.n)))}},
 hjem:{
   mount(el){el.innerHTML='<div id="hjem"></div>'},
@@ -880,12 +881,20 @@ function aarPage(el,back){const k=ymd(new Date());
   <p class="muted" style="margin:-4px 0 12px">Ferdige huskelister for det som kommer hvert år i Norge. De dukker opp på I dag når det er tid for dem.</p>
   <div class="stack">${AARSHJUL.map(s=>`<button class="card hub" data-sea="${s[0]}"><span class="hi emo">${s[4]}</span><span class="tx"><b>${s[1]}${inSeason(s[2],s[3],k)&&s[0]!=='matpakke'?' <span class="cbadge">Nå</span>':''}</b><small>${s[0]==='matpakke'?'Hele året':`${s[2][1]}. ${MONTHS[s[2][0]-1]} – ${s[3][1]}. ${MONTHS[s[3][0]-1]}`} · ${s[5].length} punkter</small></span><span class="go">›</span></button>`).join('')}</div>`;
   el.querySelectorAll('[data-sea]').forEach(b=>b.onclick=()=>useSeason(b.dataset.sea))}
+/* «Hvem ser dette?» for notater og lister. Bare den som laget den kan endre det. */
+const canVis=x=>!x||x.by===S.mid||(x.private&&x.owner===S.mid);
+const visPick=x=>canVis(x)?`<div class="field"><span class="lbl" style="font-weight:700;font-size:14px">Hvem ser dette?</span><div class="seg" id="vpick" style="margin:6px 0 0"><button type="button" data-vp="alle" aria-pressed="${!(x&&x.private)}">👨‍👩‍👧 Hele familien</button><button type="button" data-vp="meg" aria-pressed="${!!(x&&x.private)}">🔒 Bare meg</button></div></div>`:'';
+// Blir noe privat, lages det på nytt med ny id, så det forsvinner med en gang hos de andre.
+async function saveVis(x,d){if(x&&d.private&&!x.private){const id=uid();await saveItem(id,d);await removeItem(x.id).catch(()=>{});return id}await saveItem(x?x.id:uid(),d);return x&&x.id}
+const visOf=x=>{const b=document.querySelector('#vpick [aria-pressed="true"]');const priv=b?b.dataset.vp==='meg':!!(x&&x.private);return priv?{private:true,owner:S.mid}:{private:false,owner:null}};
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#vpick [data-vp]');if(!b)return;document.querySelectorAll('#vpick [data-vp]').forEach(y=>y.setAttribute('aria-pressed',y===b))});
 function noteSheet(x){sheet(`<h2>${x?'Notat':'Nytt notat'}</h2><form class="stack" id="nf" style="margin-top:10px">
   <div class="field"><label for="nt">Overskrift</label><input class="input" id="nt" required maxlength="60" value="${x?esc(x.text):''}" placeholder="F.eks. Julegaver"></div>
   <div class="field"><label for="nb">Tekst</label><textarea class="input" id="nb" maxlength="2000" rows="6">${x?esc(x.body||''):''}</textarea></div>
+  ${visPick(x)}
   <button class="btn block">Lagre</button>${x?'<button type="button" class="btn line block" id="ndel">Slett notatet</button>':''}</form>`,()=>{
-  $('#nf').onsubmit=async e=>{e.preventDefault();const t=$('#nt').value.trim();if(!t)return;const d={type:'note',text:t.slice(0,60),body:$('#nb').value.trim().slice(0,2000),by:x?x.by:S.mid,at:Date.now()};
-    try{await saveItem(x?x.id:uid(),d);closeSheet();if(!x)act(`la til notatet «${d.text}»`)}catch(er){toast('Notatet ble ikke lagret. Notater må slås på i lagringen først.')}};
+  $('#nf').onsubmit=async e=>{e.preventDefault();const t=$('#nt').value.trim();if(!t)return;const d=Object.assign({type:'note',text:t.slice(0,60),body:$('#nb').value.trim().slice(0,2000),by:x?x.by:S.mid,at:Date.now()},visOf(x));
+    try{await saveVis(x,d);closeSheet();if(!x&&!d.private)act(`la til notatet «${d.text}»`)}catch(er){toast('Notatet ble ikke lagret. Notater må slås på i lagringen først.')}};
   const dl=$('#ndel');if(dl)dl.onclick=()=>{safe(removeItem(x.id));closeSheet()}})}
 
 
