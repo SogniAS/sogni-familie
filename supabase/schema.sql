@@ -251,3 +251,98 @@ returns json language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function public.child_plan(text) from public;
 grant execute on function public.child_plan(text) to anon, authenticated;
+-- Felles side for delte barn: meldinger og avtaler fra begge foreldre, og varsler.
+-- Kjøres ETTER del-barnets-plan.sql (tabellen child_links må finnes).
+
+-- Meldinger om barnet. by_user er tom når meldingen kommer fra den delte lenken.
+create table if not exists public.child_msgs (
+  id         bigint generated always as identity primary key,
+  family_id  uuid not null references public.families(id) on delete cascade,
+  member_id  uuid not null references public.members(id) on delete cascade,
+  by_name    text not null check (char_length(by_name) between 1 and 40),
+  by_user    uuid references auth.users(id) on delete set null,
+  by_link    boolean not null default false,
+  text       text not null check (char_length(text) between 1 and 500),
+  notified   boolean not null default false,
+  at         timestamptz not null default now()
+);
+create index if not exists child_msgs_member_idx on public.child_msgs(member_id, at desc);
+alter table public.child_msgs enable row level security;
+drop policy if exists cm_read on public.child_msgs;
+drop policy if exists cm_add  on public.child_msgs;
+drop policy if exists cm_del  on public.child_msgs;
+create policy cm_read on public.child_msgs for select using (public.is_member(family_id));
+create policy cm_add  on public.child_msgs for insert with check (public.is_member(family_id) and by_user = auth.uid() and not by_link and not notified);
+create policy cm_del  on public.child_msgs for delete using (public.is_member(family_id) and by_user = auth.uid());
+grant select, insert, delete on public.child_msgs to authenticated;
+
+-- Varsler til den andre forelderen (de som bruker lenken). Leses bare av serveren.
+create table if not exists public.child_subs (
+  endpoint   text primary key check (char_length(endpoint) <= 1000),
+  token      text not null references public.child_links(token) on delete cascade,
+  sub        jsonb not null,
+  name       text,
+  at         timestamptz not null default now()
+);
+alter table public.child_subs enable row level security;
+
+-- Det lenken viser: barnets avtaler, to hjem og de siste meldingene.
+create or replace function public.child_plan(t text)
+returns json language sql stable security definer set search_path = public as $$
+  select json_build_object('name', m.name, 'color', m.color,
+    'items', coalesce((select json_agg(i.data || jsonb_build_object('id', i.id)) from public.items i
+      where i.family_id = l.family_id and not i.private
+        and ((i.type = 'event' and i.data->>'who' = m.id::text and coalesce(i.data->>'busy','false') <> 'true')
+          or (i.type = 'note' and i.data->>'kind' = 'homes' and i.data->>'who' = m.id::text))), '[]'::json),
+    'msgs', coalesce((select json_agg(x order by x.at) from (select c.id, c.by_name, c.by_link, c.text, c.at from public.child_msgs c
+      where c.member_id = m.id order by c.at desc limit 60) x), '[]'::json))
+  from public.child_links l join public.members m on m.id = l.member_id
+  where l.token = t and l.family_id = m.family_id;
+$$;
+
+-- Den andre forelderen skriver en melding via lenken.
+create or replace function public.child_post(t text, who text, msg text)
+returns bigint language plpgsql security definer set search_path = public as $$
+declare l record; nid bigint;
+begin
+  select * into l from public.child_links where token = t;
+  if l is null then raise exception 'bad_link'; end if;
+  if (select count(*) from public.child_msgs where member_id = l.member_id and by_link and at > now() - interval '1 hour') >= 30 then raise exception 'too_many'; end if;
+  insert into public.child_msgs (family_id, member_id, by_name, by_link, text)
+    values (l.family_id, l.member_id, left(coalesce(nullif(trim(who),''),'Den andre forelderen'),40), true, left(trim(msg),500))
+    returning id into nid;
+  return nid;
+end $$;
+
+-- Den andre forelderen legger inn en avtale for barnet via lenken.
+create or replace function public.child_add_event(t text, who text, txt text, d date, tm text)
+returns text language plpgsql security definer set search_path = public as $$
+declare l record; nid text := 'lk-' || substr(md5(random()::text || clock_timestamp()::text), 1, 12);
+begin
+  select * into l from public.child_links where token = t;
+  if l is null then raise exception 'bad_link'; end if;
+  if (select count(*) from public.items where family_id = l.family_id and id like 'lk-%' and updated_at > now() - interval '1 hour') >= 30 then raise exception 'too_many'; end if;
+  insert into public.items (family_id, id, type, private, data) values (l.family_id, nid, 'event', false,
+    jsonb_build_object('type','event','text',left(trim(txt),80),'date',d::text,'time',coalesce(nullif(tm,''),''),'who',l.member_id::text,
+      'byName',left(coalesce(nullif(trim(who),''),'Den andre forelderen'),40),'byLink',true,'done',false,'remind',0,'at',(extract(epoch from now())*1000)::bigint));
+  return nid;
+end $$;
+
+-- Slå varsler av og på for lenken.
+create or replace function public.child_subscribe(t text, s jsonb, who text)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (select 1 from public.child_links where token = t) then raise exception 'bad_link'; end if;
+  if coalesce(s->>'endpoint','') !~ '^https://' then raise exception 'bad_sub'; end if;
+  insert into public.child_subs (endpoint, token, sub, name) values (s->>'endpoint', t, s, left(who,40))
+    on conflict (endpoint) do update set token = excluded.token, sub = excluded.sub, name = excluded.name, at = now();
+end $$;
+create or replace function public.child_unsubscribe(t text, ep text)
+returns void language sql security definer set search_path = public as $$
+  delete from public.child_subs where token = t and endpoint = ep;
+$$;
+
+revoke all on function public.child_plan(text), public.child_post(text,text,text), public.child_add_event(text,text,text,date,text),
+  public.child_subscribe(text,jsonb,text), public.child_unsubscribe(text,text) from public;
+grant execute on function public.child_plan(text), public.child_post(text,text,text), public.child_add_event(text,text,text,date,text),
+  public.child_subscribe(text,jsonb,text), public.child_unsubscribe(text,text) to anon, authenticated;

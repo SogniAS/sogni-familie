@@ -2,8 +2,10 @@
 // Kjøres av GitHub Actions (.github/workflows/varsler.yml). Krever hemmelighetene
 // SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY og VAPID_PRIVATE_KEY.
 import ICS from '../public/ics.js';
+import { sendPush } from './webpush.mjs';
+import { VAPID_PUBLIC } from './vapid.mjs';
+export { VAPID_PUBLIC };
 
-export const VAPID_PUBLIC = 'BOFZV7PF7s6UsuXiWz_crptZK4OkPnhlW1DLyHlPfaAAU536K6LSgsSoG3ASzFTmn8j_qoNJ4Vv5lGU9l0j5qEQ';
 const DAYS = ['mandag', 'tirsdag', 'onsdag', 'torsdag', 'fredag', 'lørdag', 'søndag'];
 
 const parse = k => { const [y, m, d] = k.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)); };
@@ -77,8 +79,10 @@ export function sundayText(data, mid, today, recipes = []) {
 export default async function runPush(mode, env = process.env, deps = {}) {
   const base = env.SUPABASE_URL, key = env.SUPABASE_SERVICE_ROLE_KEY, priv = env.VAPID_PRIVATE_KEY;
   if (!base || !key || !priv) { console.log('varsler: SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY / VAPID_PRIVATE_KEY mangler'); return { sent: 0 }; }
-  const webpush = deps.webpush || (await import('web-push')).default;
-  webpush.setVapidDetails('https://sogni-familie.pages.dev', VAPID_PUBLIC, priv.trim());
+  const webpush = deps.webpush || { async sendNotification(sub, body, o) {
+    const st = await sendPush(sub, body, { pub: VAPID_PUBLIC, priv, ttl: o && o.TTL });
+    if (st >= 300) { const e = new Error('push ' + st); e.statusCode = st; throw e; } } };
+  if (webpush.setVapidDetails) webpush.setVapidDetails('https://sogni-familie.pages.dev', VAPID_PUBLIC, priv.trim());
   const rest = deps.rest || (async (method, path) => {
     const r = await fetch(`${base}/rest/v1/${path}`, { method,
       headers: { apikey: key, ...(key.startsWith('eyJ') ? { authorization: `Bearer ${key}` } : {}) } });

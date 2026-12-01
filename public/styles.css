@@ -350,3 +350,8 @@ a.btn{display:block;text-align:center;text-decoration:none}
 .tk{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:var(--accent-soft);font-size:14px;cursor:pointer}
 .tk input{width:18px;height:18px;accent-color:var(--accent);margin:0}
 .tk input:checked+span{text-decoration:line-through;opacity:.6}
+/* meldinger om delte barn */
+.cmsgs{display:flex;flex-direction:column;gap:8px;margin:8px 0 10px}
+.cmsg{padding:10px 12px;border-radius:14px;background:var(--card,#fff);border:1px solid var(--line);max-width:88%;font-size:15px}
+.cmsg.me{margin-left:auto;background:var(--accent-soft)}
+.cmsg small{display:block;color:var(--muted);font-size:12px;margin-bottom:2px}

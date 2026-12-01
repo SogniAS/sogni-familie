@@ -7,40 +7,104 @@
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#f8f5f0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Barnets plan">
 <link rel="icon" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<script>(function(){var t=new URLSearchParams(location.search).get('t')||'';if(/^[a-f0-9]{24,64}$/.test(t)){var l=document.createElement('link');l.rel='manifest';l.href='/api/manifest?t='+t;document.head.appendChild(l)}})()</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&display=swap">
 <link rel="stylesheet" href="/styles.css">
-<style>body{margin:0}.wrap{padding-top:20px;padding-bottom:40px}.day{margin-top:14px}.day h3{font-size:15px;margin:0 0 6px;color:var(--head)}.ev{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.ev b{min-width:48px}</style>
+<style>
+body{margin:0}.wrap{padding-top:20px;padding-bottom:40px}
+.day{margin-top:14px}.day h3{font-size:15px;margin:0 0 6px;color:var(--head)}
+.ev{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.ev b{min-width:48px}
+.tabs2{display:flex;gap:6px;margin:16px 0 4px}.tabs2 button{flex:1}
+.msg{padding:10px 12px;border-radius:14px;background:var(--card,#fff);border:1px solid var(--line);max-width:88%}
+.msg.me{margin-left:auto;background:var(--accent-soft)}
+.msg small{display:block;color:var(--muted,#8a7f78);font-size:12px;margin-bottom:2px}
+.msgs{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+</style>
 </head>
 <body>
 <main class="wrap" id="v"><p class="muted">Henter planen …</p></main>
+<div id="toast" class="toast" hidden></div>
 <script src="/config.js"></script>
 <script>
-(async()=>{
-  const v=document.getElementById('v'),C=window.SOGNI_CONFIG||{},t=new URLSearchParams(location.search).get('t')||'';
-  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const DAYS=['søndag','mandag','tirsdag','onsdag','torsdag','fredag','lørdag'],MON=['januar','februar','mars','april','mai','juni','juli','august','september','oktober','november','desember'];
-  const pad=n=>String(n).padStart(2,'0'),ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
-  const P=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)},add=(k,n)=>{const d=P(k);d.setDate(d.getDate()+n);return ymd(d)};
-  const fail=m=>{v.innerHTML=`<div class="eyebrow">SOGNI · familieplanlegger</div><h2>Fant ikke planen</h2><p class="muted">${m}</p>`};
-  if(!/^[a-f0-9]{24,64}$/.test(t))return fail('Lenken er ikke riktig. Be om en ny lenke.');
-  let r;try{const res=await fetch(C.supabaseUrl+'/rest/v1/rpc/child_plan',{method:'POST',headers:{apikey:C.supabaseAnonKey,'content-type':'application/json'},body:JSON.stringify({t})});r=await res.json()}catch(e){return fail('Fikk ikke kontakt. Prøv igjen om litt.')}
-  if(!r||!r.name)return fail('Lenken er stoppet eller finnes ikke lenger. Be om en ny lenke.');
-  const occ=(x,k)=>{if(x.skip&&x.skip.includes(k))return false;if(!x.repeat)return x.date===k;if(k<x.date)return false;const df=Math.round((P(k)-P(x.date))/864e5),dw=(P(k).getDay()+6)%7;return x.repeat==='daily'||(x.repeat==='weekdays'&&dw<5)||(x.repeat==='weekly'&&df%7===0)||(x.repeat==='biweekly'&&df%14===0)};
-  const H=r.items.find(x=>x.kind==='homes'),ev=r.items.filter(x=>x.type==='event'&&!x.done);
+(()=>{
+const VAPID='BOFZV7PF7s6UsuXiWz_crptZK4OkPnhlW1DLyHlPfaAAU536K6LSgsSoG3ASzFTmn8j_qoNJ4Vv5lGU9l0j5qEQ';
+const v=document.getElementById('v'),C=window.SOGNI_CONFIG||{},t=new URLSearchParams(location.search).get('t')||'';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DAYS=['søndag','mandag','tirsdag','onsdag','torsdag','fredag','lørdag'],MON=['januar','februar','mars','april','mai','juni','juli','august','september','oktober','november','desember'];
+const pad=n=>String(n).padStart(2,'0'),ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const P=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)},add=(k,n)=>{const d=P(k);d.setDate(d.getDate()+n);return ymd(d)};
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,x){try{localStorage.setItem(k,x)}catch(e){}}};
+const toast=m=>{const e=$('#toast');e.textContent=m;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,3500)};
+const rpc=async(fn,body)=>{const r=await fetch(C.supabaseUrl+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:C.supabaseAnonKey,'content-type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new Error(fn+' '+r.status);const x=await r.text();return x?JSON.parse(x):null};
+const fail=m=>{v.innerHTML=`<div class="eyebrow">SOGNI · familieplanlegger</div><h2>Fant ikke planen</h2><p class="muted">${m}</p>`};
+const occ=(x,k)=>{if(x.skip&&x.skip.includes(k))return false;if(!x.repeat)return x.date===k;if(k<x.date)return false;const df=Math.round((P(k)-P(x.date))/864e5),dw=(P(k).getDay()+6)%7;return x.repeat==='daily'||(x.repeat==='weekdays'&&dw<5)||(x.repeat==='weekly'&&df%7===0)||(x.repeat==='biweekly'&&df%14===0)};
+const nice=k=>{const d=P(k);return DAYS[d.getDay()]+' '+d.getDate()+'. '+MON[d.getMonth()]};
+const when=s=>{const d=new Date(s),k=ymd(d),hm=pad(d.getHours())+':'+pad(d.getMinutes()),today=ymd(new Date());return k===today?'i dag '+hm:k===add(today,-1)?'i går '+hm:d.getDate()+'. '+MON[d.getMonth()]+' '+hm};
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent),standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+let R=null,tab=store.get('sogni_barn_tab')||'plan',myEp=null,mine=JSON.parse(store.get('sogni_barn_mine')||'[]');
+const myName=()=>store.get('sogni_barn_navn')||'';
+
+async function load(){try{R=await rpc('child_plan',{t})}catch(e){if(!R)fail('Fikk ikke kontakt. Prøv igjen om litt.');return}
+  if(!R||!R.name){fail('Lenken er stoppet eller finnes ikke lenger. Be om en ny lenke.');return}draw()}
+
+function draw(){const keep=$('#mt')&&$('#mt').value;const today=ymd(new Date()),H=R.items.find(x=>x.kind==='homes'),ev=R.items.filter(x=>x.type==='event'&&!x.done);
   const base=k=>{const d=Math.floor((P(k)-P(H.start))/864e5),p=Math.floor(d/(H.len||7));return((p%2)+2)%2===0?H.a:H.b};
   const at=k=>{const e=(H.ex||[]).find(e=>k>=e.from&&k<=e.to);return e?(e.at==='b'?H.b:H.a):base(k)};
-  const today=ymd(new Date()),nice=k=>{const d=P(k);return DAYS[d.getDay()]+' '+d.getDate()+'. '+MON[d.getMonth()]};
   let home='';if(H){const now=at(today);let nx=null;for(let i=1;i<=150&&!nx;i++){const d=add(today,i);if(at(d)!==now)nx=d}
     const to=nx&&at(nx),h=nx&&((H.hand||{})[to===H.a?'a':'b']||{});
-    home=`<div class="card" style="gap:4px;margin-top:12px"><b>🏠 ${esc(r.name)} er hos ${esc(now)} nå</b>${nx?`<span class="small">Flytter til ${esc(to)} ${nice(nx)}${h.who?`. ${esc(h.who)} henter${h.where?' på '+esc(h.where.toLowerCase()):''}${h.time?' kl. '+esc(h.time):''}`:''}.</span>`:''}
+    home=`<div class="card" style="gap:4px;margin-top:12px"><b>🏠 ${esc(R.name)} er hos ${esc(now)} nå</b>${nx?`<span class="small">Flytter til ${esc(to)} ${nice(nx)}${h.who?`. ${esc(h.who)} henter${h.where?' på '+esc(h.where.toLowerCase()):''}${h.time?' kl. '+esc(h.time):''}`:''}.</span>`:''}
       ${(H.ex||[]).filter(e=>e.to>=today).map(e=>`<span class="small muted">${esc(e.why||'Bytte')}: ${nice(e.from)}${e.to!==e.from?' – '+nice(e.to):''} hos ${esc(e.at==='b'?H.b:H.a)}</span>`).join('')}</div>`}
   let days='';for(let i=0;i<28;i++){const k=add(today,i),l=ev.filter(x=>occ(x,k)).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));
-    if(l.length)days+=`<section class="day"><h3>${i===0?'I dag':i===1?'I morgen':nice(k)}${H?` <span class="muted small">· hos ${esc(at(k))}</span>`:''}</h3>${l.map(x=>`<div class="ev"><b>${esc(x.time||'')}</b><span>${esc(x.text)}${x.place?`<br><small class="muted">${esc(x.place)}</small>`:''}</span></div>`).join('')}</section>`}
-  v.innerHTML=`<div class="eyebrow">SOGNI · familieplanlegger</div><h2 style="margin:4px 0 0">Planen til ${esc(r.name)}</h2>
-    <p class="muted small" style="margin:6px 0 0">Du ser bare ${esc(r.name)}s avtaler og hvor ${esc(r.name)} bor. Planen er alltid oppdatert når du åpner lenken.</p>${home}
-    ${days||'<p class="muted" style="margin-top:16px">Ingen avtaler de neste fire ukene.</p>'}
-    <p class="muted small" style="margin-top:28px">Laget med SOGNI familieplanlegger</p>`;
+    if(l.length)days+=`<section class="day"><h3>${i===0?'I dag':i===1?'I morgen':nice(k)}${H?` <span class="muted small">· hos ${esc(at(k))}</span>`:''}</h3>${l.map(x=>`<div class="ev"><b>${esc(x.time||'')}</b><span>${esc(x.text)}${x.byName?`<br><small class="muted">Lagt inn av ${esc(x.byName)}</small>`:''}</span></div>`).join('')}</section>`}
+  const msgs=R.msgs||[];
+  const plan=`${home}${days||'<p class="muted" style="margin-top:16px">Ingen avtaler de neste fire ukene.</p>'}
+    <details class="card" style="margin-top:16px"><summary><b>+ Legg inn en avtale for ${esc(R.name)}</b></summary><form id="ef" class="stack" style="margin-top:10px">
+      <input class="input" id="et" maxlength="80" placeholder="Hva skjer? F.eks. Tannlege" required>
+      <div class="grid2"><input class="input" type="date" id="ed" value="${today}" required><input class="input" type="time" id="eh"></div>
+      <button class="btn block">Legg inn</button></form></details>`;
+  const chat=`<p class="muted small" style="margin:8px 0 0">Skriv til den andre forelderen om ${esc(R.name)}. De får varsel på telefonen.</p>
+    <div class="msgs">${msgs.length?msgs.map(m=>`<div class="msg ${mine.includes(m.id)?'me':''}"><small>${esc(m.by_name)} · ${when(m.at)}</small>${esc(m.text).replace(/\n/g,'<br>')}</div>`).join(''):'<p class="muted">Ingen meldinger ennå. Skriv for eksempel «Husk gymtøy i morgen».</p>'}</div>
+    <form id="mf" class="stack">${myName()?'':'<input class="input" id="mn" maxlength="40" placeholder="Ditt navn, f.eks. Pappa" required>'}
+      <textarea class="input" id="mt" maxlength="500" rows="3" placeholder="Skriv en melding …" required></textarea><button class="btn block">Send</button></form>`;
+  const notif=`<div class="card" style="gap:6px;margin-top:16px" id="nbox">${pushBox()}</div>`;
+  v.innerHTML=`<div class="eyebrow">SOGNI · familieplanlegger</div><h2 style="margin:4px 0 0">Planen til ${esc(R.name)}</h2>
+    <p class="muted small" style="margin:6px 0 0">Du ser bare ${esc(R.name)}s avtaler og hvor ${esc(R.name)} bor.</p>
+    <div class="seg tabs2"><button type="button" data-tb="plan" aria-pressed="${tab==='plan'}">Plan</button><button type="button" data-tb="chat" aria-pressed="${tab==='chat'}">Meldinger${msgs.length?' ('+msgs.length+')':''}</button></div>
+    ${tab==='plan'?plan:chat}${notif}<p class="muted small" style="margin-top:28px">Laget med SOGNI familieplanlegger</p>`;
+  if(keep&&$('#mt'))$('#mt').value=keep;
+  v.querySelectorAll('[data-tb]').forEach(b=>b.onclick=()=>{tab=b.dataset.tb;store.set('sogni_barn_tab',tab);draw();if(tab==='chat')scrollTo(0,document.body.scrollHeight)});
+  const ef=$('#ef');if(ef)ef.onsubmit=async e=>{e.preventDefault();let n=myName();if(!n){n=(prompt('Ditt navn, f.eks. Pappa')||'').trim().slice(0,40);if(!n)return;store.set('sogni_barn_navn',n)}
+    try{const id=await rpc('child_add_event',{t,who:n,txt:$('#et').value.trim(),d:$('#ed').value,tm:$('#eh').value});ping({kind:'event',id,t});toast('Avtalen er lagt inn');await load()}catch(er){toast('Klarte ikke å lagre. Prøv igjen.')}};
+  const mf=$('#mf');if(mf)mf.onsubmit=async e=>{e.preventDefault();if($('#mn')){const n=$('#mn').value.trim();if(!n)return;store.set('sogni_barn_navn',n.slice(0,40))}
+    const txt=$('#mt').value.trim();if(!txt)return;mf.querySelector('button').disabled=true;
+    try{const id=await rpc('child_post',{t,who:myName(),msg:txt});mine.push(id);store.set('sogni_barn_mine',JSON.stringify(mine.slice(-200)));$('#mt').value='';ping({kind:'msg',id});await load();scrollTo(0,document.body.scrollHeight)}
+    catch(er){toast('Meldingen ble ikke sendt. Prøv igjen.');mf.querySelector('button').disabled=false}};
+  bindPush()}
+
+function ping(b){fetch('/api/notify',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(Object.assign({ep:myEp},b))}).catch(()=>{})}
+
+const pushOk=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+function pushBox(){if(isIOS&&!standalone)return `<b>🔔 Få varsel når noen skriver</b><p class="small" style="margin:0">På iPhone: trykk Del-knappen (firkant med pil) og velg «Legg til på Hjem-skjerm». Åpne siden derfra, så kan du slå på varsler.</p>`;
+  if(!pushOk())return `<b>🔔 Varsler</b><p class="small" style="margin:0">Denne nettleseren kan ikke vise varsler. Prøv Chrome eller Samsung Internett.</p>`;
+  if(myEp)return `<b>🔔 Varsler er på</b><p class="small" style="margin:0">Du får beskjed når det kommer nye meldinger eller avtaler.</p><button class="btn sm ghost" id="poff">Slå av varsler</button>`;
+  return `<b>🔔 Få varsel når noen skriver</b><button class="btn block" id="pon">Slå på varsler</button>${Notification.permission==='denied'?'<p class="small" style="margin:0">Varsler er blokkert. Slå dem på i innstillingene for nettleseren.</p>':''}`}
+function b64key(s){const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))}
+function bindPush(){const on=$('#pon'),off=$('#poff');
+  if(on)on.onclick=async()=>{let n=myName();if(!n){n=(prompt('Ditt navn, f.eks. Pappa')||'').trim().slice(0,40);if(!n)return;store.set('sogni_barn_navn',n)}
+    try{if(Notification.permission!=='granted'&&await Notification.requestPermission()!=='granted'){toast('Du må tillate varsler.');return}
+      const r=await navigator.serviceWorker.ready,s=await r.pushManager.getSubscription()||await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64key(VAPID)});
+      await rpc('child_subscribe',{t,s:s.toJSON(),who:n});myEp=s.endpoint;store.set('sogni_barn_push_'+t,myEp);toast('Varsler er slått på');draw()}catch(e){toast('Klarte ikke å slå på varsler her.')}};
+  if(off)off.onclick=async()=>{try{await rpc('child_unsubscribe',{t,ep:myEp});const r=await navigator.serviceWorker.ready,s=await r.pushManager.getSubscription();if(s)await s.unsubscribe()}catch(e){}myEp=null;store.set('sogni_barn_push_'+t,'');toast('Varsler er slått av');draw()}}
+
+if(!/^[a-f0-9]{24,64}$/.test(t)){fail('Lenken er ikke riktig. Be om en ny lenke.');return}
+if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(()=>{});
+  if(pushOk())navigator.serviceWorker.ready.then(r=>r.pushManager.getSubscription()).then(s=>{if(s&&store.get('sogni_barn_push_'+t)===s.endpoint){myEp=s.endpoint;if(R)draw()}}).catch(()=>{})}
+load();setInterval(()=>{if(document.visibilityState==='visible'&&!(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName)))load()},30000);
 })();
 </script>
 </body>

@@ -1,0 +1,54 @@
+// /api/notify: sender varsel med en gang når noen skriver om et delt barn.
+// Kalles av appen og av den delte lenken rett etter at en melding er lagret. Serveren sjekker selv i databasen
+// hva som er skrevet, så ingen kan sende egne varseltekster gjennom den.
+// Trenger SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY og VAPID_PRIVATE_KEY i Cloudflare (Settings -> Variables and Secrets).
+import { sendPush } from './webpush.mjs';
+import { VAPID_PUBLIC } from './vapid.mjs';
+
+const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json' } });
+
+export default async function notify(request, env, deps = {}) {
+  const base = env.SUPABASE_URL, key = env.SUPABASE_SERVICE_ROLE_KEY, priv = env.VAPID_PRIVATE_KEY;
+  if (!base || !key || !priv) return json({ ok: false, error: 'not_configured' }, 503);
+  let b; try { b = await request.json(); } catch (e) { return json({ ok: false }, 400); }
+  const rest = deps.rest || (async (method, path, body, prefer) => {
+    const r = await fetch(`${base}/rest/v1/${path}`, { method, body: body ? JSON.stringify(body) : undefined,
+      headers: { apikey: key, ...(key.startsWith('eyJ') ? { authorization: `Bearer ${key}` } : {}), 'content-type': 'application/json', ...(prefer ? { prefer } : {}) } });
+    if (!r.ok) throw new Error(`${method} ${path.split('?')[0]}: ${r.status}`);
+    return r.status === 204 ? null : r.json();
+  });
+  const since = new Date(Date.now() - 5 * 60000).toISOString();
+  let family_id, member_id, by_user = null, by_link = false, title, text;
+  if (b.kind === 'msg' && /^\d{1,15}$/.test(String(b.id))) {
+    // Merk meldingen som varslet, bare én gang og bare hvis den er ny.
+    const rows = await rest('PATCH', `child_msgs?id=eq.${b.id}&notified=eq.false&at=gt.${encodeURIComponent(since)}`, { notified: true }, 'return=representation');
+    const m = rows && rows[0]; if (!m) return json({ ok: true, sent: 0 });
+    ({ family_id, member_id, by_user, by_link } = m); title = `💬 ${m.by_name}`; text = m.text;
+  } else if (b.kind === 'event' && /^lk-[a-f0-9]{12}$/.test(String(b.id)) && /^[a-f0-9]{24,64}$/.test(String(b.t))) {
+    const l = (await rest('GET', `child_links?select=family_id,member_id&token=eq.${b.t}`))[0]; if (!l) return json({ ok: false }, 404);
+    const it = (await rest('GET', `items?select=data,updated_at&family_id=eq.${l.family_id}&id=eq.${b.id}&updated_at=gt.${encodeURIComponent(since)}`))[0];
+    if (!it || it.data.who !== l.member_id) return json({ ok: true, sent: 0 });
+    ({ family_id, member_id } = l); by_link = true; title = `📅 ${it.data.byName || 'Den andre forelderen'} la inn en avtale`;
+    text = `${it.data.text} ${it.data.date.split('-').reverse().slice(0, 2).map(Number).join('.')}.${it.data.time ? ' kl. ' + it.data.time : ''}`;
+  } else return json({ ok: false }, 400);
+
+  const child = ((await rest('GET', `members?select=name&id=eq.${member_id}`))[0] || {}).name || 'barnet';
+  const targets = [];
+  // Familien i appen: alle som har slått på varsler (og har slått på meldinger), unntatt den som skrev.
+  (await rest('GET', `items?select=id,owner_user,data&family_id=eq.${family_id}&type=eq.note&data->>kind=eq.push`))
+    .filter(s => s.data && s.data.sub && s.data.msgs === true && !(by_user && s.owner_user === by_user))
+    .forEach(s => targets.push({ sub: s.data.sub, url: '/?barn=' + member_id, del: `items?family_id=eq.${family_id}&id=eq.${encodeURIComponent(s.id)}` }));
+  // Den andre forelderen via lenken (ikke den telefonen som skrev).
+  const links = await rest('GET', `child_links?select=token&member_id=eq.${member_id}`);
+  if (links.length) (await rest('GET', `child_subs?select=endpoint,token,sub&token=in.(${links.map(l => l.token).join(',')})`))
+    .filter(s => !(by_link && s.endpoint === b.ep))
+    .forEach(s => targets.push({ sub: s.sub, url: '/barn.html?t=' + s.token, del: `child_subs?endpoint=eq.${encodeURIComponent(s.endpoint)}` }));
+  let sent = 0;
+  await Promise.all(targets.map(async t => {
+    try {
+      const st = await (deps.send || sendPush)(t.sub, { title: `${title} om ${child}`, body: text.slice(0, 180), url: t.url }, { pub: VAPID_PUBLIC, priv });
+      if (st === 404 || st === 410) await rest('DELETE', t.del).catch(() => {}); else if (st < 300) sent++;
+    } catch (e) {}
+  }));
+  return json({ ok: true, sent });
+}
