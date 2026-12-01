@@ -93,7 +93,7 @@ const Back={
 };
 
 /* ---------- state ---------- */
-const S={rwho:null,dev:null,selDay:null,listSeg:'handle',hub:null,pack:null,cal:'ar',year:new Date().getFullYear(),fid:null,mid:null,fam:null,items:[],priv:[],fr:[],acts:[],feeds:[],tab:'idag',week:0,todoWho:'alle',dinMonth:new Date().getMonth()+1,seen:null,unsubs:[],loaded:{fam:false,items:false,acts:false}};
+const S={wwho:null,iwho:null,rwho:null,dev:null,selDay:null,listSeg:'handle',hub:null,pack:null,cal:'ar',year:new Date().getFullYear(),fid:null,mid:null,fam:null,items:[],priv:[],fr:[],acts:[],feeds:[],tab:'idag',week:0,todoWho:'alle',dinMonth:new Date().getMonth()+1,seen:null,unsubs:[],loaded:{fam:false,items:false,acts:false}};
 const me=()=>S.fam&&S.fam.members.find(m=>m.id===S.mid);
 const member=id=>S.fam&&S.fam.members.find(m=>m.id===id);
 const mname=id=>{const m=member(id);return m?m.name:'Noen'};
@@ -447,6 +447,8 @@ hjem:{
       ${card('oppgaver','coin','Oppgaver og ukepenger','Barna får stjerner som blir til ukepenger')}
       ${card('tohjem','home2','To hjem',homesAll().length?homesAll().map(x=>`${esc(mname(x.who))} hos ${esc(homeOf(x,ymd(new Date())).at)}`).join(' · '):'Hvilken uke barna bor hvor')}
       ${card('bursdager','cake','Bursdager',(()=>{const l=bdays().map(x=>[x,nextBday(x)]).sort((a,b)=>a[1].days-b[1].days);return l.length?`Neste: ${esc(l[0][0].text)} ${daysTxt(l[0][1].days)}`:'Husk bursdagene og se hvem som snart har bursdag'})())}
+      ${card('onsker','gift','Ønskelister','Hver sin liste, uten å røpe hvem som kjøper hva')}
+      ${card('info','idcard','Familiekort','Lege, tannlege, størrelser, allergier og pass')}
       ${card('pakk','boat','Hytte og båt',(()=>{const n=packLists().length;return n?`${n} ${n===1?'pakkeliste':'pakkelister'} · kryss av før dere drar`:'Pakkelister for hytta og båten'})())}
       ${card('abonnement','heart','Abonnement',`${priceFor(n)} kr i måneden`)}</div>
       <button class="btn line block" id="lo" style="margin-top:18px">Logg ut</button>`;
@@ -466,6 +468,8 @@ hjem:{
       <p class="small" style="margin:0">Hent avtaler fra en kalenderfil, for eksempel fra skolen eller idrettslaget. For å sende en avtale til din egen kalender, trykker du ⋯ på avtalen og velger «Legg i Google-kalenderen».</p>
       <button class="btn line block" id="ics">Hent avtaler fra kalenderfil</button></div></div>`;bindFeeds();$('#ics').onclick=importCalSheet}
     else if(S.hub==='rutiner'){routPage(el,back)}
+    else if(S.hub==='onsker'){wishPage(el,back)}
+    else if(S.hub==='info'){infoPage(el,back)}
     else if(S.hub==='tohjem'){homesPage(el,back)}
     else if(S.hub==='oppgaver'){chorePage(el,back)}
     else if(S.hub==='bursdager'){const l=bdays().map(x=>[x,nextBday(x)]).sort((a,b)=>a[1].days-b[1].days);
@@ -478,7 +482,7 @@ hjem:{
     $('#hback').onclick=()=>{S.hub=null;paint();window.scrollTo(0,0)}
   }}
 };
-const HI={home2:'<svg viewBox="0 0 24 24"><path d="M2.5 11 7 7.5l4.5 3.5v8h-9z"/><path d="M12.5 11 17 7.5l4.5 3.5v8h-9z"/></svg>',coin:'<svg viewBox="0 0 24 24"><ellipse cx="12" cy="7" rx="7" ry="3"/><path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/></svg>',star:'<svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>',cake:'<svg viewBox="0 0 24 24"><path d="M4 20.5h16V14a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2z"/><path d="M4 16c2 1.5 4 1.5 6 0s4-1.5 6 0 3 1.2 4 .5M12 12V8.5M12 6.5c-1-.8-1-2 0-3 1 1 1 2.2 0 3z"/></svg>',boat:'<svg viewBox="0 0 24 24"><path d="M3 16.5h18l-2.5 3.5h-13z"/><path d="M12 3v13.5M12 4.5l6.5 9H12M12 6.5 7 13.5h5"/></svg>',people:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2c2.4-.3 4.4 1.2 5 4.3"/></svg>',
+const HI={gift:'<svg viewBox="0 0 24 24"><rect x="3.5" y="9" width="17" height="11.5" rx="2"/><path d="M2.5 9h19v-3h-19zM12 6v14.5M12 6c-1.5-3-5-3-5-1s3.5 1 5 1zm0 0c1.5-3 5-3 5-1s-3.5 1-5 1z"/></svg>',idcard:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16c.6-1.6 1.8-2.4 3.2-2.4s2.6.8 3.2 2.4M14.5 10h4M14.5 13.5h3"/></svg>',home2:'<svg viewBox="0 0 24 24"><path d="M2.5 11 7 7.5l4.5 3.5v8h-9z"/><path d="M12.5 11 17 7.5l4.5 3.5v8h-9z"/></svg>',coin:'<svg viewBox="0 0 24 24"><ellipse cx="12" cy="7" rx="7" ry="3"/><path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/></svg>',star:'<svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>',cake:'<svg viewBox="0 0 24 24"><path d="M4 20.5h16V14a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2z"/><path d="M4 16c2 1.5 4 1.5 6 0s4-1.5 6 0 3 1.2 4 .5M12 12V8.5M12 6.5c-1-.8-1-2 0-3 1 1 1 2.2 0 3z"/></svg>',boat:'<svg viewBox="0 0 24 24"><path d="M3 16.5h18l-2.5 3.5h-13z"/><path d="M12 3v13.5M12 4.5l6.5 9H12M12 6.5 7 13.5h5"/></svg>',people:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2c2.4-.3 4.4 1.2 5 4.3"/></svg>',
  bag:'<svg viewBox="0 0 24 24"><path d="M7 8V6a5 5 0 0 1 10 0v2"/><rect x="4" y="8" width="16" height="12.5" rx="3"/><path d="M9 13h6"/></svg>',
  link:'<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
  heart:'<svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.6 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></svg>'};
@@ -612,6 +616,32 @@ function homesPage(el,back){const l=homesAll(),k=ymd(new Date());
   <button class="btn block" id="hadd" style="margin-top:12px">+ Sett opp for et barn</button>`;
   $('#hadd').onclick=()=>homesSheet(null,(S.fam.members.find(m=>!m.user_id)||S.fam.members[0]).id);
   el.querySelectorAll('[data-hm]').forEach(b=>b.onclick=()=>homesSheet(findItem(b.dataset.hm)))}
+/* ---------- ønskelister: notat 'wish-<mid>' kind:'wish' {who, list:[{t,u,got}]}. Den som ønsker ser ikke hvem som kjøper. ---------- */
+const wishOf=who=>findItem('wish-'+who)||{type:'note',kind:'wish',text:'Ønskeliste',who,list:[]};
+async function saveWish(w,list){try{await saveItem('wish-'+w.who,Object.assign({},w,{list,by:S.mid,at:Date.now()}))}catch(e){toast('Ønskelisten ble ikke lagret. Notater og lister må slås på i lagringen først.')}}
+function wishPage(el,back){const ms=S.fam.members;if(!S.wwho||!member(S.wwho))S.wwho=S.mid;const who=S.wwho,w=wishOf(who),mine=who===S.mid,l=w.list||[];
+  el.innerHTML=back+`<div class="sechead"><div><div class="eyebrow">Hjem</div><h2>Ønskelister</h2></div></div>
+  <div class="chips" style="margin-bottom:14px">${ms.map(m=>`<button class="fchip" data-ww="${m.id}" aria-pressed="${m.id===who}"><span class="dot" style="background:${m.color}"></span>${m.id===S.mid?'Min liste':esc(m.name)}</button>`).join('')}</div>
+  <p class="muted small" style="margin:0 0 10px">${mine?'Skriv det du ønsker deg. Du ser ikke hvem som kjøper hva, så det blir en overraskelse.':`Trykk «Jeg kjøper» så vet de andre at den er tatt. ${esc(member(who).name)} ser det ikke.`}</p>
+  ${mine||!member(who).user_id?`<form class="stack" id="wf" style="margin-bottom:12px"><input class="input" id="wt" maxlength="80" placeholder="Hva ønsker ${mine?'du':esc(member(who).name)} seg?" aria-label="Ønske" autocomplete="off"><input class="input" id="wu" maxlength="500" inputmode="url" placeholder="Lenke til butikken (valgfritt)" aria-label="Lenke"><button class="btn">Legg til ønske</button></form>`:''}
+  <div class="card" style="padding:4px 14px"><div class="list">${l.length?l.map((x,i)=>`<div class="item"><div class="txt"><div class="main">${esc(x.t)}</div>${x.u?`<div class="meta"><a href="${esc(x.u)}" target="_blank" rel="noopener">Se i butikken ↗</a></div>`:''}${!mine&&x.got?`<div class="meta">✓ ${x.got===S.mid?'Du kjøper':esc(mname(x.got))+' kjøper'}</div>`:''}</div>
+    ${mine?`<button class="x" data-wx="${i}" aria-label="Fjern ${esc(x.t)}">×</button>`:x.got&&x.got!==S.mid?'':`<button class="btn sm ${x.got?'ghost':''}" data-wg="${i}">${x.got?'Angre':'Jeg kjøper'}</button>`}${!mine&&!member(who).user_id?`<button class="x" data-wx="${i}" aria-label="Fjern">×</button>`:''}</div>`).join(''):'<p class="empty" style="margin:10px 0">Ingen ønsker ennå.</p>'}</div></div>`;
+  el.querySelectorAll('[data-ww]').forEach(b=>b.onclick=()=>{S.wwho=b.dataset.ww;paint()});
+  const f=$('#wf');if(f)f.onsubmit=e=>{e.preventDefault();const t=$('#wt').value.trim();if(!t)return;let u=$('#wu').value.trim();if(u&&!/^https?:\/\//i.test(u))u='https://'+u;saveWish(w,l.concat({t:t.slice(0,80),u:u.slice(0,500),got:null}))};
+  el.querySelectorAll('[data-wx]').forEach(b=>b.onclick=()=>saveWish(w,l.filter((_,i)=>i!==+b.dataset.wx)));
+  el.querySelectorAll('[data-wg]').forEach(b=>b.onclick=()=>{const i=+b.dataset.wg;saveWish(w,l.map((x,j)=>j===i?Object.assign({},x,{got:x.got?null:S.mid}):x))})}
+/* ---------- familiekort: notat 'info-<mid>' kind:'info'. Bare familien kan lese det. ---------- */
+const INFO_F=[['lege','Fastlege','Navn og telefon'],['tann','Tannlege','Navn og telefon'],['allergi','Allergier','F.eks. nøtter, pollen'],['med','Medisiner',''],['blod','Blodtype',''],['sko','Skostørrelse',''],['klaer','Klesstørrelse',''],['skole','Skole / barnehage','Navn, klasse og telefon'],['pass','Pass','Nummer og når det går ut'],['annet','Annet','Alt annet som er greit å ha']];
+const infoOf=who=>findItem('info-'+who)||{type:'note',kind:'info',text:'Familiekort',who};
+function infoPage(el,back){const ms=S.fam.members;if(!S.iwho||!member(S.iwho))S.iwho=S.mid;const who=S.iwho,x=infoOf(who),m=member(who);
+  el.innerHTML=back+`<div class="sechead"><div><div class="eyebrow">Hjem</div><h2>Familiekort</h2></div></div>
+  <div class="chips" style="margin-bottom:12px">${ms.map(k=>`<button class="fchip" data-iw="${k.id}" aria-pressed="${k.id===who}"><span class="dot" style="background:${k.color}"></span>${esc(k.name)}</button>`).join('')}</div>
+  <p class="muted small" style="margin:0 0 10px">Bare dere i familien kan se dette. Lagre bare det dere er komfortable med.</p>
+  <div class="card" style="padding:4px 14px"><div class="list">${INFO_F.map(([k,l])=>`<button class="item infor" data-if="${k}"><div class="txt"><div class="meta">${l}</div><div class="main">${x[k]?esc(x[k]):'<span class="muted">Legg til</span>'}</div></div><span class="go" aria-hidden="true">›</span></button>`).join('')}</div></div>`;
+  el.querySelectorAll('[data-iw]').forEach(b=>b.onclick=()=>{S.iwho=b.dataset.iw;paint()});
+  el.querySelectorAll('[data-if]').forEach(b=>b.onclick=()=>{const [k,l,ph]=INFO_F.find(f=>f[0]===b.dataset.if);
+    sheet(`<div class="eyebrow">${esc(m.name)}</div><h2>${l}</h2><form class="stack" id="inf" style="margin-top:10px"><textarea class="input" id="inv2" maxlength="300" rows="3" placeholder="${ph}">${esc(x[k]||'')}</textarea><button class="btn block">Lagre</button></form>`,()=>{
+      $('#inf').onsubmit=async e=>{e.preventDefault();const cur=infoOf(who);try{await saveItem('info-'+who,Object.assign({},cur,{[k]:$('#inv2').value.trim(),by:S.mid,at:Date.now()}));closeSheet()}catch(er){toast('Ble ikke lagret. Notater og lister må slås på i lagringen først.')}}})})}
 function noteSheet(x){sheet(`<h2>${x?'Notat':'Nytt notat'}</h2><form class="stack" id="nf" style="margin-top:10px">
   <div class="field"><label for="nt">Overskrift</label><input class="input" id="nt" required maxlength="60" value="${x?esc(x.text):''}" placeholder="F.eks. Julegaver"></div>
   <div class="field"><label for="nb">Tekst</label><textarea class="input" id="nb" maxlength="2000" rows="6">${x?esc(x.body||''):''}</textarea></div>

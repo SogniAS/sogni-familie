@@ -308,3 +308,5 @@ a.btn{display:block;text-align:center;text-decoration:none}
 .cmt{display:flex;gap:10px;align-items:flex-start;font-size:14px}
 .cmt>div{min-width:0;overflow-wrap:anywhere}
 .cbadge{font-size:12px;font-weight:700;color:var(--accent);white-space:nowrap}
+.infor{width:100%;background:none;border:none;border-bottom:1px solid var(--line);text-align:left;color:inherit}
+.infor .go{color:var(--soft);font-size:22px}
