@@ -130,12 +130,25 @@ function welcome(){
     <div class="field"><label for="em">Din e-post</label><input class="input" id="em" type="email" inputmode="email" autocomplete="email" required placeholder="navn@epost.no"></div>
     <div id="err" class="err" hidden></div>
     <button class="btn block" id="go">Send meg innloggingslenke</button>
-    <p class="muted small" style="margin:0">Vi sender en e-post med en lenke du trykker på. Du trenger ikke passord.</p></form>`);
+    <p class="muted small" style="margin:0">Vi sender en e-post med en lenke du trykker på. Du trenger ikke passord.</p>
+    <p style="margin:6px 0 0"><button type="button" class="link small" id="pwl">Har du fått et passord? Logg inn med passord</button></p></form>`);
+  $('#pwl').onclick=pwLogin;
   const le=linkError();if(le){$('#err').hidden=false;$('#err').textContent=le}
   $('#f').onsubmit=async e=>{e.preventDefault();const email=$('#em').value.trim();const b=$('#go');b.disabled=true;b.textContent='Sender …';
     try{await q(SB.auth.signInWithOtp({email,options:{shouldCreateUser:true,emailRedirectTo:location.origin+'/'+(inviteCode()?'?kode='+encodeURIComponent(inviteCode()):'')}}));codeScreen(email)}
     catch(er){b.disabled=false;b.textContent='Send meg innloggingslenke';$('#err').hidden=false;$('#err').textContent=/rate|seconds/i.test(er.message||'')?'Vent litt før du ber om en ny kode.':'Klarte ikke å sende koden. Sjekk e-postadressen og prøv igjen.'}};
 }
+// Passord brukes bare for testkontoer (f.eks. for Google og Apple når de sjekker appen). Vanlige kunder logger inn med e-postlenke.
+function pwLogin(){const email=($('#em')&&$('#em').value||'').trim();
+  showAuth(`<form class="stack" id="pf"><p style="margin:0 0 4px">Logg inn med e-post og passord.</p>
+    <div class="field"><label for="pe">E-post</label><input class="input" id="pe" type="email" autocomplete="username" required value="${esc(email)}"></div>
+    <div class="field"><label for="pp">Passord</label><input class="input" id="pp" type="password" autocomplete="current-password" required></div>
+    <div id="err" class="err" hidden></div><button class="btn block" id="go">Logg inn</button>
+    <button type="button" class="link small" id="back">Tilbake</button></form>`);
+  $('#back').onclick=()=>welcome();
+  $('#pf').onsubmit=async e=>{e.preventDefault();const b=$('#go');b.disabled=true;b.textContent='Logger inn …';
+    try{await q(SB.auth.signInWithPassword({email:$('#pe').value.trim(),password:$('#pp').value}));await loginOnce()}
+    catch(er){b.disabled=false;b.textContent='Logg inn';$('#err').hidden=false;$('#err').textContent='Feil e-post eller passord.'}}}
 const isStandalone=()=>{try{return navigator.standalone===true||matchMedia('(display-mode: standalone)').matches}catch(e){return false}};
 // Lenken i e-posten (…/auth/v1/verify?token=…&type=…) kan limes inn i appen. Da logges man inn her, ikke i Safari.
 function linkToken(v){try{const u=new URL(v.trim());const t=u.searchParams.get('token')||u.searchParams.get('token_hash');if(!t)return null;
