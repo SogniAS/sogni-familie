@@ -85,6 +85,10 @@ export default async function runPush(mode, env = process.env, deps = {}) {
     console.log(`varsler-sjekk: VAPID-nøkkel ${ok ? 'OK' : 'PASSER IKKE'}`);
     const subs = await (deps.rest || (async (m, p) => { const r = await fetch(`${base}/rest/v1/${p}`, { headers: { apikey: key, ...(key.startsWith('eyJ') ? { authorization: `Bearer ${key}` } : {}) } }); if (!r.ok) throw new Error('supabase ' + r.status); return r.json(); }))('GET', 'items?select=id&type=eq.note&data->>kind=eq.push');
     console.log(`varsler-sjekk: Supabase OK, ${subs.length} telefoner har slått på varsler`);
+    try { const r = await fetch(`${base}/rest/v1/rpc/child_plan`, { method: 'POST', headers: { apikey: key, ...(key.startsWith('eyJ') ? { authorization: `Bearer ${key}` } : {}), 'content-type': 'application/json' }, body: JSON.stringify({ t: '0'.repeat(32) }) });
+      console.log(`varsler-sjekk: delte barn i databasen ${r.ok ? 'OK' : 'MANGLER (' + r.status + ')'}`); } catch (e) { console.log('varsler-sjekk: delte barn feil', e.message); }
+    try { const r = await fetch('https://sogni-familie.pages.dev/api/notify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+      console.log(`varsler-sjekk: Cloudflare-nøkler ${r.status === 400 ? 'OK' : r.status === 503 ? 'MANGLER' : 'ukjent (' + r.status + ')'}`); } catch (e) { console.log('varsler-sjekk: Cloudflare feil', e.message); }
     if (!ok) process.exitCode = 1; return { sent: 0 };
   }
   const webpush = deps.webpush || { async sendNotification(sub, body, o) {
