@@ -283,12 +283,13 @@ uke:{
       <p class="muted small" style="margin:-4px 0 12px">Trykk på en dato for å skrive inn noe, eller på ukenummeret til venstre for å se hele uka. Prikk betyr at noe skjer den dagen. Røde datoer er søndager og helligdager. Grønne dager er fri fra skolen.</p><div class="months" id="months"></div>`;
       $('#wpick').onchange=e=>{if(e.target.value)goWeek(e.target.value)};
       $('#yp').onclick=()=>{S.year--;setTab('uke')};$('#yn').onclick=()=>{S.year++;setTab('uke')};const y0=$('#y0');if(y0)y0.onclick=()=>{S.year=new Date().getFullYear();setTab('uke')};}
-    else{el.innerHTML=seg+weekNav()+`<div class="wstrip" id="wstrip" role="tablist" aria-label="Dager i uka"></div><div class="stack" id="days"></div>`;bindWeekNav()}
+    else{el.innerHTML=seg+weekNav()+`<div class="wstrip" id="wstrip" role="tablist" aria-label="Dager i uka"></div><div id="calm"></div><div class="stack" id="days"></div><button class="btn line block" id="wprint" style="margin-top:14px">🖨️ Skriv ut uka</button>`;bindWeekNav();$('#wprint').onclick=printSheet}
     el.querySelectorAll('[data-cal]').forEach(b=>b.onclick=()=>{S.cal=b.dataset.cal;setTab('uke')})},
   paint(){if(S.cal==='ar')return paintYear();const today=ymd(new Date());const ev=items('event'),td=items('todo'),dn=items('dinner');
     const W=weekDays(S.week),WK=W.map(ymd);if(!WK.includes(S.selDay))S.selDay=WK.includes(today)?today:WK[0];
     $('#wstrip').innerHTML=W.map((d,i)=>{const k=WK[i],h=holidays(d.getFullYear())[k],sd=schoolDay(k),n=ev.filter(x=>occurs(x,k)).length+td.filter(x=>x.date===k).length;
       return `<button class="wd7${k===S.selDay?' sel':''}${k===today?' today':''}${i===6||h?' red':''}${sd&&sd.off?' fri':''}" data-sel="${k}" role="tab" aria-selected="${k===S.selDay}" aria-label="${longDate(k)}${n?', '+n+' ting':''}"><span class="l">${'MTOTFLS'[i]}</span><span class="n">${d.getDate()}</span><span class="dots">${n?'<i></i>'.repeat(Math.min(n,3)):''}</span></button>`}).join('');
+    $('#calm').innerHTML=calmBox(W);
     $('#wstrip').querySelectorAll('[data-sel]').forEach(b=>b.onclick=()=>{S.selDay=b.dataset.sel;VIEWS.uke.paint()});
     $('#days').innerHTML=W.map((d,i)=>{const k=ymd(d);if(k!==S.selDay)return '';const e=ev.filter(x=>occurs(x,k)).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));const t=td.filter(x=>x.date===k);const din=dn.find(x=>x.date===k);
       return `<section class="day ${k===today?'today':''}"><button class="dayhead" data-add="${k}" aria-label="Legg til på ${DAYS[i]} ${d.getDate()}."><span><h3 style="${holidays(d.getFullYear())[k]?'color:var(--rose)':''}">${DAYS[i]}</h3>${holidays(d.getFullYear())[k]?`<span class="small" style="color:var(--rose);font-weight:700">${holidays(d.getFullYear())[k]}</span>`:''}${(()=>{const sd=schoolDay(k);return sd&&!holidays(d.getFullYear())[k]?`<span class="small sklabel">🎒 ${esc(sd.name)}</span>`:''})()}</span><span class="row" style="gap:10px"><span class="daydate ${i===6||holidays(d.getFullYear())[k]?'red':''}">${k===today?'I dag · ':''}${shortDate(d)}</span><span class="plus" aria-hidden="true">+</span></span></button><div class="daybody">
@@ -379,6 +380,7 @@ idag:{
     <button class="card hero" id="tdin"><span class="eyebrow">Middag i dag</span>${din?`<span class="ttl">${esc(dinnerTitle(din))}</span>${r?`<span class="muted small">${recMeta(r,rk)}</span>`:''}`:`<span class="ttl">Ingen middag valgt ennå</span><span class="small cta">Trykk for å velge</span>`}</button>
     ${S.fam.members.filter(x=>x.user_id).length<2?`<button class="card hub" id="tinv" style="margin-top:12px"><span class="hi">${HI.people}</span><span class="tx"><b>Få med familien</b><small>Send en invitasjon på SMS eller Messenger</small></span><span class="go" aria-hidden="true">›</span></button>`:''}
     ${(()=>{const l=bdays().map(x=>[x,nextBday(x,k)]).filter(([,n])=>n.days<=14).sort((a,b)=>a[1].days-b[1].days);return l.length?`<section class="sec"><div class="lab"><span>Bursdager</span></div><div class="stack">${l.map(([x,n])=>`<button class="card bday" data-hb="1"><span class="cd"><b>${n.days===0?'🎉':n.days}</b><small>${n.days===0?'i dag':n.days===1?'dag':'dager'}</small></span><span class="tx"><b>${esc(x.text)}${n.age!=null?` fyller ${n.age}`:''}</b><small>${parseYmd(n.k).getDate()}. ${MONTHS[parseYmd(n.k).getMonth()]} · ${daysTxt(n.days)}</small></span></button>`).join('')}</div></section>`:''})()}
+    ${seasonNow(k).map(se=>`<button class="card hub" data-sea="${se[0]}" style="margin-top:12px"><span class="hi emo">${se[4]}</span><span class="tx"><b>Snart tid for ${se[1].toLowerCase()}</b><small>Trykk for en ferdig huskeliste</small></span><span class="go">›</span></button>`).join('')}
     ${shiftsOn(k).length?`<section class="sec"><div class="card" style="gap:4px">${shiftsOn(k).map(o=>`<span>${shiftTxt(o)}</span>`).join('')}</div></section>`:''}
     ${homesOn(k).length?`<section class="sec"><div class="card" style="gap:4px">${homesOn(k).map(o=>`<span>🏠 <b>${esc(mname(o.x.who))}</b> er hos ${esc(o.h.at)} · bytter ${o.h.next===k?'i dag':dayName(o.h.next)}</span>`).join('')}</div></section>`:''}
     <section class="sec"><div class="lab"><span>Dette skjer i dag</span><button class="lnk" id="tnew">+ Ny avtale</button></div>
@@ -394,7 +396,7 @@ idag:{
     el.querySelectorAll('[data-ev]').forEach(b=>b.onclick=()=>eventActions(b.dataset.ev,b.dataset.k));
     el.querySelectorAll('[data-todo]').forEach(c=>c.onchange=()=>toggleTodo(c.dataset.todo,c.checked));
     $('#tdin').onclick=()=>{if(!din)pickDinner(k);else if(rk!=null&&r)recipeSheet(rk,k);else customDinnerSheet(din)};
-    $('#tnew').onclick=()=>eventSheet(k);const ti=$('#tinv');if(ti)ti.onclick=shareInvite;el.querySelectorAll('[data-hb]').forEach(b=>b.onclick=()=>{S.hub='bursdager';setTab('hjem')});
+    $('#tnew').onclick=()=>eventSheet(k);const ti=$('#tinv');if(ti)ti.onclick=shareInvite;el.querySelectorAll('[data-sea]').forEach(b=>b.onclick=()=>useSeason(b.dataset.sea));el.querySelectorAll('[data-hb]').forEach(b=>b.onclick=()=>{S.hub='bursdager';setTab('hjem')});
     $('#tsk').onclick=()=>{S.hub='skole';setTab('hjem')};
     $('#tshop').onclick=()=>{S.listSeg='handle';setTab('lister')};
     $('#tall').onclick=()=>{S.listSeg='gjore';setTab('lister')};
@@ -451,6 +453,7 @@ hjem:{
       ${card('onsker','gift','Ønskelister','Hver sin liste, uten å røpe hvem som kjøper hva')}
       ${card('info','idcard','Familiekort','Lege, tannlege, størrelser, allergier og pass')}
       ${card('turnus','clock','Turnus','Vakter som gjentar seg, opptil 12 uker')}
+      ${card('aarshjul','wheel','Årshjulet','Huskelister for dekkskift, jul, 17. mai, skolestart og mer')}
       ${card('pakk','boat','Hytte og båt',(()=>{const n=packLists().length;return n?`${n} ${n===1?'pakkeliste':'pakkelister'} · kryss av før dere drar`:'Pakkelister for hytta og båten'})())}
       ${card('abonnement','heart','Abonnement',`${priceFor(n)} kr i måneden`)}</div>
       <button class="btn line block" id="lo" style="margin-top:18px">Logg ut</button>`;
@@ -470,6 +473,7 @@ hjem:{
       <p class="small" style="margin:0">Hent avtaler fra en kalenderfil, for eksempel fra skolen eller idrettslaget. For å sende en avtale til din egen kalender, trykker du ⋯ på avtalen og velger «Legg i Google-kalenderen».</p>
       <button class="btn line block" id="ics">Hent avtaler fra kalenderfil</button></div></div>`;bindFeeds();$('#ics').onclick=importCalSheet}
     else if(S.hub==='rutiner'){routPage(el,back)}
+    else if(S.hub==='aarshjul'){aarPage(el,back)}
     else if(S.hub==='turnus'){rotaPage(el,back)}
     else if(S.hub==='onsker'){wishPage(el,back)}
     else if(S.hub==='info'){infoPage(el,back)}
@@ -485,7 +489,7 @@ hjem:{
     $('#hback').onclick=()=>{S.hub=null;paint();window.scrollTo(0,0)}
   }}
 };
-const HI={clock:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',gift:'<svg viewBox="0 0 24 24"><rect x="3.5" y="9" width="17" height="11.5" rx="2"/><path d="M2.5 9h19v-3h-19zM12 6v14.5M12 6c-1.5-3-5-3-5-1s3.5 1 5 1zm0 0c1.5-3 5-3 5-1s-3.5 1-5 1z"/></svg>',idcard:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16c.6-1.6 1.8-2.4 3.2-2.4s2.6.8 3.2 2.4M14.5 10h4M14.5 13.5h3"/></svg>',home2:'<svg viewBox="0 0 24 24"><path d="M2.5 11 7 7.5l4.5 3.5v8h-9z"/><path d="M12.5 11 17 7.5l4.5 3.5v8h-9z"/></svg>',coin:'<svg viewBox="0 0 24 24"><ellipse cx="12" cy="7" rx="7" ry="3"/><path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/></svg>',star:'<svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>',cake:'<svg viewBox="0 0 24 24"><path d="M4 20.5h16V14a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2z"/><path d="M4 16c2 1.5 4 1.5 6 0s4-1.5 6 0 3 1.2 4 .5M12 12V8.5M12 6.5c-1-.8-1-2 0-3 1 1 1 2.2 0 3z"/></svg>',boat:'<svg viewBox="0 0 24 24"><path d="M3 16.5h18l-2.5 3.5h-13z"/><path d="M12 3v13.5M12 4.5l6.5 9H12M12 6.5 7 13.5h5"/></svg>',people:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2c2.4-.3 4.4 1.2 5 4.3"/></svg>',
+const HI={wheel:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2"/><path d="M12 3.5V10M12 14v6.5M3.5 12H10M14 12h6.5M6 6l4.6 4.6M13.4 13.4 18 18M18 6l-4.6 4.6M10.6 13.4 6 18"/></svg>',clock:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',gift:'<svg viewBox="0 0 24 24"><rect x="3.5" y="9" width="17" height="11.5" rx="2"/><path d="M2.5 9h19v-3h-19zM12 6v14.5M12 6c-1.5-3-5-3-5-1s3.5 1 5 1zm0 0c1.5-3 5-3 5-1s-3.5 1-5 1z"/></svg>',idcard:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16c.6-1.6 1.8-2.4 3.2-2.4s2.6.8 3.2 2.4M14.5 10h4M14.5 13.5h3"/></svg>',home2:'<svg viewBox="0 0 24 24"><path d="M2.5 11 7 7.5l4.5 3.5v8h-9z"/><path d="M12.5 11 17 7.5l4.5 3.5v8h-9z"/></svg>',coin:'<svg viewBox="0 0 24 24"><ellipse cx="12" cy="7" rx="7" ry="3"/><path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/></svg>',star:'<svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>',cake:'<svg viewBox="0 0 24 24"><path d="M4 20.5h16V14a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2z"/><path d="M4 16c2 1.5 4 1.5 6 0s4-1.5 6 0 3 1.2 4 .5M12 12V8.5M12 6.5c-1-.8-1-2 0-3 1 1 1 2.2 0 3z"/></svg>',boat:'<svg viewBox="0 0 24 24"><path d="M3 16.5h18l-2.5 3.5h-13z"/><path d="M12 3v13.5M12 4.5l6.5 9H12M12 6.5 7 13.5h5"/></svg>',people:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2c2.4-.3 4.4 1.2 5 4.3"/></svg>',
  bag:'<svg viewBox="0 0 24 24"><path d="M7 8V6a5 5 0 0 1 10 0v2"/><rect x="4" y="8" width="16" height="12.5" rx="3"/><path d="M9 13h6"/></svg>',
  link:'<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
  heart:'<svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.6 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></svg>'};
@@ -672,6 +676,56 @@ function rotaPage(el,back){const ms=S.fam.members;if(!S.tw||!member(S.tw))S.tw=S
   $('#rsave').onclick=async()=>{x.start=$('#rst').value||x.start;x.t={};['D','K','N','L'].forEach(c=>x.t[c]=$('#rt'+c).value.trim());
     try{await saveItem('rota-'+who,Object.assign({},x,{by:S.mid,at:Date.now()}));toast('Turnusen er lagret');act('oppdaterte turnusen sin')}catch(e){toast('Ble ikke lagret. Notater og lister må slås på i lagringen først.')}};
   const dl=$('#rdel2');if(dl)dl.onclick=()=>safe(removeItem('rota-'+who))}
+/* ---------- rolig uke: hvor full er uka? ---------- */
+function weekLoad(W){const ev=items('event').filter(x=>!x.busy||x.owner!==S.mid),td=items('todo');
+  const per=W.map(d=>{const k=ymd(d);return {k,e:ev.filter(x=>occurs(x,k)),t:td.filter(x=>x.date===k&&!x.done),s:shiftsOn(k)}});
+  const n=per.map(p=>p.e.length+p.t.length+p.s.length),total=n.reduce((a,b)=>a+b,0);
+  const who={};per.forEach(p=>p.e.concat(p.t).forEach(x=>{if(x.who&&x.who!=='alle')who[x.who]=(who[x.who]||0)+1}));
+  const top=Object.entries(who).sort((a,b)=>b[1]-a[1])[0];
+  const lvl=total<=8?0:total<=18?1:2;let free=-1,min=99;n.forEach((v,i)=>{if(i<5&&v<min){min=v;free=i}});
+  return {n,total,lvl,top,free,min}}
+function calmBox(W){const L=weekLoad(W),max=Math.max(3,...L.n);const lab=['Rolig uke 🌿','Passe travel uke','Travel uke'][L.lvl];
+  const tip=L.lvl===0?'God plass til å puste denne uka.':L.min===0?`${DAYS[L.free][0].toUpperCase()+DAYS[L.free].slice(1)} er ledig. Hold den gjerne fri.`:`Prøv å holde ${DAYS[L.free]} så rolig som mulig. Den har minst (${L.min}).`;
+  return `<div class="calm lvl${L.lvl}"><div class="row between"><b>${lab}</b><span class="muted small">${L.total} ting</span></div>
+    <div class="cbars" aria-hidden="true">${L.n.map(v=>`<i style="height:${Math.max(8,Math.round(v/max*100))}%"></i>`).join('')}</div>
+    <p class="small" style="margin:0">${tip}${L.top&&L.top[1]>2?` ${esc(mname(L.top[0]))} har mest denne uka (${L.top[1]}).`:''}</p></div>`}
+/* ---------- skriv ut uka i SOGNI-stil med QR-kode ---------- */
+function loadQR(){return window.qrcode?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+function printSheet(){sheet(`<h2>Skriv ut uka</h2><p class="muted small" style="margin:0 0 12px">Du får uka på ett ark i SOGNI-stil, med en QR-kode som åpner uka i appen. Fint på kjøleskapet.</p>
+  <div class="seg" style="margin-bottom:12px"><button type="button" data-pf="A4" aria-pressed="true">A4</button><button type="button" data-pf="A5" aria-pressed="false">A5</button></div>
+  <button class="btn block" id="pgo">Skriv ut</button><p class="muted small" style="margin:10px 0 0">På mobilen kan du velge «Lagre som PDF» i stedet for skriver.</p>`,b=>{let f='A4';
+  b.querySelectorAll('[data-pf]').forEach(x=>x.onclick=()=>{f=x.dataset.pf;b.querySelectorAll('[data-pf]').forEach(y=>y.setAttribute('aria-pressed',y===x))});
+  $('#pgo').onclick=async()=>{const W=weekDays(S.week),url=location.origin+'/?uke='+ymd(W[0]);let qr='';
+    try{await loadQR();const q=qrcode(0,'M');q.addData(url);q.make();qr=q.createSvgTag({cellSize:3,margin:0,scalable:true})}catch(e){}
+    const ev=items('event'),td=items('todo'),dn=items('dinner');
+    const days=W.map((d,i)=>{const k=ymd(d),h=holidays(d.getFullYear())[k],e=ev.filter(x=>occurs(x,k)).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99')),din=dn.find(x=>x.date===k),t=td.filter(x=>x.date===k);
+      return `<section class="pday"><h3>${DAYS[i]} <span>${d.getDate()}.${d.getMonth()+1}</span></h3>${h?`<p class="ph">${h}</p>`:''}${bdayOn(k).map(b=>`<p class="ph">${bdayTxt(b,k)}</p>`).join('')}${homesOn(k).map(o=>`<p class="pm">🏠 ${esc(mname(o.x.who))} hos ${esc(o.h.at)}</p>`).join('')}
+      <ul>${e.map(x=>`<li><b>${esc(x.time||'')}</b> ${esc(x.text)} <i style="background:${evColor(x)}"></i></li>`).join('')}${t.map(x=>`<li>☐ ${esc(x.text)}</li>`).join('')}</ul>${din?`<p class="pdin">Middag: ${esc(dinnerTitle(din))}</p>`:''}</section>`}).join('');
+    let pw=$('#printWeek');if(!pw){pw=document.createElement('div');pw.id='printWeek';document.body.appendChild(pw)}
+    pw.innerHTML=`<style>@page{size:${f} portrait;margin:${f==='A4'?'14mm':'9mm'}}</style><div class="pwrap ${f}"><header><div><div class="pe">SOGNI · Familieplanlegger</div><h1>Uke ${isoWeek(W[0])}</h1><div class="pr">${W[0].getDate()}. ${MONTHS[W[0].getMonth()]} – ${W[6].getDate()}. ${MONTHS[W[6].getMonth()]} ${W[6].getFullYear()} · ${esc(S.fam.name)}</div></div>${qr?`<div class="pqr">${qr}<span>Åpne uka i appen</span></div>`:''}</header>
+      <div class="pgrid">${days}<section class="pday pnote"><h3>Notater</h3></section></div><footer>dream it · plan it · live it</footer></div>`;
+    closeSheet();setTimeout(()=>window.print(),300)}})}
+/* ---------- det norske årshjulet: ferdige lister til riktig tid ---------- */
+const AARSHJUL=[
+ ['dekkv','Vinterdekk',[10,1],[11,20],'🚗',['Bestille time for dekkskift','Sjekke mønsterdybde (minst 3 mm om vinteren)','Kjøpe piggdekk-oblat hvis kommunen krever det','Hente vinterdekkene fra lageret','Isskrape og spylervæske for vinter i bilen']],
+ ['jul','Jul',[11,15],[12,23],'🎄',['Lage julegaveliste','Bestille julegaver i god tid','Sende julekort','Bake pepperkaker','Kjøpe juletre','Bestille julemat (ribbe, pinnekjøtt)','Adventskalender til barna','Planlegge hvem som er hvor i jula']],
+ ['vinterferie','Vinterferie',[1,20],[2,28],'⛷️',['Sjekke uke for vinterferie i skoleruta','Smøre og sjekke ski','Sjekke at skisko og hjelm passer','Pakke ullundertøy og votter','Kvikklunsj og appelsin','Bestille hytte eller overnatting']],
+ ['paske','Påske',[3,1],[4,10],'🐣',['Kjøpe påskeegg og godteri','Planlegge påskefjellet','Påskekrim','Pynte med påskeliljer','Handle mat før butikkene stenger']],
+ ['dekks','Sommerdekk',[4,1],[5,15],'🚗',['Bestille time for dekkskift','Bytte før fristen for piggdekk','Sjekke sommerdekkene','Vaske bilen etter vinteren']],
+ ['mai17','17. mai',[4,20],[5,16],'🇳🇴',['Lufte og sjekke bunad eller finklær','Pusse sko','Flagg og sløyfe','Bestille eller bake kake','Sjekke programmet for toget','Is-penger til barna','Avtale frokost og hvem som kommer']],
+ ['sommer','Sommerferie',[6,1],[6,25],'☀️',['Sjekke at passene ikke har gått ut','Reiseforsikring','Bestille ferie','Solkrem og solhatt','Avtale hvem som passer huset og vanner blomstene']],
+ ['skolestart','Skolestart',[8,1],[8,20],'🎒',['Ny sekk eller sjekke den gamle','Penal, blyanter og viskelær','Gymtøy og innesko','Navnelapper på klær','Matboks og drikkeflaske','Regntøy og støvler som passer','Fylle ut skjemaer fra skolen']],
+ ['matpakke','Matpakke for uka',[1,1],[12,31],'🥪',['Brød','Pålegg','Grønnsaker til matpakken','Frukt','Matpapir eller bokser']]];
+const inSeason=(a,b,k)=>{const md=k.slice(5);const f=pad(a[0])+'-'+pad(a[1]),t=pad(b[0])+'-'+pad(b[1]);return md>=f&&md<=t};
+const seasonNow=k=>AARSHJUL.filter(s=>s[0]!=='matpakke'&&inSeason(s[2],s[3],k));
+function useSeason(id){const s=AARSHJUL.find(x=>x[0]===id);const have=packLists().find(l=>l.text===s[1]);
+  if(have){S.pack=have.id;S.listSeg='pakk';setTab('lister');return}
+  newPack(s[1],s[5]).then(()=>{S.listSeg='pakk';setTab('lister')})}
+function aarPage(el,back){const k=ymd(new Date());
+  el.innerHTML=back+`<div class="sechead"><div><div class="eyebrow">Hjem</div><h2>Årshjulet</h2></div></div>
+  <p class="muted" style="margin:-4px 0 12px">Ferdige huskelister for det som kommer hvert år i Norge. De dukker opp på I dag når det er tid for dem.</p>
+  <div class="stack">${AARSHJUL.map(s=>`<button class="card hub" data-sea="${s[0]}"><span class="hi emo">${s[4]}</span><span class="tx"><b>${s[1]}${inSeason(s[2],s[3],k)&&s[0]!=='matpakke'?' <span class="cbadge">Nå</span>':''}</b><small>${s[0]==='matpakke'?'Hele året':`${s[2][1]}. ${MONTHS[s[2][0]-1]} – ${s[3][1]}. ${MONTHS[s[3][0]-1]}`} · ${s[5].length} punkter</small></span><span class="go">›</span></button>`).join('')}</div>`;
+  el.querySelectorAll('[data-sea]').forEach(b=>b.onclick=()=>useSeason(b.dataset.sea))}
 function noteSheet(x){sheet(`<h2>${x?'Notat':'Nytt notat'}</h2><form class="stack" id="nf" style="margin-top:10px">
   <div class="field"><label for="nt">Overskrift</label><input class="input" id="nt" required maxlength="60" value="${x?esc(x.text):''}" placeholder="F.eks. Julegaver"></div>
   <div class="field"><label for="nb">Tekst</label><textarea class="input" id="nb" maxlength="2000" rows="6">${x?esc(x.body||''):''}</textarea></div>
@@ -1036,5 +1090,6 @@ window.addEventListener('unhandledrejection',e=>stuck((e.reason&&e.reason.messag
   let res;try{res=await Promise.race([SB.auth.getSession(),new Promise(r=>setTimeout(()=>r('slow'),10000))])}catch(e){res={}}
   if(res==='slow'){stuck('slow');return}
   const data=res&&res.data;
+  try{const u=new URLSearchParams(location.search).get('uke');if(/^\d{4}-\d\d-\d\d$/.test(u||'')){S.tab='uke';S.cal='uke';S.week=weekOffsetOf(u);S.selDay=u;history.replaceState(null,'','/')}}catch(e){}
   if(data&&data.session)await loginOnce();else welcome();
 })();
