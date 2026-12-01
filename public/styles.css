@@ -310,3 +310,8 @@ a.btn{display:block;text-align:center;text-decoration:none}
 .cbadge{font-size:12px;font-weight:700;color:var(--accent);white-space:nowrap}
 .infor{width:100%;background:none;border:none;border-bottom:1px solid var(--line);text-align:left;color:inherit}
 .infor .go{color:var(--soft);font-size:22px}
+.rrow{display:grid;grid-template-columns:52px repeat(7,minmax(32px,1fr));gap:4px;margin-bottom:4px;align-items:center}
+.rrow.head span{text-align:center;font-size:12px;font-weight:700;color:var(--muted)}
+.rw{font-size:12px;font-weight:700;color:var(--muted)}
+.rc{height:38px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-weight:800;color:var(--soft);padding:0}
+.rc.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
