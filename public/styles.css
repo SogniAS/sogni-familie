@@ -298,3 +298,8 @@ a.btn{display:block;text-align:center;text-decoration:none}
 .chore{flex-direction:row;align-items:center;gap:10px}
 .chore .tx{flex:1;min-width:0}.chore .tx b{display:block;color:var(--head)}.chore .tx small{font-size:13px}
 .chore.on{opacity:.7}
+
+.hstrip{display:grid;grid-template-columns:repeat(28,1fr);gap:2px;margin:8px 0 4px}
+.hstrip i{height:14px;border-radius:3px}
+.hstrip i.a,.hkey.a{background:var(--accent)}.hstrip i.b,.hkey.b{background:var(--soft)}
+.hkey{display:inline-block;width:10px;height:10px;border-radius:3px;vertical-align:middle}
