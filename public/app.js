@@ -91,7 +91,7 @@ const Back={
 };
 
 /* ---------- state ---------- */
-const S={listSeg:'handle',hub:null,pack:null,cal:'ar',year:new Date().getFullYear(),fid:null,mid:null,fam:null,items:[],priv:[],fr:[],acts:[],feeds:[],tab:'idag',week:0,todoWho:'alle',dinMonth:new Date().getMonth()+1,seen:null,unsubs:[],loaded:{fam:false,items:false,acts:false}};
+const S={selDay:null,listSeg:'handle',hub:null,pack:null,cal:'ar',year:new Date().getFullYear(),fid:null,mid:null,fam:null,items:[],priv:[],fr:[],acts:[],feeds:[],tab:'idag',week:0,todoWho:'alle',dinMonth:new Date().getMonth()+1,seen:null,unsubs:[],loaded:{fam:false,items:false,acts:false}};
 const me=()=>S.fam&&S.fam.members.find(m=>m.id===S.mid);
 const member=id=>S.fam&&S.fam.members.find(m=>m.id===id);
 const mname=id=>{const m=member(id);return m?m.name:'Noen'};
@@ -252,10 +252,14 @@ uke:{
       <p class="muted small" style="margin:-4px 0 12px">Trykk på en dato for å skrive inn noe, eller på ukenummeret til venstre for å se hele uka. Prikk betyr at noe skjer den dagen. Røde datoer er søndager og helligdager. Grønne dager er fri fra skolen.</p><div class="months" id="months"></div>`;
       $('#wpick').onchange=e=>{if(e.target.value)goWeek(e.target.value)};
       $('#yp').onclick=()=>{S.year--;setTab('uke')};$('#yn').onclick=()=>{S.year++;setTab('uke')};const y0=$('#y0');if(y0)y0.onclick=()=>{S.year=new Date().getFullYear();setTab('uke')};}
-    else{el.innerHTML=seg+weekNav()+`<button class="btn block" id="addEv" style="margin-bottom:14px">+ Legg til avtale</button><div class="stack" id="days"></div>`;bindWeekNav();$('#addEv').onclick=()=>eventSheet()}
+    else{el.innerHTML=seg+weekNav()+`<div class="wstrip" id="wstrip" role="tablist" aria-label="Dager i uka"></div><div class="stack" id="days"></div>`;bindWeekNav()}
     el.querySelectorAll('[data-cal]').forEach(b=>b.onclick=()=>{S.cal=b.dataset.cal;setTab('uke')})},
   paint(){if(S.cal==='ar')return paintYear();const today=ymd(new Date());const ev=items('event'),td=items('todo'),dn=items('dinner');
-    $('#days').innerHTML=weekDays(S.week).map((d,i)=>{const k=ymd(d);const e=ev.filter(x=>occurs(x,k)).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));const t=td.filter(x=>x.date===k);const din=dn.find(x=>x.date===k);
+    const W=weekDays(S.week),WK=W.map(ymd);if(!WK.includes(S.selDay))S.selDay=WK.includes(today)?today:WK[0];
+    $('#wstrip').innerHTML=W.map((d,i)=>{const k=WK[i],h=holidays(d.getFullYear())[k],sd=schoolDay(k),n=ev.filter(x=>occurs(x,k)).length+td.filter(x=>x.date===k).length;
+      return `<button class="wd7${k===S.selDay?' sel':''}${k===today?' today':''}${i===6||h?' red':''}${sd&&sd.off?' fri':''}" data-sel="${k}" role="tab" aria-selected="${k===S.selDay}" aria-label="${longDate(k)}${n?', '+n+' ting':''}"><span class="l">${'MTOTFLS'[i]}</span><span class="n">${d.getDate()}</span><span class="dots">${n?'<i></i>'.repeat(Math.min(n,3)):''}</span></button>`}).join('');
+    $('#wstrip').querySelectorAll('[data-sel]').forEach(b=>b.onclick=()=>{S.selDay=b.dataset.sel;VIEWS.uke.paint()});
+    $('#days').innerHTML=W.map((d,i)=>{const k=ymd(d);if(k!==S.selDay)return '';const e=ev.filter(x=>occurs(x,k)).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));const t=td.filter(x=>x.date===k);const din=dn.find(x=>x.date===k);
       return `<section class="day ${k===today?'today':''}"><button class="dayhead" data-add="${k}" aria-label="Legg til på ${DAYS[i]} ${d.getDate()}."><span><h3 style="${holidays(d.getFullYear())[k]?'color:var(--rose)':''}">${DAYS[i]}</h3>${holidays(d.getFullYear())[k]?`<span class="small" style="color:var(--rose);font-weight:700">${holidays(d.getFullYear())[k]}</span>`:''}${(()=>{const sd=schoolDay(k);return sd&&!holidays(d.getFullYear())[k]?`<span class="small sklabel">🎒 ${esc(sd.name)}</span>`:''})()}</span><span class="row" style="gap:10px"><span class="daydate ${i===6||holidays(d.getFullYear())[k]?'red':''}">${k===today?'I dag · ':''}${shortDate(d)}</span><span class="plus" aria-hidden="true">+</span></span></button><div class="daybody">
       ${din?`<div class="dinnerline">Middag <b>${esc(dinnerTitle(din))}</b></div>`:''}
       ${e.map(x=>`<div class="ev"><span class="time">${esc(x.time||'')}</span><span class="txt">${esc(x.text)}${x.repeat||x.remind||x.src?`<span class="muted small" style="display:block">${[x.src?'⇣ '+esc(x.srcName||'Kalender'):'',x.place?esc(x.place):'',x.repeat?'↻ '+repeatLabel(x):'',x.remind?'🔔 '+REMIND[x.remind]:''].filter(Boolean).join(' · ')}</span>`:''}</span>${x.private?privChip:chip(x.who)}<button class="x" data-ev="${x.id}" data-k="${k}" aria-label="Endre ${esc(x.text)}">⋯</button></div>`).join('')}
@@ -457,7 +461,7 @@ function paintYear(){const y=S.year,today=ymd(new Date()),hol=holidays(y),ev=ite
   $('#months').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>daySheet(b.dataset.d));
   $('#months').querySelectorAll('[data-wk]').forEach(b=>b.onclick=()=>goWeek(b.dataset.wk))}
 // Uke-velger i årsvisningen: hopp rett til en uke
-function goWeek(k){S.cal='uke';S.week=weekOffsetOf(k);setTab('uke')}
+function goWeek(k){S.cal='uke';S.week=weekOffsetOf(k);S.selDay=k;setTab('uke')}
 function weekOptions(y){const j4=new Date(y,0,4,12);const mon=new Date(j4);mon.setDate(j4.getDate()-((j4.getDay()+6)%7));const n=isoWeek(new Date(y,11,28,12));const cur=isoWeek(new Date()),thisYear=new Date().getFullYear()===y;let o='<option value="">Velg uke …</option>';
   for(let w=1;w<=n;w++){const a=new Date(mon);a.setDate(mon.getDate()+(w-1)*7);const b=new Date(a);b.setDate(a.getDate()+6);o+=`<option value="${ymd(a)}">Uke ${w} · ${a.getDate()}. ${MONTHS[a.getMonth()].slice(0,3)} – ${b.getDate()}. ${MONTHS[b.getMonth()].slice(0,3)}${thisYear&&w===cur?' (denne uka)':''}</option>`}return o}
 function daySheet(k){const e=items('event').filter(x=>occurs(x,k)).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));const h=holidays(parseYmd(k).getFullYear())[k],sd=schoolDay(k);
@@ -465,7 +469,7 @@ function daySheet(k){const e=items('event').filter(x=>occurs(x,k)).sort((a,b)=>(
   sheet(`<div class="eyebrow">${parseYmd(k).getFullYear()}</div><h2 style="text-transform:capitalize">${longDate(k)}</h2>${h?`<p class="small" style="margin:4px 0 0;color:var(--rose);font-weight:700">${h}</p>`:''}${sd?`<p class="small sklabel" style="margin:4px 0 0">🎒 ${esc(sd.name)}</p>`:''}
   <div class="stack" style="margin-top:12px">${e.length?`<div class="box" style="padding:4px 14px">${e.map(x=>`<div class="ev" style="padding:8px 0"><span class="time">${esc(x.time||'')}</span><span class="txt">${esc(x.text)}</span>${x.private?privChip:chip(x.who)}</div>`).join('')}</div>`:''}
   <button class="btn block" id="dnew">+ Ny avtale denne dagen</button><button class="btn line block" id="dweek">Vis uka</button></div>`,()=>{
-    $('#dnew').onclick=()=>eventSheet(k);$('#dweek').onclick=()=>{closeSheet();S.cal='uke';S.week=weekOffsetOf(k);setTab('uke')}})}
+    $('#dnew').onclick=()=>eventSheet(k);$('#dweek').onclick=()=>{closeSheet();S.cal='uke';S.week=weekOffsetOf(k);S.selDay=k;setTab('uke')}})}
 function eventSheet(pre){const w=weekDays(S.week);const sel=pre||ymd(new Date());
   sheet(`<h2>Ny avtale</h2>${pre?`<p class="muted" style="margin:2px 0 0;text-transform:capitalize">${longDate(pre)}</p>`:''}<form class="stack" id="ef" style="margin-top:10px">
   <div class="field"><label for="et">Hva skjer?</label><input class="input" id="et" required maxlength="60" placeholder="F.eks. Fotballtrening"></div>
