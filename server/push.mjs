@@ -1,0 +1,101 @@
+// Sender «God morgen»-varsel og søndagsoppsummering til dem som har slått det på i appen.
+// Kjøres av GitHub Actions (.github/workflows/varsler.yml). Krever hemmelighetene
+// SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY og VAPID_PRIVATE_KEY.
+import ICS from '../public/ics.js';
+
+export const VAPID_PUBLIC = 'BOFZV7PF7s6UsuXiWz_crptZK4OkPnhlW1DLyHlPfaAAU536K6LSgsSoG3ASzFTmn8j_qoNJ4Vv5lGU9l0j5qEQ';
+const DAYS = ['mandag', 'tirsdag', 'onsdag', 'torsdag', 'fredag', 'lørdag', 'søndag'];
+
+const parse = k => { const [y, m, d] = k.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)); };
+const ymd = d => d.toISOString().slice(0, 10);
+const addDays = (k, n) => { const d = parse(k); d.setUTCDate(d.getUTCDate() + n); return ymd(d); };
+const dow = k => (parse(k).getUTCDay() + 6) % 7;
+
+export function occurs(x, k) {
+  if (x.skip && x.skip.includes(k)) return false;
+  if (!x.repeat) return x.date === k;
+  if (!x.date || k < x.date) return false;
+  const diff = Math.round((parse(k) - parse(x.date)) / 864e5);
+  return x.repeat === 'daily' || (x.repeat === 'weekdays' && dow(k) < 5) || (x.repeat === 'weekly' && diff % 7 === 0) || (x.repeat === 'biweekly' && diff % 14 === 0);
+}
+
+function bdayOn(x, k) {
+  if (!/^\d\d-\d\d$/.test(x.md || '')) return false;
+  const y = +k.slice(0, 4), leap = y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0);
+  return k.slice(5) === (x.md === '02-29' && !leap ? '02-28' : x.md);
+}
+
+// Det en person ser i appen: felles ting, egne private ting, ikke egne «Opptatt»-skygger.
+function visibleFor(rows, user, mid) {
+  return rows.filter(r => !r.private || r.owner_user === user).map(r => r.data)
+    .filter(x => !(x.busy && x.owner === mid));
+}
+const mine = (x, mid) => !x.who || x.who === 'alle' || x.who === mid || (x.private && x.owner === mid);
+
+export function morningText(data, mid, today, recipes = []) {
+  const ev = data.filter(x => x.type === 'event' && mine(x, mid) && occurs(x, today))
+    .sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
+  const td = data.filter(x => x.type === 'todo' && !x.done && x.date === today && (x.who === mid || !x.who || x.who === 'alle'));
+  const bd = data.filter(x => x.type === 'note' && x.kind === 'bday' && bdayOn(x, today));
+  const din = data.find(x => x.type === 'dinner' && x.date === today);
+  const dinName = din && (din.text || (typeof din.recipe === 'number' && recipes[din.recipe] && recipes[din.recipe].n));
+  const lines = [];
+  bd.forEach(b => lines.push(`🎂 ${b.text} har bursdag i dag!`));
+  ev.slice(0, 4).forEach(x => lines.push(`${x.time ? x.time + ' ' : ''}${x.text}`));
+  if (ev.length > 4) lines.push(`… og ${ev.length - 4} til`);
+  if (td.length) lines.push(`☐ ${td.length} ${td.length === 1 ? 'gjøremål' : 'gjøremål'} i dag`);
+  if (dinName) lines.push(`🍽️ Middag: ${dinName}`);
+  if (!lines.length) return null;
+  return { title: `God morgen! Dette skjer ${DAYS[dow(today)]}`, body: lines.join('\n'), url: '/' };
+}
+
+export function sundayText(data, mid, today, recipes = []) {
+  const mon = addDays(today, (7 - dow(today)) % 7 || 7);
+  const week = [...Array(7)].map((_, i) => addDays(mon, i));
+  const per = week.map(k => data.filter(x => x.type === 'event' && mine(x, mid) && occurs(x, k)).length);
+  const total = per.reduce((a, b) => a + b, 0);
+  const top = per.indexOf(Math.max(...per));
+  const bds = week.flatMap((k, i) => data.filter(x => x.type === 'note' && x.kind === 'bday' && bdayOn(x, k)).map(b => `🎂 ${b.text} ${DAYS[i]}`));
+  const dins = week.filter(k => data.some(x => x.type === 'dinner' && x.date === k)).length;
+  const lines = [];
+  lines.push(total ? `${total} ${total === 1 ? 'avtale' : 'avtaler'}. Travlest ${DAYS[top]} (${per[top]}).` : 'Ingen avtaler ennå. En rolig uke 🌿');
+  bds.forEach(b => lines.push(b));
+  lines.push(dins ? `🍽️ Middag er planlagt ${dins} av 7 dager.` : '🍽️ Ingen middager planlagt ennå. Trykk for 7 tips.');
+  return { title: 'Uka som kommer', body: lines.join('\n'), url: '/?uke=' + mon };
+}
+
+export default async function runPush(mode, env = process.env, deps = {}) {
+  const base = env.SUPABASE_URL, key = env.SUPABASE_SERVICE_ROLE_KEY, priv = env.VAPID_PRIVATE_KEY;
+  if (!base || !key || !priv) { console.log('varsler: SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY / VAPID_PRIVATE_KEY mangler'); return { sent: 0 }; }
+  const webpush = deps.webpush || (await import('web-push')).default;
+  webpush.setVapidDetails('https://sogni-familie.pages.dev', VAPID_PUBLIC, priv.trim());
+  const rest = deps.rest || (async (method, path) => {
+    const r = await fetch(`${base}/rest/v1/${path}`, { method,
+      headers: { apikey: key, ...(key.startsWith('eyJ') ? { authorization: `Bearer ${key}` } : {}) } });
+    if (!r.ok) throw new Error(`${method} ${path.split('?')[0]}: ${r.status}`);
+    return method === 'GET' ? r.json() : null;
+  });
+  let recipes = [];
+  try { const g = {}; new Function('window', (await import('node:fs')).readFileSync(new URL('../public/recipes.js', import.meta.url), 'utf8'))(g); recipes = g.SOGNI_RECIPES || []; } catch (e) {}
+  const today = deps.today || ICS.todayOslo();
+  const field = mode === 'sunday' ? 'sunday' : 'morning';
+  const subs = (await rest('GET', 'items?select=family_id,id,owner_user,data&type=eq.note&data->>kind=eq.push'))
+    .filter(s => s.data && s.data.sub && s.data[field]);
+  const fams = {};
+  let sent = 0;
+  for (const s of subs) {
+    try {
+      if (!fams[s.family_id]) fams[s.family_id] = await rest('GET', `items?select=private,owner_user,data&family_id=eq.${s.family_id}&type=in.(event,todo,dinner,note)`);
+      const data = visibleFor(fams[s.family_id], s.owner_user, s.data.mid);
+      const msg = field === 'sunday' ? sundayText(data, s.data.mid, today, recipes) : morningText(data, s.data.mid, today, recipes);
+      if (!msg) continue;
+      await webpush.sendNotification(s.data.sub, JSON.stringify(msg), { TTL: 6 * 3600 });
+      sent++;
+    } catch (e) {
+      if (e && (e.statusCode === 404 || e.statusCode === 410)) await rest('DELETE', `items?family_id=eq.${s.family_id}&id=eq.${encodeURIComponent(s.id)}`).catch(() => {});
+      else console.log('varsler', s.id, e && (e.statusCode || e.message));
+    }
+  }
+  console.log(`varsler (${field}): sendt ${sent} av ${subs.length}`);
+  return { sent };
+}

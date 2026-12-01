@@ -453,6 +453,7 @@ hjem:{
       ${card('onsker','gift','Ønskelister','Hver sin liste, uten å røpe hvem som kjøper hva')}
       ${card('info','idcard','Familiekort','Lege, tannlege, størrelser, allergier og pass')}
       ${card('turnus','clock','Turnus','Vakter som gjentar seg, opptil 12 uker')}
+      ${card('varsler','bell','Varsler',(()=>{const p=myPush();return p&&(p.morning||p.sunday)?[p.morning&&'God morgen',p.sunday&&'Uka som kommer'].filter(Boolean).join(' og ')+' er på':'God morgen kl. 7 og søndagsoppsummering'})())}
       ${card('aarshjul','wheel','Årshjulet','Huskelister for dekkskift, jul, 17. mai, skolestart og mer')}
       ${card('pakk','boat','Hytte og båt',(()=>{const n=packLists().length;return n?`${n} ${n===1?'pakkeliste':'pakkelister'} · kryss av før dere drar`:'Pakkelister for hytta og båten'})())}
       ${card('abonnement','heart','Abonnement',`${priceFor(n)} kr i måneden`)}</div>
@@ -474,6 +475,7 @@ hjem:{
       <button class="btn line block" id="ics">Hent avtaler fra kalenderfil</button></div></div>`;bindFeeds();$('#ics').onclick=importCalSheet}
     else if(S.hub==='rutiner'){routPage(el,back)}
     else if(S.hub==='aarshjul'){aarPage(el,back)}
+    else if(S.hub==='varsler'){pushPage(el,back)}
     else if(S.hub==='turnus'){rotaPage(el,back)}
     else if(S.hub==='onsker'){wishPage(el,back)}
     else if(S.hub==='info'){infoPage(el,back)}
@@ -489,7 +491,7 @@ hjem:{
     $('#hback').onclick=()=>{S.hub=null;paint();window.scrollTo(0,0)}
   }}
 };
-const HI={wheel:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2"/><path d="M12 3.5V10M12 14v6.5M3.5 12H10M14 12h6.5M6 6l4.6 4.6M13.4 13.4 18 18M18 6l-4.6 4.6M10.6 13.4 6 18"/></svg>',clock:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',gift:'<svg viewBox="0 0 24 24"><rect x="3.5" y="9" width="17" height="11.5" rx="2"/><path d="M2.5 9h19v-3h-19zM12 6v14.5M12 6c-1.5-3-5-3-5-1s3.5 1 5 1zm0 0c1.5-3 5-3 5-1s-3.5 1-5 1z"/></svg>',idcard:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16c.6-1.6 1.8-2.4 3.2-2.4s2.6.8 3.2 2.4M14.5 10h4M14.5 13.5h3"/></svg>',home2:'<svg viewBox="0 0 24 24"><path d="M2.5 11 7 7.5l4.5 3.5v8h-9z"/><path d="M12.5 11 17 7.5l4.5 3.5v8h-9z"/></svg>',coin:'<svg viewBox="0 0 24 24"><ellipse cx="12" cy="7" rx="7" ry="3"/><path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/></svg>',star:'<svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>',cake:'<svg viewBox="0 0 24 24"><path d="M4 20.5h16V14a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2z"/><path d="M4 16c2 1.5 4 1.5 6 0s4-1.5 6 0 3 1.2 4 .5M12 12V8.5M12 6.5c-1-.8-1-2 0-3 1 1 1 2.2 0 3z"/></svg>',boat:'<svg viewBox="0 0 24 24"><path d="M3 16.5h18l-2.5 3.5h-13z"/><path d="M12 3v13.5M12 4.5l6.5 9H12M12 6.5 7 13.5h5"/></svg>',people:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2c2.4-.3 4.4 1.2 5 4.3"/></svg>',
+const HI={bell:'<svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>',wheel:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2"/><path d="M12 3.5V10M12 14v6.5M3.5 12H10M14 12h6.5M6 6l4.6 4.6M13.4 13.4 18 18M18 6l-4.6 4.6M10.6 13.4 6 18"/></svg>',clock:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',gift:'<svg viewBox="0 0 24 24"><rect x="3.5" y="9" width="17" height="11.5" rx="2"/><path d="M2.5 9h19v-3h-19zM12 6v14.5M12 6c-1.5-3-5-3-5-1s3.5 1 5 1zm0 0c1.5-3 5-3 5-1s-3.5 1-5 1z"/></svg>',idcard:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16c.6-1.6 1.8-2.4 3.2-2.4s2.6.8 3.2 2.4M14.5 10h4M14.5 13.5h3"/></svg>',home2:'<svg viewBox="0 0 24 24"><path d="M2.5 11 7 7.5l4.5 3.5v8h-9z"/><path d="M12.5 11 17 7.5l4.5 3.5v8h-9z"/></svg>',coin:'<svg viewBox="0 0 24 24"><ellipse cx="12" cy="7" rx="7" ry="3"/><path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/></svg>',star:'<svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>',cake:'<svg viewBox="0 0 24 24"><path d="M4 20.5h16V14a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2z"/><path d="M4 16c2 1.5 4 1.5 6 0s4-1.5 6 0 3 1.2 4 .5M12 12V8.5M12 6.5c-1-.8-1-2 0-3 1 1 1 2.2 0 3z"/></svg>',boat:'<svg viewBox="0 0 24 24"><path d="M3 16.5h18l-2.5 3.5h-13z"/><path d="M12 3v13.5M12 4.5l6.5 9H12M12 6.5 7 13.5h5"/></svg>',people:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2c2.4-.3 4.4 1.2 5 4.3"/></svg>',
  bag:'<svg viewBox="0 0 24 24"><path d="M7 8V6a5 5 0 0 1 10 0v2"/><rect x="4" y="8" width="16" height="12.5" rx="3"/><path d="M9 13h6"/></svg>',
  link:'<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
  heart:'<svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.6 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></svg>'};
@@ -705,6 +707,34 @@ function printSheet(){sheet(`<h2>Skriv ut uka</h2><p class="muted small" style="
     pw.innerHTML=`<style>@page{size:${f} portrait;margin:${f==='A4'?'14mm':'9mm'}}</style><div class="pwrap ${f}"><header><div><div class="pe">SOGNI · Familieplanlegger</div><h1>Uke ${isoWeek(W[0])}</h1><div class="pr">${W[0].getDate()}. ${MONTHS[W[0].getMonth()]} – ${W[6].getDate()}. ${MONTHS[W[6].getMonth()]} ${W[6].getFullYear()} · ${esc(S.fam.name)}</div></div>${qr?`<div class="pqr">${qr}<span>Åpne uka i appen</span></div>`:''}</header>
       <div class="pgrid">${days}<section class="pday pnote"><h3>Notater</h3></section></div><footer>dream it · plan it · live it</footer></div>`;
     closeSheet();setTimeout(()=>window.print(),300)}})}
+/* ---------- varsler: «God morgen» kl. 7 og «Uka som kommer» søndag kl. 18 ---------- */
+const VAPID_PUBLIC='BOFZV7PF7s6UsuXiWz_crptZK4OkPnhlW1DLyHlPfaAAU536K6LSgsSoG3ASzFTmn8j_qoNJ4Vv5lGU9l0j5qEQ';
+const pushOk=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent);
+const pushId=()=>'push-'+(ls.get('sogni_push_dev',null)||(()=>{const v=uid().slice(0,12);ls.set('sogni_push_dev',v);return v})());
+const myPush=()=>items('note').find(x=>x.kind==='push'&&x.id===pushId());
+function b64key(s){const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))}
+async function setPush(morning,sunday){const old=myPush();
+  if(!morning&&!sunday){if(old){try{await Back.delItem(S.fid,old.id)}catch(e){}}try{const r=await navigator.serviceWorker.ready,s=await r.pushManager.getSubscription();if(s)await s.unsubscribe()}catch(e){}toast('Varslene er slått av');return true}
+  if(Notification.permission!=='granted'){const p=await Notification.requestPermission();if(p!=='granted'){toast('Du må tillate varsler for SOGNI for å få dem.');return false}}
+  let sub;try{const r=await navigator.serviceWorker.ready;sub=await r.pushManager.getSubscription()||await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64key(VAPID_PUBLIC)})}
+  catch(e){toast('Klarte ikke å slå på varsler på denne telefonen.');return false}
+  try{await saveItem(pushId(),{type:'note',kind:'push',private:true,owner:S.mid,mid:S.mid,morning,sunday,sub:sub.toJSON(),dev:navigator.userAgent.slice(0,80),at:Date.now()})}
+  catch(e){toast('Varselet ble ikke lagret. Prøv igjen.');return false}
+  toast(morning&&sunday?'Fint! Du får «God morgen» og «Uka som kommer».':morning?'Fint! Du får «God morgen» hver dag.':'Fint! Du får «Uka som kommer» på søndager.');return true}
+function pushPage(el,back){const p=myPush()||{},head=`<div class="sechead"><div><div class="eyebrow">Hjem</div><h2>Varsler</h2></div></div>`;
+  if(!pushOk()||(isIOS()&&!isStandalone())){el.innerHTML=back+head+`<div class="box stack" style="gap:10px">
+    ${isIOS()?`<b>Legg SOGNI på hjemskjermen først</b><p class="small" style="margin:0">På iPhone kommer varsler bare når appen ligger på hjemskjermen.</p>
+    <ol class="small" style="margin:0;padding-left:18px"><li>Åpne appen i Safari.</li><li>Trykk på Del-knappen (firkant med pil opp).</li><li>Velg «Legg til på Hjem-skjerm».</li><li>Åpne SOGNI fra hjemskjermen og kom tilbake hit.</li></ol>`
+    :`<b>Denne nettleseren kan ikke vise varsler</b><p class="small" style="margin:0">Åpne appen i Chrome eller Samsung Internett, så går det.</p>`}</div>`;return}
+  const row=(k,t,s,on)=>`<label class="box row between" style="gap:12px;align-items:center"><span><b>${t}</b><br><small class="muted">${s}</small></span><input type="checkbox" id="${k}" ${on?'checked':''} style="width:24px;height:24px;accent-color:var(--accent)"></label>`;
+  el.innerHTML=back+head+`<p class="muted" style="margin:-4px 0 12px">Varslene kommer bare på denne telefonen. Hver i familien slår dem på hos seg.</p><div class="stack">
+    ${row('pmorn','☀️ God morgen','Rundt kl. 7: dagens avtaler, bursdager og middag',p.morning)}
+    ${row('psun','🗓️ Uka som kommer','Søndag rundt kl. 18: hvor travel uka blir',p.sunday)}
+    ${Notification.permission==='denied'?`<p class="small" style="margin:0;color:var(--accent)">Varsler er blokkert for SOGNI. Gå til Innstillinger på telefonen → Apper → SOGNI (eller nettleseren) → Varsler, og slå dem på.</p>`:''}</div>`;
+  const go=async()=>{const m=$('#pmorn').checked,s=$('#psun').checked;$('#pmorn').disabled=$('#psun').disabled=true;const ok=await setPush(m,s);
+    if(!ok){const q=myPush()||{};$('#pmorn').checked=!!q.morning;$('#psun').checked=!!q.sunday}$('#pmorn').disabled=$('#psun').disabled=false};
+  $('#pmorn').onchange=go;$('#psun').onchange=go}
 /* ---------- det norske årshjulet: ferdige lister til riktig tid ---------- */
 const AARSHJUL=[
  ['dekkv','Vinterdekk',[10,1],[11,20],'🚗',['Bestille time for dekkskift','Sjekke mønsterdybde (minst 3 mm om vinteren)','Kjøpe piggdekk-oblat hvis kommunen krever det','Hente vinterdekkene fra lageret','Isskrape og spylervæske for vinter i bilen']],

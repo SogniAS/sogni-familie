@@ -1,0 +1,30 @@
+# «God morgen»-varsel hver dag rundt kl. 7 og «Uka som kommer» søndag rundt kl. 18 (norsk tid).
+# Trenger tre hemmeligheter under Settings -> Secrets and variables -> Actions:
+# SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY og VAPID_PRIVATE_KEY.
+name: Varsler
+on:
+  schedule:
+    - cron: '50 5 * * *'
+    - cron: '50 16 * * 0'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'morning eller sunday'
+        default: 'morning'
+permissions:
+  contents: read
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock web-push@3.6.7
+      - run: node scripts/push.mjs ${{ github.event.schedule == '50 16 * * 0' && 'sunday' || inputs.mode || 'morning' }}
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
