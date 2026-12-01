@@ -962,12 +962,40 @@ function bindComments(id,x,k){const draw=()=>{const c=cmtsOf(id),l=(c&&c.list||[
     setTimeout(draw,300)};
   $('#cmf').onsubmit=e=>{e.preventDefault();send($('#cmi').value);$('#cmi').value=''};
   $('#sheetBody').querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>send(b.dataset.q))}
+/* ---------- hvem gjelder avtalene fra Spond og andre kalendere? (regler i notat 'fr-<feedId>' {rules:[{t,who}]}) ---------- */
+const rulesOf=fid=>((findItem('fr-'+fid)||{}).rules||[]).filter(r=>r&&r.t&&member(r.who));
+const ruleWho=(f,text)=>{const lt=String(text||'').toLowerCase(),r=rulesOf(f.id).find(r=>lt.includes(r.t.toLowerCase()));return r?r.who:f.member_id};
+async function saveRules(f,rules){await saveItem('fr-'+f.id,{type:'note',kind:'feedrules',text:'Regler for '+(f.name||'kalender'),of:f.id,rules:rules.slice(0,40),by:S.mid,at:Date.now(),private:!!f.private,owner:f.private?S.mid:null})}
+// Oppdaterer avtalene som allerede er hentet, uten å vente på neste henting.
+async function applyFeedWho(f,rulesOverride){const rs=rulesOverride||rulesOf(f.id);const pick=t=>{const lt=String(t||'').toLowerCase(),r=rs.find(r=>lt.includes(r.t.toLowerCase()));return r?r.who:f.member_id};
+  const rows=S.items.filter(x=>x.src===f.id&&!x.whoSet&&x.who!==pick(x.text)).map(x=>{const d=Object.assign({},x,{who:pick(x.text)});delete d.id;return {id:x.id,data:d}});
+  if(rows.length)await Back.putItems(S.fid,rows);return rows.length}
+function feedWhoSheet(f){const ms=S.fam.members,opt=sel=>ms.map(m=>`<option value="${m.id}"${m.id===sel?' selected':''}>${esc(m.name)}</option>`).join('');
+  const draw=()=>{const rs=rulesOf(f.id);sheet(`<h2>Hvem gjelder ${esc(f.name)}?</h2>
+    <div class="field"><label for="fwm">Avtalene vises på</label><select class="select" id="fwm">${opt(f.member_id)}</select></div>
+    <p class="muted small" style="margin:4px 0 14px">Har flere barn aktiviteter i samme kalender? Lag en regel, så havner hver aktivitet hos riktig barn.</p>
+    <div class="eyebrow">Regler</div>
+    <div class="list" style="margin-bottom:8px">${rs.length?rs.map((r,i)=>`<div class="item"><div class="txt"><div class="main">Navnet inneholder «${esc(r.t)}»</div><div class="meta">→ ${esc(mname(r.who))}</div></div><button class="x" data-frx="${i}" aria-label="Fjern regel">×</button></div>`).join(''):'<p class="muted small" style="margin:6px 0">Ingen regler ennå.</p>'}</div>
+    <form class="stack box" id="frf" style="gap:8px"><b>Ny regel</b><div class="field"><label for="frt">Når navnet inneholder</label><input class="input" id="frt" maxlength="40" placeholder="F.eks. G12, Fotball eller Emma" required></div>
+      <div class="field"><label for="frw">… vis det på</label><select class="select" id="frw">${opt((ms.find(m=>!m.user_id)||ms[0]).id)}</select></div><button class="btn block">Legg til regel</button></form>
+    <p class="muted small" style="margin:10px 0 0">Du kan også trykke på en enkelt aktivitet i kalenderen og velge hvem den gjelder.</p>`,()=>{
+    $('#fwm').onchange=async()=>{const m=$('#fwm').value;try{await q(SB.from('feeds').update({member_id:m}).eq('id',f.id));f.member_id=m;const n=await applyFeedWho(f);toast(`Nå vises ${esc(f.name)} på ${esc(mname(m))}${n?` (${n} avtaler flyttet)`:''}`);loadFeeds()}catch(e){toast('Ble ikke lagret. Prøv igjen.')}};
+    $('#frf').onsubmit=async e=>{e.preventDefault();const t=$('#frt').value.trim().slice(0,40);if(!t)return;const rs2=rulesOf(f.id).filter(r=>r.t.toLowerCase()!==t.toLowerCase()).concat({t,who:$('#frw').value});
+      try{await saveRules(f,rs2);const n=await applyFeedWho(f,rs2);toast(n?`${n} avtaler er flyttet til ${esc(mname($('#frw').value))}`:'Regelen er lagret');setTimeout(draw,300)}catch(er){toast('Regelen ble ikke lagret. Prøv igjen.')}};
+    $('#sheetBody').querySelectorAll('[data-frx]').forEach(b=>b.onclick=async()=>{const rs2=rulesOf(f.id).filter((_,i)=>i!==+b.dataset.frx);try{await saveRules(f,rs2);await applyFeedWho(f,rs2);setTimeout(draw,300)}catch(e){toast('Ble ikke lagret.')}})})};draw()}
+// Velg hvem én hentet aktivitet gjelder. «Alle med dette navnet» lager en regel.
+function srcWhoBox(x){return `<div class="field" style="margin-bottom:12px"><label for="asw">Hvem gjelder dette?</label><select class="select" id="asw">${S.fam.members.map(m=>`<option value="${m.id}"${m.id===x.who?' selected':''}>${esc(m.name)}</option>`).join('')}</select>
+  <label class="row" style="gap:8px;margin-top:6px;font-size:14px"><input type="checkbox" id="asall" checked style="width:20px;height:20px;accent-color:var(--accent)"> Gjelder alle aktiviteter som heter «${esc(x.text)}»</label></div>`}
+function bindSrcWho(id,x){const s=$('#asw');if(!s)return;s.onchange=async()=>{const who=s.value,f=S.feeds.find(y=>y.id===x.src)||{id:x.src,member_id:x.who,name:x.srcName,private:x.private};
+  try{if($('#asall').checked){const rs2=rulesOf(f.id).filter(r=>r.t.toLowerCase()!==x.text.toLowerCase()).concat({t:x.text,who});await saveRules(f,rs2);
+      const rows=S.items.filter(y=>y.src===f.id&&y.text.toLowerCase().includes(x.text.toLowerCase())).map(y=>{const d=Object.assign({},y,{who});delete d.whoSet;delete d.id;return {id:y.id,data:d}});await Back.putItems(S.fid,rows);toast(`Alle «${esc(x.text)}» vises nå på ${esc(mname(who))}`)}
+    else{await saveItem(id,Object.assign({},x,{who,whoSet:true}));toast(`Vises nå på ${esc(mname(who))}`)}}catch(e){toast('Ble ikke lagret. Prøv igjen.')}}}
 function eventActions(id,k){const x=findItem(id);if(!x)return;
   if(x.busy){sheet(`<div class="eyebrow">${dayName(k)} ${parseYmd(k).getDate()}. ${MONTHS[parseYmd(k).getMonth()]}${x.time?' · kl. '+esc(x.time):''}</div><h2>${esc(mname(x.who))} er opptatt</h2><p class="muted">Dette er jobb eller noe privat. Bare ${esc(mname(x.who))} ser hva det er.</p>`);return}
   const sh=x.vis==='opptatt'?'opt-'+id:null;
   sheet(`<div class="eyebrow">${dayName(k)} ${parseYmd(k).getDate()}. ${MONTHS[parseYmd(k).getMonth()]}${x.time?' · kl. '+esc(x.time):''}</div><h2>${esc(x.text)}</h2>
   <p class="muted small" style="margin:4px 0 14px">${x.place?'📍 '+esc(x.place)+'. ':''}${x.repeat?'↻ Gjentas '+repeatLabel(x)+'. ':''}${x.remind?'🔔 Påminnelse '+REMIND[x.remind]+'. ':''}${x.src?`Hentet fra ${esc(x.srcName||'en kalenderlenke')}. Endringer gjøres der og kommer hit av seg selv.`:'Lagt inn av '+esc(mname(x.by))+'.'}</p>
-  <div class="field" style="margin-bottom:12px"><label for="am">Påminnelse</label><select class="select" id="am">${Object.entries(REMIND).map(([v,t])=>`<option value="${v}" ${+v===(x.remind||0)?'selected':''}>${t}</option>`).join('')}</select></div>
+  ${x.src&&!x.private?srcWhoBox(x):''}<div class="field" style="margin-bottom:12px"><label for="am">Påminnelse</label><select class="select" id="am">${Object.entries(REMIND).map(([v,t])=>`<option value="${v}" ${+v===(x.remind||0)?'selected':''}>${t}</option>`).join('')}</select></div>
   <a class="btn ghost block" href="${esc(googleLink(x,k))}" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-bottom:8px">Legg i Google-kalenderen</a>
   <p class="muted small" style="margin:0 0 12px">Virker for Google-kalender og Samsung-kalender som er koblet til Google-kontoen.</p>
   <div class="cmts" id="cmts"></div>
@@ -975,7 +1003,7 @@ function eventActions(id,k){const x=findItem(id);if(!x)return;
   <div class="chips" style="margin-bottom:14px"><button type="button" class="fchip" data-q="Hvem kjører?">🚗 Hvem kjører?</button><button type="button" class="fchip" data-q="Jeg kjører!">🙋 Jeg kjører</button><button type="button" class="fchip" data-q="Jeg kan hente.">Jeg kan hente</button></div>
   <div class="stack" style="gap:8px">${x.src?`<button class="btn line block" id="d1">Skjul denne gangen</button>`:x.repeat?`<button class="btn line block" id="d1">Fjern bare denne gangen</button><button class="btn line block" id="da">Fjern alle gangene</button>`:`<button class="btn line block" id="da">Fjern avtalen</button>`}</div>`,()=>{
     $('#am').onchange=()=>{safe(saveItem(id,Object.assign({},x,{remind:+$('#am').value})));toast('Påminnelsen er endret')};
-    bindComments(id,x,k);
+    bindComments(id,x,k);bindSrcWho(id,x);
     const one=$('#d1');if(one)one.onclick=()=>{safe(saveItem(id,Object.assign({},x,{skip:(x.skip||[]).concat(k)})));if(sh)safe(saveItem(sh,busyOf(Object.assign({},x,{skip:(x.skip||[]).concat(k)}),id)));if(!x.private&&!x.src)act(`avlyste «${x.text}» ${dayName(k)} ${parseYmd(k).getDate()}.`);closeSheet()};
     const all=$('#da');if(all)all.onclick=()=>{safe(removeItem(id));if(sh)safe(removeItem(sh));if(!x.private)act(`fjernet «${x.text}»${x.repeat?' (alle gangene)':''}`);closeSheet()}})}
 
@@ -1026,10 +1054,10 @@ function feedsBox(){const mine=S.feeds,ids=new Set(mine.map(f=>f.id));
   const count=id=>S.items.filter(x=>x.src===id).length;
   return `<div class="box stack" style="gap:8px"><div class="eyebrow">Spond og andre kalendere</div><b>Hent aktiviteter automatisk</b>
     <p class="small" style="margin:0">Lim inn en kalenderlenke én gang, så kommer treninger, kamper og avtaler inn av seg selv og oppdateres flere ganger om dagen.</p>
-    ${mine.length||Object.keys(others).length?`<div class="list">${mine.map(f=>row(f.name,f.member_id,`${count(f.id)} avtaler · ${status(f)}${f.private?' · 🔒 privat':''}`,`<button class="btn sm ghost" data-fsync="${f.id}">Oppdater</button><button class="x" data-fdel="${f.id}" aria-label="Fjern ${esc(f.name)}">×</button>`)).join('')}
+    ${mine.length||Object.keys(others).length?`<div class="list">${mine.map(f=>row(f.name,f.member_id,`${count(f.id)} avtaler · ${status(f)}${f.private?' · 🔒 privat':''}`,`<button class="btn sm ghost" data-fwho="${f.id}">👤 Hvem</button><button class="btn sm ghost" data-fsync="${f.id}">Oppdater</button><button class="x" data-fdel="${f.id}" aria-label="Fjern ${esc(f.name)}">×</button>`)).join('')}
       ${Object.values(others).map(o=>row(o.name||'Kalender',o.who,`${o.n} avtaler · lagt inn av en annen i familien`)).join('')}</div>`:''}
     <button class="btn block" id="fadd">+ Legg til kalender (Spond, Google, Outlook, iPhone)</button></div>`}
-function bindFeeds(){$('#fadd').onclick=()=>feedSheet();
+function bindFeeds(){$('#fadd').onclick=()=>feedSheet();document.querySelectorAll('[data-fwho]').forEach(b=>b.onclick=()=>feedWhoSheet(S.feeds.find(x=>x.id===b.dataset.fwho)));
   document.querySelectorAll('[data-fsync]').forEach(b=>b.onclick=async()=>{const f=S.feeds.find(x=>x.id===b.dataset.fsync);b.disabled=true;b.textContent='Henter …';const r=await syncFeed(f);toast(r.ok?`${f.name} er oppdatert`:'Fikk ikke hentet kalenderen. Sjekk at lenken fortsatt virker.');loadFeeds()});
   document.querySelectorAll('[data-fdel]').forEach(b=>b.onclick=()=>{const f=S.feeds.find(x=>x.id===b.dataset.fdel);
     sheet(`<h2>Fjerne ${esc(f.name)}?</h2><p class="muted">Kommende avtaler fra denne kalenderen blir borte fra SOGNI. Ingenting endres i ${esc(f.name)}.</p><div class="stack"><button class="btn block" id="fdy">Ja, fjern</button><button class="btn line block" id="fdn">Avbryt</button></div>`,()=>{
@@ -1040,7 +1068,7 @@ async function fetchCal(url){const r=await fetch('/api/ical?url='+encodeURICompo
 async function syncFeed(f,txt,first){try{txt=txt||await fetchCal(f.url)}catch(e){try{await Back.touchFeed(f.id,e.message)}catch(_){}return {ok:false}}
   const until=ymd(new Date(Date.now()+400*864e5));const ev=SogniICS.parse(txt,{until});
   const existing=S.items.filter(x=>x.src===f.id).map(x=>{const d=Object.assign({},x);delete d.id;return {id:x.id,data:d}});
-  const p=SogniICS.plan(f,ev,existing);
+  const p=SogniICS.plan(Object.assign({},f,{rules:rulesOf(f.id)}),ev,existing);
   try{await Back.putItems(S.fid,p.upsert);await Back.delItems(S.fid,p.del);await Back.touchFeed(f.id,'ok')}catch(e){return {ok:false}}
   const parts=[p.added&&`${p.added} ${p.added===1?'ny':'nye'}`,p.changed&&`${p.changed} endret`,p.removed&&`${p.removed} fjernet`].filter(Boolean);
   if(!f.private&&(first||parts.length))act(first?`koblet til ${f.name} for ${mname(f.member_id)} (${ev.length} avtaler)`:`${f.name} ble oppdatert: ${parts.join(', ')}`);

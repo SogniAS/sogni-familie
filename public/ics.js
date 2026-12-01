@@ -63,9 +63,12 @@
     for (const e of events) {
       const id = itemId(feed.id, e); if (seen.has(id)) continue; seen.add(id);
       const prev = old.get(id);
+      // Hvem gjelder det? Valgt for hånd > regel («navnet inneholder …») > den kalenderen tilhører.
+      const lt = String(e.text || '').toLowerCase(), rule = (feed.rules || []).find(r => r && r.t && lt.includes(String(r.t).toLowerCase()));
+      const who = prev && prev.whoSet && prev.who ? prev.who : rule ? rule.who : feed.member_id;
       const data = {
         type: 'event', text: e.text, date: e.date, time: e.time || '', place: e.place || '',
-        who: feed.member_id, by: feed.member_id, owner: feed.member_id, at: prev ? prev.at : now, done: false,
+        who, ...(prev && prev.whoSet ? { whoSet: true } : {}), by: feed.member_id, owner: feed.member_id, at: prev ? prev.at : now, done: false,
         private: !!feed.private, repeat: e.repeat || '', remind: prev ? prev.remind || 0 : 0, skip: prev ? prev.skip || [] : [],
         src: feed.id, srcName: feed.name || 'Kalender'
       };

@@ -14,6 +14,8 @@ export async function syncFeed(feed, { rest, today = ICS.todayOslo(), now = Date
   const until = ICS.ymd(new Date(Date.parse(today) + 400 * 864e5));
   const events = ICS.parse(txt, { today, until });
   const existing = await rest('GET', `items?select=id,data&family_id=eq.${feed.family_id}&data->>src=eq.${feed.id}`);
+  const rr = await rest('GET', `items?select=data&family_id=eq.${feed.family_id}&id=eq.fr-${feed.id}`).catch(() => []);
+  feed = { ...feed, rules: (rr && rr[0] && rr[0].data.rules) || [] };
   const p = ICS.plan(feed, events, existing, { today, now });
   if (p.upsert.length) {
     const rows = p.upsert.map(r => ({ family_id: feed.family_id, id: r.id, type: 'event', private: !!feed.private,
