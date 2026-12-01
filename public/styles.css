@@ -303,3 +303,8 @@ a.btn{display:block;text-align:center;text-decoration:none}
 .hstrip i{height:14px;border-radius:3px}
 .hstrip i.a,.hkey.a{background:var(--accent)}.hstrip i.b,.hkey.b{background:var(--soft)}
 .hkey{display:inline-block;width:10px;height:10px;border-radius:3px;vertical-align:middle}
+
+.cmts{display:flex;flex-direction:column;gap:10px;margin:0 0 6px;border-top:1px solid var(--line);padding-top:12px}
+.cmt{display:flex;gap:10px;align-items:flex-start;font-size:14px}
+.cmt>div{min-width:0;overflow-wrap:anywhere}
+.cbadge{font-size:12px;font-weight:700;color:var(--accent);white-space:nowrap}
