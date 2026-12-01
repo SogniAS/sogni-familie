@@ -272,3 +272,12 @@ a.btn{display:block;text-align:center;text-decoration:none}
 .vis button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 12px;color:var(--ink)}
 .vis button small{color:var(--muted);font-size:13px}
 .vis button[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:var(--accent-soft)}
+
+.bday{flex-direction:row;align-items:center;gap:14px}
+.bday .cd{width:52px;height:52px;border-radius:15px;background:var(--accent-soft);color:var(--accent);display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none;line-height:1.1}
+.bday .cd b{font-size:20px;font-variant-numeric:tabular-nums}
+.bday .cd small{font-size:11px;font-weight:700}
+.bday .tx{flex:1;min-width:0}
+.bday .tx b{display:block;color:var(--head)}
+.bday .tx small{color:var(--muted);font-size:14px}
+.bdl{color:var(--accent)!important;font-weight:700}

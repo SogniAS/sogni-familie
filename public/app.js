@@ -292,7 +292,7 @@ uke:{
     $('#wstrip').querySelectorAll('[data-sel]').forEach(b=>b.onclick=()=>{S.selDay=b.dataset.sel;VIEWS.uke.paint()});
     $('#days').innerHTML=W.map((d,i)=>{const k=ymd(d);if(k!==S.selDay)return '';const e=ev.filter(x=>occurs(x,k)).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));const t=td.filter(x=>x.date===k);const din=dn.find(x=>x.date===k);
       return `<section class="day ${k===today?'today':''}"><button class="dayhead" data-add="${k}" aria-label="Legg til på ${DAYS[i]} ${d.getDate()}."><span><h3 style="${holidays(d.getFullYear())[k]?'color:var(--rose)':''}">${DAYS[i]}</h3>${holidays(d.getFullYear())[k]?`<span class="small" style="color:var(--rose);font-weight:700">${holidays(d.getFullYear())[k]}</span>`:''}${(()=>{const sd=schoolDay(k);return sd&&!holidays(d.getFullYear())[k]?`<span class="small sklabel">🎒 ${esc(sd.name)}</span>`:''})()}</span><span class="row" style="gap:10px"><span class="daydate ${i===6||holidays(d.getFullYear())[k]?'red':''}">${k===today?'I dag · ':''}${shortDate(d)}</span><span class="plus" aria-hidden="true">+</span></span></button><div class="daybody">
-      ${din?`<div class="dinnerline">Middag <b>${esc(dinnerTitle(din))}</b></div>`:''}
+      ${bdayOn(k).map(b=>`<div class="dinnerline bdl">${bdayTxt(b,k)}</div>`).join('')}${din?`<div class="dinnerline">Middag <b>${esc(dinnerTitle(din))}</b></div>`:''}
       ${e.map(x=>`<div class="ev evcol" ${evStyle(x)}><span class="time">${esc(x.time||'')}</span><span class="txt">${esc(x.text)}${x.repeat||x.remind||x.src?`<span class="muted small" style="display:block">${[x.src?'⇣ '+esc(x.srcName||'Kalender'):'',x.place?esc(x.place):'',x.repeat?'↻ '+repeatLabel(x):'',x.remind?'🔔 '+REMIND[x.remind]:''].filter(Boolean).join(' · ')}</span>`:''}</span>${(x.private?(x.vis==='opptatt'?workChip:privChip):chip(x.who))}<button class="x" data-ev="${x.id}" data-k="${k}" aria-label="Endre ${esc(x.text)}">⋯</button></div>`).join('')}
       ${t.map(x=>`<div class="ev ${x.done?'done':''}"><input type="checkbox" class="check" data-todo="${x.id}" ${x.done?'checked':''} aria-label="${esc(x.text)}" style="width:22px;height:22px"><span class="txt" style="${x.done?'text-decoration:line-through;color:var(--soft)':''}">${esc(x.text)}</span>${(x.private?(x.vis==='opptatt'?workChip:privChip):chip(x.who))}</div>`).join('')}
       <button class="addday" data-add="${k}">+ Legg til</button></div></section>`}).join('');
@@ -378,6 +378,7 @@ idag:{
       <div class="fam">${S.fam.members.slice(0,6).map(x=>`<span class="avatar av-sm" style="background:${x.color}" title="${esc(x.name)}">${esc(initials(x.name))}</span>`).join('')}</div></div>
     <button class="card hero" id="tdin"><span class="eyebrow">Middag i dag</span>${din?`<span class="ttl">${esc(dinnerTitle(din))}</span>${r?`<span class="muted small">${recMeta(r,rk)}</span>`:''}`:`<span class="ttl">Ingen middag valgt ennå</span><span class="small cta">Trykk for å velge</span>`}</button>
     ${S.fam.members.filter(x=>x.user_id).length<2?`<button class="card hub" id="tinv" style="margin-top:12px"><span class="hi">${HI.people}</span><span class="tx"><b>Få med familien</b><small>Send en invitasjon på SMS eller Messenger</small></span><span class="go" aria-hidden="true">›</span></button>`:''}
+    ${(()=>{const l=bdays().map(x=>[x,nextBday(x,k)]).filter(([,n])=>n.days<=14).sort((a,b)=>a[1].days-b[1].days);return l.length?`<section class="sec"><div class="lab"><span>Bursdager</span></div><div class="stack">${l.map(([x,n])=>`<button class="card bday" data-hb="1"><span class="cd"><b>${n.days===0?'🎉':n.days}</b><small>${n.days===0?'i dag':n.days===1?'dag':'dager'}</small></span><span class="tx"><b>${esc(x.text)}${n.age!=null?` fyller ${n.age}`:''}</b><small>${parseYmd(n.k).getDate()}. ${MONTHS[parseYmd(n.k).getMonth()]} · ${daysTxt(n.days)}</small></span></button>`).join('')}</div></section>`:''})()}
     <section class="sec"><div class="lab"><span>Dette skjer i dag</span><button class="lnk" id="tnew">+ Ny avtale</button></div>
       <div class="stack">${ev.length?ev.map(x=>evRow(x,k)).join(''):'<div class="card muted">Ingen avtaler i dag.</div>'}</div></section>
     <section class="sec mini">
@@ -391,7 +392,7 @@ idag:{
     el.querySelectorAll('[data-ev]').forEach(b=>b.onclick=()=>eventActions(b.dataset.ev,b.dataset.k));
     el.querySelectorAll('[data-todo]').forEach(c=>c.onchange=()=>toggleTodo(c.dataset.todo,c.checked));
     $('#tdin').onclick=()=>{if(!din)pickDinner(k);else if(rk!=null&&r)recipeSheet(rk,k);else customDinnerSheet(din)};
-    $('#tnew').onclick=()=>eventSheet(k);const ti=$('#tinv');if(ti)ti.onclick=shareInvite;
+    $('#tnew').onclick=()=>eventSheet(k);const ti=$('#tinv');if(ti)ti.onclick=shareInvite;el.querySelectorAll('[data-hb]').forEach(b=>b.onclick=()=>{S.hub='bursdager';setTab('hjem')});
     $('#tsk').onclick=()=>{S.hub='skole';setTab('hjem')};
     $('#tshop').onclick=()=>{S.listSeg='handle';setTab('lister')};
     $('#tall').onclick=()=>{S.listSeg='gjore';setTab('lister')};
@@ -430,7 +431,7 @@ pakk:{
 notater:{
   mount(el){el.innerHTML=`<div class="addrow" style="margin-bottom:12px"><input class="input" id="nq" type="search" placeholder="Søk i notater" aria-label="Søk i notater" autocomplete="off"><button class="btn" id="nnew">+ Nytt</button></div><div class="stack" id="nlist"></div>`;
     $('#nq').oninput=()=>VIEWS.notater.paint();$('#nnew').onclick=()=>noteSheet()},
-  paint(){const q=($('#nq').value||'').trim().toLowerCase();const all=items('note').filter(x=>x.kind!=='pack').filter(x=>!q||(x.text+' '+(x.body||'')).toLowerCase().includes(q)).sort((a,b)=>(b.at||0)-(a.at||0));
+  paint(){const q=($('#nq').value||'').trim().toLowerCase();const all=items('note').filter(x=>!x.kind).filter(x=>!q||(x.text+' '+(x.body||'')).toLowerCase().includes(q)).sort((a,b)=>(b.at||0)-(a.at||0));
     $('#nlist').innerHTML=all.length?all.map(x=>`<button class="card note" data-n="${x.id}"><b>${esc(x.text)}</b>${x.body?`<span>${esc(x.body)}</span>`:''}<span class="muted small">${esc(mname(x.by))} · ${ago(x.at)}</span></button>`).join(''):`<div class="card muted">${q?'Fant ingen notater.':'Ingen notater ennå. Her kan dere samle julegaveønsker, koder, størrelser og annet dere vil huske.'}</div>`;
     $('#nlist').querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>noteSheet(findItem(b.dataset.n)))}},
 hjem:{
@@ -441,6 +442,7 @@ hjem:{
       <div class="stack">${card('familie','people','Familien',`${n} ${n===1?'person':'personer'} · invitere og legge til`)}
       ${card('skole','bag','Skoleruta',kd?esc(kd.name)+' · ferier og fridager':'Velg kommune, så vises skolefri i kalenderen')}
       ${card('kalendere','link','Spond og andre kalendere',S.feeds.length?`${S.feeds.length} koblet til · oppdateres av seg selv`:'Hent treninger og kamper automatisk')}
+      ${card('bursdager','cake','Bursdager',(()=>{const l=bdays().map(x=>[x,nextBday(x)]).sort((a,b)=>a[1].days-b[1].days);return l.length?`Neste: ${esc(l[0][0].text)} ${daysTxt(l[0][1].days)}`:'Husk bursdagene og se hvem som snart har bursdag'})())}
       ${card('pakk','boat','Hytte og båt',(()=>{const n=packLists().length;return n?`${n} ${n===1?'pakkeliste':'pakkelister'} · kryss av før dere drar`:'Pakkelister for hytta og båten'})())}
       ${card('abonnement','heart','Abonnement',`${priceFor(n)} kr i måneden`)}</div>
       <button class="btn line block" id="lo" style="margin-top:18px">Logg ut</button>`;
@@ -459,13 +461,17 @@ hjem:{
       <div class="box stack" style="gap:8px"><div class="eyebrow">Kalenderfil</div><b>Google, Samsung og iPhone</b>
       <p class="small" style="margin:0">Hent avtaler fra en kalenderfil, for eksempel fra skolen eller idrettslaget. For å sende en avtale til din egen kalender, trykker du ⋯ på avtalen og velger «Legg i Google-kalenderen».</p>
       <button class="btn line block" id="ics">Hent avtaler fra kalenderfil</button></div></div>`;bindFeeds();$('#ics').onclick=importCalSheet}
+    else if(S.hub==='bursdager'){const l=bdays().map(x=>[x,nextBday(x)]).sort((a,b)=>a[1].days-b[1].days);
+      el.innerHTML=back+`<div class="sechead"><div><div class="eyebrow">Hjem</div><h2>Bursdager</h2></div></div><button class="btn block" id="badd" style="margin-bottom:12px">+ Legg til bursdag</button>
+      <div class="stack">${l.length?l.map(([x,n])=>`<button class="card bday" data-b="${x.id}"><span class="cd"><b>${n.days===0?'🎉':n.days}</b><small>${n.days===0?'i dag':n.days===1?'dag':'dager'}</small></span><span class="tx"><b>${esc(x.text)}</b><small>${parseYmd(n.k).getDate()}. ${MONTHS[parseYmd(n.k).getMonth()]}${n.age!=null?` · fyller ${n.age}`:''} · ${daysTxt(n.days)}</small></span></button>`).join(''):'<div class="card muted">Ingen bursdager ennå. Legg inn familie og venner, så ser dere hvem som har bursdag snart. Bursdagene vises også i kalenderen hvert år.</div>'}</div>`;
+      $('#badd').onclick=()=>bdaySheet();el.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>bdaySheet(findItem(b.dataset.b)))}
     else{const n=S.fam.members.length,ex=Math.max(0,n-PRICE.incl);el.innerHTML=back+`<div class="sechead"><div><div class="eyebrow">Hjem</div><h2>Abonnement</h2></div></div>
       <div class="box stack" style="gap:10px"><div class="row between"><div><span class="price">${priceFor(n)} kr</span> <span class="muted">/ mnd</span></div><button class="btn sm ghost" id="up">Se prisen</button></div>
       <div class="small">${PRICE.base} kr for ${PRICE.incl} personer (${PRICE.inclText})${ex?` + ${ex} ${ex===1?'ekstra person':'ekstra personer'} à ${PRICE.extra} kr`:''} · ${n} ${n===1?'person':'personer'} i familien</div></div>`;$('#up').onclick=()=>upgradeSheet()}
     $('#hback').onclick=()=>{S.hub=null;paint();window.scrollTo(0,0)}
   }}
 };
-const HI={boat:'<svg viewBox="0 0 24 24"><path d="M3 16.5h18l-2.5 3.5h-13z"/><path d="M12 3v13.5M12 4.5l6.5 9H12M12 6.5 7 13.5h5"/></svg>',people:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2c2.4-.3 4.4 1.2 5 4.3"/></svg>',
+const HI={cake:'<svg viewBox="0 0 24 24"><path d="M4 20.5h16V14a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2z"/><path d="M4 16c2 1.5 4 1.5 6 0s4-1.5 6 0 3 1.2 4 .5M12 12V8.5M12 6.5c-1-.8-1-2 0-3 1 1 1 2.2 0 3z"/></svg>',boat:'<svg viewBox="0 0 24 24"><path d="M3 16.5h18l-2.5 3.5h-13z"/><path d="M12 3v13.5M12 4.5l6.5 9H12M12 6.5 7 13.5h5"/></svg>',people:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2c2.4-.3 4.4 1.2 5 4.3"/></svg>',
  bag:'<svg viewBox="0 0 24 24"><path d="M7 8V6a5 5 0 0 1 10 0v2"/><rect x="4" y="8" width="16" height="12.5" rx="3"/><path d="M9 13h6"/></svg>',
  link:'<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
  heart:'<svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.6 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></svg>'};
@@ -482,6 +488,24 @@ async function savePack(l,list){try{await saveItem(l.id,Object.assign({},l,{list
 async function newPack(name,tpl){const id=uid();S.pack=id;
   try{await saveItem(id,{type:'note',kind:'pack',text:name.slice(0,40),list:tpl.map(t=>({t,d:false})),by:S.mid,at:Date.now()});act(`laget pakkelisten «${name}»`)}
   catch(e){toast('Pakkelisten ble ikke lagret. Pakkelister må slås på i lagringen først.')}}
+/* ---------- bursdager: lagres som notat med kind:'bday' ({text: navn, md:'MM-DD', y: fødselsår eller null}) ---------- */
+const bdays=()=>items('note').filter(x=>x.kind==='bday'&&/^\d\d-\d\d$/.test(x.md||''));
+function nextBday(x,from){const f=from||ymd(new Date()),y=+f.slice(0,4);let k=y+'-'+x.md;
+  if(x.md==='02-29'&&!(y%4===0&&(y%100!==0||y%400===0)))k=y+'-02-28';if(k<f){const y2=y+1;k=y2+'-'+(x.md==='02-29'&&!(y2%4===0&&(y2%100!==0||y2%400===0))?'02-28':x.md)}
+  const days=Math.round((parseYmd(k)-parseYmd(f))/864e5);return {k,days,age:x.y?(+k.slice(0,4))-x.y:null}}
+const bdayOn=k=>bdays().filter(x=>nextBday(x,k).k===k);
+const bdayTxt=(x,k)=>{const n=nextBday(x,k);return `🎂 ${esc(x.text)}${n.age!=null?` fyller ${n.age}`:' har bursdag'}`};
+const daysTxt=d=>d===0?'i dag!':d===1?'i morgen':`om ${d} dager`;
+function bdaySheet(x){const [mm,dd]=(x&&x.md||'-').split('-');
+  sheet(`<h2>${x?'Bursdag':'Ny bursdag'}</h2><form class="stack" id="bf" style="margin-top:10px">
+  <div class="field"><label for="bn">Hvem?</label><input class="input" id="bn" required maxlength="40" value="${x?esc(x.text):''}" placeholder="F.eks. Mormor"></div>
+  <div class="grid2"><div class="field"><label for="bd">Dag</label><select class="select" id="bd">${[...Array(31)].map((_,i)=>`<option value="${pad(i+1)}"${dd===pad(i+1)?' selected':''}>${i+1}.</option>`).join('')}</select></div>
+  <div class="field"><label for="bm">Måned</label><select class="select" id="bm">${MONTHS.map((m,i)=>`<option value="${pad(i+1)}"${mm===pad(i+1)?' selected':''}>${m}</option>`).join('')}</select></div></div>
+  <div class="field"><label for="by">Fødselsår (valgfritt, så ser dere hvor gammel)</label><input class="input" id="by" inputmode="numeric" maxlength="4" value="${x&&x.y?x.y:''}" placeholder="F.eks. 2016"></div>
+  <button class="btn block">Lagre</button>${x?'<button type="button" class="btn line block" id="bdel">Slett</button>':''}</form>`,()=>{
+  $('#bf').onsubmit=async e=>{e.preventDefault();const t=$('#bn').value.trim();if(!t)return;const yv=+$('#by').value;const d={type:'note',kind:'bday',text:t.slice(0,40),md:$('#bm').value+'-'+$('#bd').value,y:yv>1900&&yv<=new Date().getFullYear()?yv:null,by:x?x.by:S.mid,at:Date.now()};
+    try{await saveItem(x?x.id:uid(),d);closeSheet();if(!x)act(`la inn bursdagen til ${d.text}`)}catch(er){toast('Bursdagen ble ikke lagret. Notater og lister må slås på i lagringen først.')}};
+  const dl=$('#bdel');if(dl)dl.onclick=()=>{safe(removeItem(x.id));closeSheet()}})}
 function noteSheet(x){sheet(`<h2>${x?'Notat':'Nytt notat'}</h2><form class="stack" id="nf" style="margin-top:10px">
   <div class="field"><label for="nt">Overskrift</label><input class="input" id="nt" required maxlength="60" value="${x?esc(x.text):''}" placeholder="F.eks. Julegaver"></div>
   <div class="field"><label for="nb">Tekst</label><textarea class="input" id="nb" maxlength="2000" rows="6">${x?esc(x.body||''):''}</textarea></div>
