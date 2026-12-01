@@ -99,13 +99,13 @@ const member=id=>S.fam&&S.fam.members.find(m=>m.id===id);
 const mname=id=>{const m=member(id);return m?m.name:'Noen'};
 const initials=n=>(n||'?').trim().slice(0,1).toUpperCase();
 const chip=id=>{if(!id||id==='alle')return '<span class="chip all">Alle</span>';const m=member(id);if(!m)return '';return `<span class="chip"><i style="background:${m.color}"></i>${esc(m.name)}</span>`};
-const visible=()=>S.items.filter(i=>!i.private||i.owner===S.mid).concat(S.priv.filter(i=>i.owner===S.mid));
+const visible=()=>S.items.filter(i=>(!i.private||i.owner===S.mid)&&!(i.busy&&i.owner===S.mid)).concat(S.priv.filter(i=>i.owner===S.mid));
 const items=t=>visible().filter(i=>i.type===t);
 const findItem=id=>visible().find(i=>i.id===id);
 const canPrivate=()=>true;
 function saveItem(id,data){const d=Object.assign({},data);delete d.id;return Back.putItem(S.fid,id,d)}
 function removeItem(id){return Back.delItem(S.fid,id)}
-const privChip='<span class="chip all" title="Bare du ser denne">🔒 Privat</span>';
+const workChip='<span class="chip all" title="De andre ser bare Opptatt">💼 Jobb</span>';const privChip='<span class="chip all" title="Bare du ser denne">🔒 Privat</span>';
 const privBox=id=>canPrivate()?`<label class="row small" style="gap:8px;font-weight:600;color:var(--head)"><input type="checkbox" class="check" id="${id}" style="width:22px;height:22px"> Privat, bare jeg ser dette</label>`:'';
 async function act(text){try{await Back.addAct(S.fid,{by:S.mid,text,at:Date.now()})}catch(e){}}
 async function safe(p){try{await p}catch(e){toast('Det ble ikke lagret. Sjekk nettet og prøv igjen.')}}
@@ -293,8 +293,8 @@ uke:{
     $('#days').innerHTML=W.map((d,i)=>{const k=ymd(d);if(k!==S.selDay)return '';const e=ev.filter(x=>occurs(x,k)).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));const t=td.filter(x=>x.date===k);const din=dn.find(x=>x.date===k);
       return `<section class="day ${k===today?'today':''}"><button class="dayhead" data-add="${k}" aria-label="Legg til på ${DAYS[i]} ${d.getDate()}."><span><h3 style="${holidays(d.getFullYear())[k]?'color:var(--rose)':''}">${DAYS[i]}</h3>${holidays(d.getFullYear())[k]?`<span class="small" style="color:var(--rose);font-weight:700">${holidays(d.getFullYear())[k]}</span>`:''}${(()=>{const sd=schoolDay(k);return sd&&!holidays(d.getFullYear())[k]?`<span class="small sklabel">🎒 ${esc(sd.name)}</span>`:''})()}</span><span class="row" style="gap:10px"><span class="daydate ${i===6||holidays(d.getFullYear())[k]?'red':''}">${k===today?'I dag · ':''}${shortDate(d)}</span><span class="plus" aria-hidden="true">+</span></span></button><div class="daybody">
       ${din?`<div class="dinnerline">Middag <b>${esc(dinnerTitle(din))}</b></div>`:''}
-      ${e.map(x=>`<div class="ev"><span class="time">${esc(x.time||'')}</span><span class="txt">${esc(x.text)}${x.repeat||x.remind||x.src?`<span class="muted small" style="display:block">${[x.src?'⇣ '+esc(x.srcName||'Kalender'):'',x.place?esc(x.place):'',x.repeat?'↻ '+repeatLabel(x):'',x.remind?'🔔 '+REMIND[x.remind]:''].filter(Boolean).join(' · ')}</span>`:''}</span>${x.private?privChip:chip(x.who)}<button class="x" data-ev="${x.id}" data-k="${k}" aria-label="Endre ${esc(x.text)}">⋯</button></div>`).join('')}
-      ${t.map(x=>`<div class="ev ${x.done?'done':''}"><input type="checkbox" class="check" data-todo="${x.id}" ${x.done?'checked':''} aria-label="${esc(x.text)}" style="width:22px;height:22px"><span class="txt" style="${x.done?'text-decoration:line-through;color:var(--soft)':''}">${esc(x.text)}</span>${x.private?privChip:chip(x.who)}</div>`).join('')}
+      ${e.map(x=>`<div class="ev evcol" ${evStyle(x)}><span class="time">${esc(x.time||'')}</span><span class="txt">${esc(x.text)}${x.repeat||x.remind||x.src?`<span class="muted small" style="display:block">${[x.src?'⇣ '+esc(x.srcName||'Kalender'):'',x.place?esc(x.place):'',x.repeat?'↻ '+repeatLabel(x):'',x.remind?'🔔 '+REMIND[x.remind]:''].filter(Boolean).join(' · ')}</span>`:''}</span>${(x.private?(x.vis==='opptatt'?workChip:privChip):chip(x.who))}<button class="x" data-ev="${x.id}" data-k="${k}" aria-label="Endre ${esc(x.text)}">⋯</button></div>`).join('')}
+      ${t.map(x=>`<div class="ev ${x.done?'done':''}"><input type="checkbox" class="check" data-todo="${x.id}" ${x.done?'checked':''} aria-label="${esc(x.text)}" style="width:22px;height:22px"><span class="txt" style="${x.done?'text-decoration:line-through;color:var(--soft)':''}">${esc(x.text)}</span>${(x.private?(x.vis==='opptatt'?workChip:privChip):chip(x.who))}</div>`).join('')}
       <button class="addday" data-add="${k}">+ Legg til</button></div></section>`}).join('');
     $('#days').querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>eventSheet(b.dataset.add));
     $('#days').querySelectorAll('[data-ev]').forEach(b=>b.onclick=()=>eventActions(b.dataset.ev,b.dataset.k));
@@ -372,7 +372,7 @@ idag:{
       for(let i=1;i<200;i++){const d=addDays(k,i),x=schoolDay(d);if(x&&x.off&&!(sd&&sd.off&&x.name===sd.name)){skoleSub='Neste fri: '+x.name.toLowerCase()+' '+shortDate(parseYmd(d));break}}}
     else{skole='Ikke valgt';skoleSub='Velg kommune'}
     const soon=[];for(let i=1;i<=7&&soon.length<5;i++){const d=addDays(k,i);items('event').filter(x=>occurs(x,d)).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99')).forEach(x=>{if(soon.length<5)soon.push([d,x])})}
-    const evRow=(x,d)=>`<button class="card evc" data-ev="${x.id}" data-k="${d}"><span class="t">${x.time?esc(x.time):'Hele<small>dagen</small>'}</span><span class="b"><b>${esc(x.text)}</b><span class="meta">${x.private?privChip:chip(x.who)}${x.src?`<span class="tag">fra ${esc(x.srcName||'kalender')}</span>`:''}${x.place?`<span>${esc(x.place)}</span>`:''}</span></span></button>`;
+    const evRow=(x,d)=>`<button class="card evc evcol" ${evStyle(x)} data-ev="${x.id}" data-k="${d}"><span class="t">${x.time?esc(x.time):'Hele<small>dagen</small>'}</span><span class="b"><b>${esc(x.text)}</b><span class="meta">${(x.private?(x.vis==='opptatt'?workChip:privChip):chip(x.who))}${x.src?`<span class="tag">fra ${esc(x.srcName||'kalender')}</span>`:''}${x.place?`<span>${esc(x.place)}</span>`:''}</span></span></button>`;
     $('#idag').innerHTML=`
     <div class="greet"><div style="min-width:0"><div class="eyebrow">${dayName(k)} ${now.getDate()}. ${MONTHS[now.getMonth()]} · uke ${isoWeek(now)}</div><h2 class="big">${hi}, ${esc((m&&m.name||'').split(' ')[0])}</h2></div>
       <div class="fam">${S.fam.members.slice(0,6).map(x=>`<span class="avatar av-sm" style="background:${x.color}" title="${esc(x.name)}">${esc(initials(x.name))}</span>`).join('')}</div></div>
@@ -386,7 +386,7 @@ idag:{
     </section>
     <section class="sec"><div class="lab"><span>Dine gjøremål</span><button class="lnk" id="tall">Alle</button></div>
       <div class="card" style="padding:4px 14px"><div class="list">${mine.length?mine.map(x=>`<div class="item"><input type="checkbox" class="check" data-todo="${x.id}" aria-label="${esc(x.text)}"><div class="txt"><div class="main">${esc(x.text)}</div>${x.date?`<div class="meta">${dayName(x.date)} ${parseYmd(x.date).getDate()}.</div>`:''}</div></div>`).join(''):'<p class="empty" style="padding:10px 0;margin:0">Ingen gjøremål på deg nå.</p>'}</div></div></section>
-    ${soon.length?`<section class="sec"><div class="lab"><span>Kommende dager</span><button class="lnk" id="tcal">Kalender</button></div><div class="stack">${soon.map(([d,x])=>`<button class="card evc" data-ev="${x.id}" data-k="${d}"><span class="t">${dayName(d).slice(0,3)}<small>${parseYmd(d).getDate()}.</small></span><span class="b"><b>${esc(x.text)}</b><span class="meta">${x.time?esc(x.time)+' · ':''}${x.private?privChip:chip(x.who)}</span></span></button>`).join('')}</div></section>`:''}`;
+    ${soon.length?`<section class="sec"><div class="lab"><span>Kommende dager</span><button class="lnk" id="tcal">Kalender</button></div><div class="stack">${soon.map(([d,x])=>`<button class="card evc evcol" ${evStyle(x)} data-ev="${x.id}" data-k="${d}"><span class="t">${dayName(d).slice(0,3)}<small>${parseYmd(d).getDate()}.</small></span><span class="b"><b>${esc(x.text)}</b><span class="meta">${x.time?esc(x.time)+' · ':''}${(x.private?(x.vis==='opptatt'?workChip:privChip):chip(x.who))}</span></span></button>`).join('')}</div></section>`:''}`;
     const el=$('#idag');
     el.querySelectorAll('[data-ev]').forEach(b=>b.onclick=()=>eventActions(b.dataset.ev,b.dataset.k));
     el.querySelectorAll('[data-todo]').forEach(c=>c.onchange=()=>toggleTodo(c.dataset.todo,c.checked));
@@ -509,9 +509,14 @@ function weekOptions(y){const j4=new Date(y,0,4,12);const mon=new Date(j4);mon.s
 function daySheet(k){const e=items('event').filter(x=>occurs(x,k)).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));const h=holidays(parseYmd(k).getFullYear())[k],sd=schoolDay(k);
   if(!e.length&&!h&&!sd){eventSheet(k);return}
   sheet(`<div class="eyebrow">${parseYmd(k).getFullYear()}</div><h2 style="text-transform:capitalize">${longDate(k)}</h2>${h?`<p class="small" style="margin:4px 0 0;color:var(--rose);font-weight:700">${h}</p>`:''}${sd?`<p class="small sklabel" style="margin:4px 0 0">🎒 ${esc(sd.name)}</p>`:''}
-  <div class="stack" style="margin-top:12px">${e.length?`<div class="box" style="padding:4px 14px">${e.map(x=>`<div class="ev" style="padding:8px 0"><span class="time">${esc(x.time||'')}</span><span class="txt">${esc(x.text)}</span>${x.private?privChip:chip(x.who)}</div>`).join('')}</div>`:''}
+  <div class="stack" style="margin-top:12px">${e.length?`<div class="box" style="padding:4px 14px">${e.map(x=>`<div class="ev evcol" ${evStyle(x)} style="padding:8px 0 8px 10px"><span class="time">${esc(x.time||'')}</span><span class="txt">${esc(x.text)}</span>${(x.private?(x.vis==='opptatt'?workChip:privChip):chip(x.who))}</div>`).join('')}</div>`:''}
   <button class="btn block" id="dnew">+ Ny avtale denne dagen</button><button class="btn line block" id="dweek">Vis uka</button></div>`,()=>{
     $('#dnew').onclick=()=>eventSheet(k);$('#dweek').onclick=()=>{closeSheet();S.cal='uke';S.week=weekOffsetOf(k);S.selDay=k;setTab('uke')}})}
+const EV_COLORS=[['#c8283f','Kirsebær'],['#e07a2e','Oransje'],['#d4a017','Gul'],['#3f8a4f','Grønn'],['#0b7a75','Petrol'],['#3a6ea5','Blå'],['#7a4fa0','Lilla'],['#d16ba5','Rosa'],['#8a7f76','Grå']];
+// «Opptatt»-kopi som de andre ser når avtalen er jobb/opptatt. Originalen er privat.
+const busyOf=(d,id)=>({type:'event',busy:true,text:'Opptatt',date:d.date,time:d.time,who:d.who,by:d.by,owner:d.owner,at:d.at,done:false,private:false,repeat:d.repeat,remind:0,skip:d.skip||[],src:'',color:'#8a7f76',of:id});
+const evColor=x=>x.busy?'#8a7f76':x.color||(member(x.who)||{}).color||'var(--soft)';
+const evStyle=x=>`style="--evc:${evColor(x)}"`;
 function eventSheet(pre){const w=weekDays(S.week);const sel=pre||ymd(new Date());
   sheet(`<h2>Ny avtale</h2>${pre?`<p class="muted" style="margin:2px 0 0;text-transform:capitalize">${longDate(pre)}</p>`:''}<form class="stack" id="ef" style="margin-top:10px">
   <div class="field"><label for="et">Hva skjer?</label><input class="input" id="et" required maxlength="60" placeholder="F.eks. Fotballtrening"></div>
@@ -520,11 +525,19 @@ function eventSheet(pre){const w=weekDays(S.week);const sel=pre||ymd(new Date())
   <div class="field"><label for="ew">Hvem gjelder det?</label><select class="select" id="ew">${whoOptions('alle',true)}</select></div>
   <div class="grid2"><div class="field"><label for="er">Gjentas</label><select class="select" id="er">${Object.entries(REPEAT).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></div>
   <div class="field"><label for="em">Påminnelse</label><select class="select" id="em">${Object.entries(REMIND).map(([k,v])=>`<option value="${k}" ${k==='60'?'selected':''}>${v}</option>`).join('')}</select></div></div>
-  ${privBox('ep')}<p class="muted small" style="margin:-4px 0 0">Uten kryss ser hele familien avtalen og får varsel.</p>
-  <button class="btn block">Lagre</button></form>`,()=>{$('#et').focus();
-  $('#ef').onsubmit=e=>{e.preventDefault();const pv=!!($('#ep')&&$('#ep').checked);const d={type:'event',text:$('#et').value.trim(),date:$('#ed').value,time:$('#eh').value,who:pv?S.mid:$('#ew').value,by:S.mid,at:Date.now(),done:false,private:pv,owner:S.mid,repeat:$('#er').value,remind:+$('#em').value,skip:[]};
-    safe(saveItem(uid(),d));if(!pv)act(`la til «${d.text}» ${d.repeat?repeatLabel(d):longDate(d.date)}${d.time?' kl. '+d.time:''}`);closeSheet()}})}
+  <div class="field"><span class="flabel">Farge</span><div class="swatches" id="ec" role="radiogroup" aria-label="Farge"><button type="button" class="swb auto" data-c="" aria-pressed="true" title="Personens farge">Auto</button>${EV_COLORS.map(([c,n])=>`<button type="button" class="swb" data-c="${c}" style="background:${c}" aria-pressed="false" title="${n}" aria-label="${n}"></button>`).join('')}</div></div>
+  <div class="field"><span class="flabel">Hvem kan se den?</span><div class="vis" id="ev" role="radiogroup">
+    <button type="button" data-v="alle" aria-pressed="true"><b>👨‍👩‍👧 Hele familien</b><small>Alle ser avtalen og får varsel</small></button>
+    <button type="button" data-v="opptatt" aria-pressed="false"><b>💼 Jobb / opptatt</b><small>De andre ser bare «Opptatt», ikke hva det er</small></button>
+    <button type="button" data-v="privat" aria-pressed="false"><b>🔒 Bare meg</b><small>De andre ser ingenting</small></button></div></div>
+  <button class="btn block">Lagre</button></form>`,()=>{$('#et').focus();let col='',vis='alle';
+  const pick=(box,attr,fn)=>$(box).querySelectorAll('button').forEach(b=>b.onclick=()=>{$(box).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));fn(b.dataset[attr])});
+  pick('#ec','c',v=>col=v);pick('#ev','v',v=>{vis=v;$('#ew').disabled=v!=='alle';if(v!=='alle')$('#ew').value=S.mid});
+  $('#ef').onsubmit=e=>{e.preventDefault();const pv=vis!=='alle';const id=uid();const d={type:'event',text:$('#et').value.trim(),date:$('#ed').value,time:$('#eh').value,who:pv?S.mid:$('#ew').value,by:S.mid,at:Date.now(),done:false,private:pv,owner:S.mid,repeat:$('#er').value,remind:+$('#em').value,skip:[],color:col,vis};
+    safe(saveItem(id,d));if(vis==='opptatt')safe(saveItem('opt-'+id,busyOf(d,id)));if(!pv)act(`la til «${d.text}» ${d.repeat?repeatLabel(d):longDate(d.date)}${d.time?' kl. '+d.time:''}`);closeSheet()}})}
 function eventActions(id,k){const x=findItem(id);if(!x)return;
+  if(x.busy){sheet(`<div class="eyebrow">${dayName(k)} ${parseYmd(k).getDate()}. ${MONTHS[parseYmd(k).getMonth()]}${x.time?' · kl. '+esc(x.time):''}</div><h2>${esc(mname(x.who))} er opptatt</h2><p class="muted">Dette er jobb eller noe privat. Bare ${esc(mname(x.who))} ser hva det er.</p>`);return}
+  const sh=x.vis==='opptatt'?'opt-'+id:null;
   sheet(`<div class="eyebrow">${dayName(k)} ${parseYmd(k).getDate()}. ${MONTHS[parseYmd(k).getMonth()]}${x.time?' · kl. '+esc(x.time):''}</div><h2>${esc(x.text)}</h2>
   <p class="muted small" style="margin:4px 0 14px">${x.place?'📍 '+esc(x.place)+'. ':''}${x.repeat?'↻ Gjentas '+repeatLabel(x)+'. ':''}${x.remind?'🔔 Påminnelse '+REMIND[x.remind]+'. ':''}${x.src?`Hentet fra ${esc(x.srcName||'en kalenderlenke')}. Endringer gjøres der og kommer hit av seg selv.`:'Lagt inn av '+esc(mname(x.by))+'.'}</p>
   <div class="field" style="margin-bottom:12px"><label for="am">Påminnelse</label><select class="select" id="am">${Object.entries(REMIND).map(([v,t])=>`<option value="${v}" ${+v===(x.remind||0)?'selected':''}>${t}</option>`).join('')}</select></div>
@@ -532,8 +545,8 @@ function eventActions(id,k){const x=findItem(id);if(!x)return;
   <p class="muted small" style="margin:0 0 12px">Virker for Google-kalender og Samsung-kalender som er koblet til Google-kontoen.</p>
   <div class="stack" style="gap:8px">${x.src?`<button class="btn line block" id="d1">Skjul denne gangen</button>`:x.repeat?`<button class="btn line block" id="d1">Fjern bare denne gangen</button><button class="btn line block" id="da">Fjern alle gangene</button>`:`<button class="btn line block" id="da">Fjern avtalen</button>`}</div>`,()=>{
     $('#am').onchange=()=>{safe(saveItem(id,Object.assign({},x,{remind:+$('#am').value})));toast('Påminnelsen er endret')};
-    const one=$('#d1');if(one)one.onclick=()=>{safe(saveItem(id,Object.assign({},x,{skip:(x.skip||[]).concat(k)})));if(!x.private&&!x.src)act(`avlyste «${x.text}» ${dayName(k)} ${parseYmd(k).getDate()}.`);closeSheet()};
-    const all=$('#da');if(all)all.onclick=()=>{safe(removeItem(id));if(!x.private)act(`fjernet «${x.text}»${x.repeat?' (alle gangene)':''}`);closeSheet()}})}
+    const one=$('#d1');if(one)one.onclick=()=>{safe(saveItem(id,Object.assign({},x,{skip:(x.skip||[]).concat(k)})));if(sh)safe(saveItem(sh,busyOf(Object.assign({},x,{skip:(x.skip||[]).concat(k)}),id)));if(!x.private&&!x.src)act(`avlyste «${x.text}» ${dayName(k)} ${parseYmd(k).getDate()}.`);closeSheet()};
+    const all=$('#da');if(all)all.onclick=()=>{safe(removeItem(id));if(sh)safe(removeItem(sh));if(!x.private)act(`fjernet «${x.text}»${x.repeat?' (alle gangene)':''}`);closeSheet()}})}
 
 /* ---------- calendar: Google link + import from .ics ---------- */
 function googleLink(x,k){const d=k.replace(/-/g,'');let dates;

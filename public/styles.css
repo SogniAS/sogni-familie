@@ -259,3 +259,16 @@ details.help li{margin:2px 0}
 .kind{margin:-4px 0 0;font-weight:700}
 .kind.ok{color:#3f7a4a}.kind.warn{color:var(--muted)}.kind.bad{color:var(--rose)}
 a.btn{display:block;text-align:center;text-decoration:none}
+
+/* farge på avtaler og hvem som ser dem */
+.evcol{box-shadow:inset 4px 0 0 var(--evc,var(--soft));padding-left:12px;border-radius:6px}
+.card.evcol{box-shadow:inset 5px 0 0 var(--evc,var(--soft)),var(--shadow);padding-left:18px;border-radius:var(--r)}
+.flabel{font-size:13px;font-weight:700;color:var(--head)}
+.swatches{display:flex;gap:8px;flex-wrap:wrap}
+.swb{width:34px;height:34px;border-radius:50%;border:2px solid var(--surface);box-shadow:0 0 0 1px var(--line);padding:0}
+.swb.auto{width:auto;padding:0 12px;border-radius:17px;background:var(--fill);font-size:13px;font-weight:700;color:var(--head)}
+.swb[aria-pressed="true"]{box-shadow:0 0 0 3px var(--ink)}
+.vis{display:flex;flex-direction:column;gap:6px}
+.vis button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 12px;color:var(--ink)}
+.vis button small{color:var(--muted);font-size:13px}
+.vis button[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:var(--accent-soft)}
