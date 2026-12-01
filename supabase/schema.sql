@@ -196,3 +196,30 @@ grant usage, select on all sequences in schema public to authenticated, service_
 grant execute on all functions in schema public to authenticated;
 alter default privileges in schema public grant select, insert, update, delete on tables to authenticated;
 alter default privileges in schema public grant all on tables to service_role;
+
+-- Slett kontoen min (kreves av Google Play og App Store) ---------------------
+-- Eier du en familie der andre også logger inn, får den som ble med først eierskapet, så familien ikke forsvinner for de andre.
+-- Er du alene om innlogging i familien, slettes hele familien med alt innhold.
+-- Dine private avtaler og kalenderlenker slettes. Navnet ditt blir liggende i familien som en person uten innlogging, til familien fjerner det.
+create or replace function public.delete_my_account()
+returns void language plpgsql security definer set search_path = public, auth as $$
+declare u uuid := auth.uid(); r record; heir uuid;
+begin
+  if u is null then raise exception 'not_signed_in'; end if;
+  for r in select id from public.families where owner_user = u loop
+    select m.user_id into heir from public.members m
+      where m.family_id = r.id and m.user_id is not null and m.user_id <> u
+      order by m.created_at limit 1;
+    if heir is null then
+      delete from public.families where id = r.id;
+    else
+      update public.families set owner_user = heir where id = r.id;
+    end if;
+  end loop;
+  delete from public.items where owner_user = u;
+  delete from public.feeds where owner_user = u;
+  update public.members set user_id = null where user_id = u;
+  delete from auth.users where id = u;
+end $$;
+revoke all on function public.delete_my_account() from public, anon;
+grant execute on function public.delete_my_account() to authenticated;

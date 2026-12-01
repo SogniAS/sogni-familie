@@ -53,6 +53,8 @@ function ago(t){const s=(Date.now()-t)/1000;if(s<60)return 'nå nettopp';if(s<36
 
 /* ---------- storage: Supabase (database + realtime) ---------- */
 let SB=null,USER=null,SAMPLE=null,IMGOK=false;const DB=true,UID=true;
+// Åpnet fra appen i Google Play (TWA) eller App Store? Da må betaling gå gjennom appbutikken.
+const IN_STORE_APP=(()=>{try{const sp=new URLSearchParams(location.search).get('kilde');if(sp==='android'||sp==='ios'||document.referrer.startsWith('android-app://'))localStorage.setItem('sogni-kilde',sp||'android');return !!localStorage.getItem('sogni-kilde')}catch(e){return false}})();
 const q=async p=>{const {data,error}=await p;if(error)throw error;return data};
 const RELOAD=new Set();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')RELOAD.forEach(f=>f())});
@@ -223,7 +225,23 @@ $('#bell').onclick=()=>{const last=ls.get(seenKey(),0);
   ${S.acts.length?S.acts.map(a=>{const m=member(a.by);return `<div class="actrow ${a.by!==S.mid&&a.at>last?'new':''}"><span class="avatar av-sm" style="background:${m?m.color:'var(--soft)'}">${esc(initials(mname(a.by)))}</span><div style="min-width:0"><div><b>${a.by===S.mid?'Du':esc(mname(a.by))}</b> ${esc(a.text)}</div><div class="muted small">${ago(a.at)}</div></div></div>`}).join(''):'<p class="empty">Ingen varsler ennå.</p>'}`);
   ls.set(seenKey(),Date.now());badge()};
 $('#meBtn').onclick=()=>{const m=me();sheet(`<h2>${esc(m.name)}</h2><p class="muted" style="margin:0 0 14px">Du er logget inn i ${esc(S.fam.name)}.</p>
-  <p class="muted small" style="margin:-8px 0 14px">${esc(USER&&USER.email||'')}</p><div class="stack"><button class="btn line block" id="lo">Logg ut</button></div>`,()=>{$('#lo').onclick=logout})};
+  <p class="muted small" style="margin:-8px 0 14px">${esc(USER&&USER.email||'')}</p><div class="stack"><button class="btn line block" id="lo">Logg ut</button></div>
+  <p class="small" style="margin:16px 0 0;text-align:center"><a href="/personvern.html" target="_blank" rel="noopener">Personvern</a> · <a href="/vilkar.html" target="_blank" rel="noopener">Vilkår</a> · <a href="mailto:post@sogni.no">Kontakt oss</a></p>
+  <p style="margin:10px 0 0;text-align:center"><button class="link small" id="del">Slett kontoen min</button></p>`,()=>{$('#lo').onclick=logout;$('#del').onclick=deleteAccountSheet})};
+function deleteAccountSheet(){const owner=S.fam&&S.fam.owner===(USER&&USER.id);const others=S.fam?S.fam.members.filter(x=>x.user_id&&x.user_id!==(USER&&USER.id)).length:0;
+  sheet(`<h2>Slette kontoen din?</h2><p class="muted" style="margin:0 0 10px">Kontoen din og e-postadressen din slettes for godt. Det kan ikke angres.</p>
+  <ul class="muted small" style="margin:0 0 12px;padding-left:18px"><li>Dine private avtaler og kalenderlenker slettes.</li>
+  ${owner&&!others?'<li><b>Du er den eneste som logger inn i familien, så hele familien slettes med alt innhold.</b></li>':'<li>Det du har delt med familien, blir liggende hos dem. Navnet ditt blir stående til familien fjerner det.</li>'}
+  ${owner&&others?'<li>Den som ble med i familien først etter deg, blir ny eier av familien.</li>':''}
+  <li>Har du abonnement gjennom Google Play eller App Store, må du også si det opp der.</li></ul>
+  <div class="field"><label for="delc">Skriv SLETT for å bekrefte</label><input class="input" id="delc" autocomplete="off" autocapitalize="characters"></div>
+  <p class="err small" id="delerr" hidden></p>
+  <div class="stack"><button class="btn block" id="delok" style="background:#b3261e;border-color:#b3261e">Slett kontoen min</button><button class="btn line block" id="delno">Avbryt</button></div>`,()=>{
+    $('#delno').onclick=closeSheet;
+    $('#delok').onclick=async()=>{if(($('#delc').value||'').trim().toUpperCase()!=='SLETT'){$('#delerr').hidden=false;$('#delerr').textContent='Skriv SLETT i feltet først.';return}
+      const b=$('#delok');b.disabled=true;b.textContent='Sletter …';
+      try{await q(SB.rpc('delete_my_account'));closeSheet();S.unsubs.forEach(u=>{try{u()}catch(e){}});S.unsubs=[];S.fam=null;try{await SB.auth.signOut({scope:'local'})}catch(e){}try{localStorage.clear()}catch(e){}welcome();toast('Kontoen din er slettet. Takk for at du brukte SOGNI.')}
+      catch(e){b.disabled=false;b.textContent='Slett kontoen min';$('#delerr').hidden=false;$('#delerr').textContent='Klarte ikke å slette kontoen. Prøv igjen, eller skriv til post@sogni.no.'}}})}
 async function logout(){closeSheet();S.unsubs.forEach(u=>{try{u()}catch(e){}});S.unsubs=[];S.fam=null;try{await SB.auth.signOut()}catch(e){}welcome()}
 
 /* ---------- tabs ---------- */
@@ -765,7 +783,7 @@ function upgradeSheet(full){const n=S.fam.members.length;
   const rows=[...Array(PRICE.max)].map((_,i)=>i+1).filter(k=>k>=PRICE.incl);
   sheet(`<h2>${full?'Familien er full':'Slik er prisen'}</h2><p class="muted" style="margin:0 0 12px">${full?`En familie kan ha opptil ${PRICE.max} personer.`:`${PRICE.base} kr i måneden dekker ${PRICE.incl} personer, for eksempel ${PRICE.inclText}. Hver person ekstra koster ${PRICE.extra} kr i måneden. Alle får alt: felles uke, handleliste, gjøremål, middager, oppskrifter og varsler.`}</p>
   <div class="box" style="padding:4px 14px"><div class="list">${rows.map(k=>`<div class="item" style="${k===n?'font-weight:700;color:var(--head)':''}"><span class="txt">${k} personer${k===n?' (dere nå)':''}</span><span style="font-variant-numeric:tabular-nums">${priceFor(k)} kr/mnd</span></div>`).join('')}</div></div>
-  <p class="muted small" style="margin:12px 0 0">Betaling med kort og Vipps settes opp før lansering.</p>`)}
+  <p class="muted small" style="margin:12px 0 0">${IN_STORE_APP?'Abonnementet kjøpes og sies opp i appbutikken der du lastet ned appen.':'Betaling med kort og Vipps settes opp før lansering.'}</p>`)}
 
 /* ---------- start ---------- */
 // Aldri en tom skjerm: vis hva som skjer hvis appen ikke kommer i gang.

@@ -1,0 +1,50 @@
+{
+  "packageId": "no.sogni.familie",
+  "host": "app.sogni.no",
+  "name": "SOGNI Familieplanlegger",
+  "launcherName": "SOGNI",
+  "display": "standalone",
+  "themeColor": "#F8F5F0",
+  "themeColorDark": "#1F1A17",
+  "navigationColor": "#F8F5F0",
+  "navigationColorDark": "#1F1A17",
+  "navigationDividerColor": "#F8F5F0",
+  "navigationDividerColorDark": "#1F1A17",
+  "backgroundColor": "#F8F5F0",
+  "enableNotifications": true,
+  "startUrl": "/?kilde=android",
+  "iconUrl": "https://app.sogni.no/icons/icon-512.png",
+  "maskableIconUrl": "https://app.sogni.no/icons/icon-maskable-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./sogni-upload.keystore",
+    "alias": "sogni"
+  },
+  "appVersionCode": 1,
+  "shortcuts": [],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://app.sogni.no/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {
+    "playBilling": {
+      "enabled": true
+    }
+  },
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": false,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "minSdkVersion": 21,
+  "orientation": "portrait",
+  "fingerprints": [],
+  "additionalTrustedOrigins": [
+    "sogni-familie.pages.dev"
+  ],
+  "retainedBundles": [],
+  "protocolHandlers": [],
+  "fileHandlers": [],
+  "launchHandlerClientMode": "",
+  "displayOverride": []
+}
