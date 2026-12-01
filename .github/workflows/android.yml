@@ -1,0 +1,38 @@
+# Bygger Android-appen (Google Play) fra android/-mappen.
+# Resultatet er en usignert .aab. Den signeres med opplastingsnøkkelen (som ikke ligger i GitHub) før den lastes opp i Play Console.
+name: Bygg Android-app
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'android/**'
+      - '.github/workflows/android.yml'
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Bygg .aab
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon bundleRelease
+          ls -la app/build/outputs/bundle/release/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sogni-android-usignert
+          path: android/app/build/outputs/bundle/release/*.aab
+      - name: Legg den usignerte filen på grenen android-bygg
+        run: |
+          mkdir /tmp/ut && cp android/app/build/outputs/bundle/release/*.aab /tmp/ut/sogni-usignert.aab
+          cd /tmp/ut && git init -q && git checkout -q -b android-bygg
+          git config user.name "github-actions" && git config user.email "github-actions@users.noreply.github.com"
+          echo "Bygget fra ${GITHUB_SHA} (${GITHUB_REF_NAME})" > BYGG.txt
+          git add . && git commit -qm "Android-bygg fra ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" android-bygg

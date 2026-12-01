@@ -1,0 +1,15 @@
+{
+  "name": "sogni-ios",
+  "version": "1.0.0",
+  "description": "iPhone-appen (App Store) for SOGNI Familieplanlegger",
+  "scripts": {
+    "sync": "cap sync ios"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "@capacitor/cli": "^7.6.11",
+    "@capacitor/core": "^7.6.11",
+    "@capacitor/ios": "^7.6.11"
+  },
+  "private": true
+}

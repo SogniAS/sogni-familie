@@ -1,0 +1,24 @@
+# Sjekker at iPhone-appen bygger (uten signering). Selve App Store-bygget lages i Codemagic (codemagic.yaml).
+name: Sjekk iPhone-app
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'ios-app/**'
+      - '.github/workflows/ios.yml'
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Installer og kopier nettfilene
+        working-directory: ios-app
+        run: |
+          npm ci
+          npx cap sync ios
+      - name: Bygg for simulator
+        working-directory: ios-app/ios/App
+        run: xcodebuild -project App.xcodeproj -scheme App -sdk iphonesimulator -configuration Release -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -30

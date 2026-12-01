@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "no.sogni.familie",
+      "sha256_cert_fingerprints": [
+        "17:75:C6:EA:64:E6:12:E5:2F:28:45:6C:FA:6B:6B:FC:9B:C3:B8:0A:65:95:90:06:1F:0A:77:1D:A0:6B:40:22"
+      ]
+    }
+  }
+]
