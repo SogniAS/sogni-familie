@@ -30,7 +30,7 @@ export async function syncFeed(feed, { rest, today = ICS.todayOslo(), now = Date
 }
 
 export default async function runSync(env = process.env) {
-  const base = env.SUPABASE_URL, key = env.SUPABASE_SERVICE_ROLE_KEY;
+  const base = String(env.SUPABASE_URL || '').trim().replace(/\/+$/, '').replace(/\/rest\/v1$/, '').replace(/\/+$/, ''), key = env.SUPABASE_SERVICE_ROLE_KEY;
   if (!base || !key) { console.log('feeds-sync: SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY mangler'); return; }
   const rest = async (method, path, body, prefer) => {
     const r = await fetch(`${base}/rest/v1/${path}`, { method, body: body ? JSON.stringify(body) : undefined,

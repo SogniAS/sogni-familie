@@ -8,7 +8,7 @@ import { VAPID_PUBLIC } from './vapid.mjs';
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json' } });
 
 export default async function notify(request, env, deps = {}) {
-  const base = env.SUPABASE_URL, key = env.SUPABASE_SERVICE_ROLE_KEY, priv = env.VAPID_PRIVATE_KEY;
+  const base = String(env.SUPABASE_URL || '').trim().replace(/\/+$/, '').replace(/\/rest\/v1$/, '').replace(/\/+$/, ''), key = env.SUPABASE_SERVICE_ROLE_KEY, priv = env.VAPID_PRIVATE_KEY;
   if (!base || !key || !priv) return json({ ok: false, error: 'not_configured' }, 503);
   let b; try { b = await request.json(); } catch (e) { return json({ ok: false }, 400); }
   const rest = deps.rest || (async (method, path, body, prefer) => {
