@@ -223,3 +223,31 @@ begin
 end $$;
 revoke all on function public.delete_my_account() from public, anon;
 grant execute on function public.delete_my_account() to authenticated;
+
+-- Del barnets plan med den andre forelderen -----------------------------------
+-- En hemmelig lenke viser BARE barnets egne avtaler og hvor barnet bor. Ingenting annet fra familien.
+create table if not exists public.child_links (
+  token      text primary key check (char_length(token) between 24 and 64),
+  family_id  uuid not null references public.families(id) on delete cascade,
+  member_id  uuid not null references public.members(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  unique (member_id)
+);
+alter table public.child_links enable row level security;
+drop policy if exists cl_all on public.child_links;
+create policy cl_all on public.child_links for all
+  using (public.is_member(family_id)) with check (public.is_member(family_id));
+grant select, insert, delete on public.child_links to authenticated;
+
+create or replace function public.child_plan(t text)
+returns json language sql stable security definer set search_path = public as $$
+  select json_build_object('name', m.name, 'color', m.color,
+    'items', coalesce((select json_agg(i.data) from public.items i
+      where i.family_id = l.family_id and not i.private
+        and ((i.type = 'event' and i.data->>'who' = m.id::text and coalesce(i.data->>'busy','false') <> 'true')
+          or (i.type = 'note' and i.data->>'kind' = 'homes' and i.data->>'who' = m.id::text))), '[]'::json))
+  from public.child_links l join public.members m on m.id = l.member_id
+  where l.token = t and l.family_id = m.family_id;
+$$;
+revoke all on function public.child_plan(text) from public;
+grant execute on function public.child_plan(text) to anon, authenticated;

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Barnets plan · SOGNI</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#f8f5f0">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&display=swap">
+<link rel="stylesheet" href="/styles.css">
+<style>body{margin:0}.wrap{padding-top:20px;padding-bottom:40px}.day{margin-top:14px}.day h3{font-size:15px;margin:0 0 6px;color:var(--head)}.ev{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.ev b{min-width:48px}</style>
+</head>
+<body>
+<main class="wrap" id="v"><p class="muted">Henter planen …</p></main>
+<script src="/config.js"></script>
+<script>
+(async()=>{
+  const v=document.getElementById('v'),C=window.SOGNI_CONFIG||{},t=new URLSearchParams(location.search).get('t')||'';
+  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const DAYS=['søndag','mandag','tirsdag','onsdag','torsdag','fredag','lørdag'],MON=['januar','februar','mars','april','mai','juni','juli','august','september','oktober','november','desember'];
+  const pad=n=>String(n).padStart(2,'0'),ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+  const P=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)},add=(k,n)=>{const d=P(k);d.setDate(d.getDate()+n);return ymd(d)};
+  const fail=m=>{v.innerHTML=`<div class="eyebrow">SOGNI · familieplanlegger</div><h2>Fant ikke planen</h2><p class="muted">${m}</p>`};
+  if(!/^[a-f0-9]{24,64}$/.test(t))return fail('Lenken er ikke riktig. Be om en ny lenke.');
+  let r;try{const res=await fetch(C.supabaseUrl+'/rest/v1/rpc/child_plan',{method:'POST',headers:{apikey:C.supabaseAnonKey,'content-type':'application/json'},body:JSON.stringify({t})});r=await res.json()}catch(e){return fail('Fikk ikke kontakt. Prøv igjen om litt.')}
+  if(!r||!r.name)return fail('Lenken er stoppet eller finnes ikke lenger. Be om en ny lenke.');
+  const occ=(x,k)=>{if(x.skip&&x.skip.includes(k))return false;if(!x.repeat)return x.date===k;if(k<x.date)return false;const df=Math.round((P(k)-P(x.date))/864e5),dw=(P(k).getDay()+6)%7;return x.repeat==='daily'||(x.repeat==='weekdays'&&dw<5)||(x.repeat==='weekly'&&df%7===0)||(x.repeat==='biweekly'&&df%14===0)};
+  const H=r.items.find(x=>x.kind==='homes'),ev=r.items.filter(x=>x.type==='event'&&!x.done);
+  const base=k=>{const d=Math.floor((P(k)-P(H.start))/864e5),p=Math.floor(d/(H.len||7));return((p%2)+2)%2===0?H.a:H.b};
+  const at=k=>{const e=(H.ex||[]).find(e=>k>=e.from&&k<=e.to);return e?(e.at==='b'?H.b:H.a):base(k)};
+  const today=ymd(new Date()),nice=k=>{const d=P(k);return DAYS[d.getDay()]+' '+d.getDate()+'. '+MON[d.getMonth()]};
+  let home='';if(H){const now=at(today);let nx=null;for(let i=1;i<=150&&!nx;i++){const d=add(today,i);if(at(d)!==now)nx=d}
+    const to=nx&&at(nx),h=nx&&((H.hand||{})[to===H.a?'a':'b']||{});
+    home=`<div class="card" style="gap:4px;margin-top:12px"><b>🏠 ${esc(r.name)} er hos ${esc(now)} nå</b>${nx?`<span class="small">Flytter til ${esc(to)} ${nice(nx)}${h.who?`. ${esc(h.who)} henter${h.where?' på '+esc(h.where.toLowerCase()):''}${h.time?' kl. '+esc(h.time):''}`:''}.</span>`:''}
+      ${(H.ex||[]).filter(e=>e.to>=today).map(e=>`<span class="small muted">${esc(e.why||'Bytte')}: ${nice(e.from)}${e.to!==e.from?' – '+nice(e.to):''} hos ${esc(e.at==='b'?H.b:H.a)}</span>`).join('')}</div>`}
+  let days='';for(let i=0;i<28;i++){const k=add(today,i),l=ev.filter(x=>occ(x,k)).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));
+    if(l.length)days+=`<section class="day"><h3>${i===0?'I dag':i===1?'I morgen':nice(k)}${H?` <span class="muted small">· hos ${esc(at(k))}</span>`:''}</h3>${l.map(x=>`<div class="ev"><b>${esc(x.time||'')}</b><span>${esc(x.text)}${x.place?`<br><small class="muted">${esc(x.place)}</small>`:''}</span></div>`).join('')}</section>`}
+  v.innerHTML=`<div class="eyebrow">SOGNI · familieplanlegger</div><h2 style="margin:4px 0 0">Planen til ${esc(r.name)}</h2>
+    <p class="muted small" style="margin:6px 0 0">Du ser bare ${esc(r.name)}s avtaler og hvor ${esc(r.name)} bor. Planen er alltid oppdatert når du åpner lenken.</p>${home}
+    ${days||'<p class="muted" style="margin-top:16px">Ingen avtaler de neste fire ukene.</p>'}
+    <p class="muted small" style="margin-top:28px">Laget med SOGNI familieplanlegger</p>`;
+})();
+</script>
+</body>
+</html>

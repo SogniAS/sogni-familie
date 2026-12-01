@@ -664,8 +664,21 @@ function homesPage(el,back){const l=homesAll(),k=ymd(new Date());
   $('#hadd').onclick=()=>homesSheet(null,(S.fam.members.find(m=>!m.user_id)||S.fam.members[0]).id);
   el.querySelectorAll('[data-hm]').forEach(b=>b.onclick=()=>homesSheet(findItem(b.dataset.hm)));
   el.querySelectorAll('[data-hx]').forEach(b=>b.onclick=()=>exSheet(findItem(b.dataset.hx)));
-  el.querySelectorAll('[data-hsh]').forEach(b=>b.onclick=()=>typeof shareChild==='function'?shareChild(b.dataset.hsh):toast('Kommer snart'));
+  el.querySelectorAll('[data-hsh]').forEach(b=>b.onclick=()=>shareChild(b.dataset.hsh));
   el.querySelectorAll('[data-exd]').forEach(b=>b.onclick=()=>{const [id,f,t]=b.dataset.exd.split('|'),x=findItem(id);safe(saveItem(x.id,Object.assign({},x,{ex:(x.ex||[]).filter(e=>!(e.from===f&&e.to===t)),at:Date.now()})))})}
+/* ---------- del barnets plan med den andre forelderen (tabell child_links, side /barn.html) ---------- */
+async function shareChild(mid){const m=member(mid);if(!m)return;let tok=null;
+  try{const r=await q(SB.from('child_links').select('token').eq('member_id',mid));tok=r&&r[0]&&r[0].token}catch(e){toast('Deling må slås på i lagringen først.');return}
+  const link=()=>location.origin+'/barn.html?t='+tok;
+  sheet(`<h2>Del ${esc(m.name)}s plan</h2><p class="muted small" style="margin:0 0 12px">Den andre forelderen får en lenke som viser <b>bare</b> ${esc(m.name)}s egne avtaler og hvor ${esc(m.name)} bor. Ingenting annet fra familien. De trenger ikke appen.</p>
+    <div id="shb" class="stack"></div>`,()=>{const draw=()=>{$('#shb').innerHTML=tok?`<button class="btn block" id="shs">📨 Send lenken</button><button class="btn line block" id="shc">Kopier lenken</button><button class="btn ghost block" id="shx">Stopp deling</button><p class="muted small" style="margin:0">Stopper du delingen, virker ikke lenken lenger.</p>`
+      :`<button class="btn block" id="shn">Lag lenke</button><p class="muted small" style="margin:0">Avtaler for hele familien («Alle») og private ting vises aldri.</p>`;
+    const n=$('#shn');if(n)n.onclick=async()=>{const a=new Uint8Array(16);crypto.getRandomValues(a);const t=[...a].map(b=>b.toString(16).padStart(2,'0')).join('');
+      try{await q(SB.from('child_links').insert({token:t,family_id:S.fid,member_id:mid}));tok=t;act(`delte planen til ${m.name} med en lenke`);draw()}catch(e){toast('Klarte ikke å lage lenken. Deling må kanskje slås på i lagringen først.')}};
+    const s=$('#shs');if(s)s.onclick=async()=>{const txt=`Her er planen til ${m.name}: avtaler og hvor ${m.name} bor. `;try{if(navigator.share){await navigator.share({title:'Planen til '+m.name,text:txt,url:link()});return}}catch(e){if(e&&e.name==='AbortError')return}
+      try{await navigator.clipboard.writeText(link());toast('Lenken er kopiert. Lim den inn i SMS eller Messenger.')}catch(e){toast(esc(link()))}};
+    const c=$('#shc');if(c)c.onclick=async()=>{try{await navigator.clipboard.writeText(link());toast('Lenken er kopiert')}catch(e){toast(esc(link()))}};
+    const x=$('#shx');if(x)x.onclick=async()=>{try{await q(SB.from('child_links').delete().eq('token',tok));tok=null;toast('Delingen er stoppet');draw()}catch(e){toast('Klarte ikke å stoppe delingen. Prøv igjen.')}}};draw()})}
 /* ---------- ønskelister: notat 'wish-<mid>' kind:'wish' {who, list:[{t,u,got}]}. Den som ønsker ser ikke hvem som kjøper. ---------- */
 const wishOf=who=>findItem('wish-'+who)||{type:'note',kind:'wish',text:'Ønskeliste',who,list:[]};
 async function saveWish(w,list){try{await saveItem('wish-'+w.who,Object.assign({},w,{list,by:S.mid,at:Date.now()}))}catch(e){toast('Ønskelisten ble ikke lagret. Notater og lister må slås på i lagringen først.')}}
