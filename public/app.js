@@ -93,7 +93,7 @@ const Back={
 };
 
 /* ---------- state ---------- */
-const S={tw:null,wwho:null,iwho:null,rwho:null,dev:null,selDay:null,listSeg:'handle',hub:null,pack:null,cal:(()=>{try{const v=JSON.parse(localStorage.getItem('sogni_cal'));return ['dag','uke','mnd','ar'].includes(v)?v:'ar'}catch(e){return 'ar'}})(),month:null,year:new Date().getFullYear(),fid:null,mid:null,fam:null,items:[],priv:[],fr:[],acts:[],feeds:[],tab:'idag',week:0,todoWho:'alle',dinMonth:new Date().getMonth()+1,seen:null,unsubs:[],loaded:{fam:false,items:false,acts:false}};
+const S={tw:null,wwho:null,iwho:null,rwho:null,dev:null,selDay:null,listSeg:'handle',hub:null,pack:null,cal:'mnd',month:null,year:new Date().getFullYear(),fid:null,mid:null,fam:null,items:[],priv:[],fr:[],acts:[],feeds:[],tab:'idag',week:0,todoWho:'alle',dinMonth:new Date().getMonth()+1,seen:null,unsubs:[],loaded:{fam:false,items:false,acts:false}};
 const me=()=>S.fam&&S.fam.members.find(m=>m.id===S.mid);
 const member=id=>S.fam&&S.fam.members.find(m=>m.id===id);
 const mname=id=>{const m=member(id);return m?m.name:'Noen'};
@@ -258,7 +258,9 @@ function deleteAccountSheet(){const owner=S.fam&&S.fam.owner===(USER&&USER.id);c
 async function logout(){closeSheet();S.unsubs.forEach(u=>{try{u()}catch(e){}});S.unsubs=[];S.fam=null;try{await SB.auth.signOut()}catch(e){}welcome()}
 
 /* ---------- tabs ---------- */
-document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+// Kalenderen åpner alltid på måned og dagen i dag.
+const calToday=()=>{S.cal='mnd';S.month=null;S.selDay=ymd(new Date());S.week=0;S.year=new Date().getFullYear()};
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{if(b.dataset.tab==='uke')calToday();setTab(b.dataset.tab)});
 function setTab(t){S.tab=t;document.querySelectorAll('.tab').forEach(b=>b.toggleAttribute('aria-current',b.dataset.tab===t)||b.dataset.tab===t&&b.setAttribute('aria-current','page'));
   document.querySelectorAll('.tab').forEach(b=>{if(b.dataset.tab===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   if(!S.fam){S.mounted=null;return}VIEWS[t].mount($('#view'));S.mounted=t;paint();window.scrollTo(0,0)}
@@ -296,7 +298,7 @@ uke:{
       S.yScroll=true;$('#wpick').onchange=e=>{if(e.target.value)goWeek(e.target.value)};
       $('#yp').onclick=()=>{S.year--;setTab('uke')};$('#yn').onclick=()=>{S.year++;setTab('uke')};const y0=$('#y0');if(y0)y0.onclick=()=>{S.year=new Date().getFullYear();setTab('uke')};}
     else{el.innerHTML=seg+weekNav()+`<div class="wstrip" id="wstrip" role="tablist" aria-label="Dager i uka"></div><div id="calm"></div><div class="stack" id="days"></div><button class="btn line block" id="wprint" style="margin-top:14px">🖨️ Skriv ut uka</button>`;bindWeekNav();$('#wprint').onclick=printSheet}
-    el.querySelectorAll('[data-cal]').forEach(b=>b.onclick=()=>{S.cal=b.dataset.cal;ls.set('sogni_cal',S.cal);const t=ymd(new Date());S.selDay=t;S.week=0;S.month=null;S.year=new Date().getFullYear();setTab('uke');window.scrollTo(0,0)})},
+    el.querySelectorAll('[data-cal]').forEach(b=>b.onclick=()=>{S.cal=b.dataset.cal;const t=ymd(new Date());S.selDay=t;S.week=0;S.month=null;S.year=new Date().getFullYear();setTab('uke');window.scrollTo(0,0)})},
   paint(){if(S.cal==='ar')return paintYear();if(S.cal==='mnd')return paintMonth();const today=ymd(new Date());const ev=items('event'),td=items('todo'),dn=items('dinner');
     const W=weekDays(S.week),WK=W.map(ymd);if(!WK.includes(S.selDay))S.selDay=WK.includes(today)?today:WK[0];
     $('#wstrip').innerHTML=W.map((d,i)=>{const k=WK[i],h=holidays(d.getFullYear())[k],sd=schoolDay(k),n=ev.filter(x=>occurs(x,k)).length+td.filter(x=>x.date===k).length;
@@ -884,7 +886,7 @@ function paintMonth(){const [y,m]=S.month,today=ymd(new Date()),hol=holidays(y),
   for(let i=1;i<=n;i++){const k=y+'-'+pad(m+1)+'-'+pad(i),dow=(lead+i-1)%7,e=ev.filter(x=>occurs(x,k)).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99')),c=e.length+td.filter(x=>x.date===k&&!x.done).length,sd=schoolDay(k),bd=bdayOn(k).length;
     cells+=`<button class="mc${k===today?' today':''}${hol[k]||dow===6?' red':''}${sd&&sd.off?' ferie':''}" data-md="${k}" aria-label="${longDate(k)}${hol[k]?', '+hol[k]:''}${c?', '+c+' ting':''}"><span class="n">${i}</span>${bd?'<span class="mb">🎂</span>':''}${e.slice(0,2).map(x=>`<span class="me" style="border-color:${evColor(x)}">${esc(x.text)}</span>`).join('')}${c>2?`<span class="mm">+${c-2}</span>`:''}</button>`}
   $('#mbig').innerHTML=cells;
-  $('#mbig').querySelectorAll('[data-md]').forEach(b=>b.onclick=()=>{S.cal='dag';ls.set('sogni_cal','dag');S.selDay=b.dataset.md;setTab('uke');window.scrollTo(0,0)})}
+  $('#mbig').querySelectorAll('[data-md]').forEach(b=>b.onclick=()=>{S.cal='dag';S.selDay=b.dataset.md;setTab('uke');window.scrollTo(0,0)})}
 function paintYear(){const y=S.year,today=ymd(new Date()),hol=holidays(y),ev=items('event');
   const busy={},sk={};const start=new Date(y,0,1);for(let d=new Date(start);d.getFullYear()===y;d.setDate(d.getDate()+1)){const k=ymd(d);if(ev.some(x=>(!x.repeat||x.repeat==='weekly'||x.repeat==='biweekly'?occurs(x,k):false)))busy[k]=1;const sd=schoolDay(k);if(sd&&sd.off)sk[k]=sd.name}
   $('#months').innerHTML=MONTHS.map((mn,m)=>{const first=new Date(y,m,1),lead=(first.getDay()+6)%7,n=new Date(y,m+1,0).getDate();
