@@ -122,11 +122,13 @@ function banner(text){$('#banner').hidden=!text;$('#bannerText').textContent=tex
 /* ---------- login ---------- */
 function logoBlock(){return `<div class="stack" style="gap:6px;margin-bottom:28px"><div class="logo">SOGNI</div><div class="tagline">dream it, plan it, live it</div><div class="eyebrow" style="margin-top:14px">Familieplanlegger</div></div>`}
 function showAuth(html){$('#app').hidden=true;const a=$('#auth');a.hidden=false;a.innerHTML=`<div class="auth">${logoBlock()}${html}</div>`;return a}
-const inviteCode=()=>{try{return (new URLSearchParams(location.search).get('kode')||'').toUpperCase().slice(0,6)}catch(e){return ''}};
+// Invitasjonskoden huskes en uke, så den ikke forsvinner om innloggingen åpner appen på nytt.
+const inviteCode=()=>{try{const u=(new URLSearchParams(location.search).get('kode')||'').toUpperCase().slice(0,6);if(u){localStorage.setItem('sogni_inv',JSON.stringify({c:u,t:Date.now()}));return u}
+  const s=JSON.parse(localStorage.getItem('sogni_inv')||'null');return s&&Date.now()-s.t<7*864e5?s.c:''}catch(e){return ''}};
 function welcome(){
   showAuth(`<form class="stack" id="f">
     <p style="margin:0 0 4px;max-width:34ch">Hele familiens uke på ett sted. Kalender, handleliste, gjøremål og middager, og alle ser endringene med en gang.</p>
-    ${inviteCode()?`<div class="box small">Du er invitert til en familie. Logg inn først, så blir du med.</div>`:''}
+    ${inviteCode()?`<div class="box small">Du er invitert til en familie 🎉 Du trenger ikke laste ned noe. Skriv e-posten din under, så får du en kode på e-post. Etterpå er du med i familien.</div>`:''}
     <div class="field"><label for="em">Din e-post</label><input class="input" id="em" type="email" inputmode="email" autocomplete="email" required placeholder="navn@epost.no"></div>
     <div id="err" class="err" hidden></div>
     <button class="btn block" id="go">Send meg innloggingslenke</button>
@@ -185,7 +187,7 @@ async function afterLogin(){
   if(mine.length&&!inv){enter(mine[0].family_id,mine[0].id);return}
   if(inv&&mine.length){try{const r=await q(SB.rpc('join_family',{fcode:inv,myname:'-'}));if(r.family_id===mine[0].family_id){clearInvite();enter(r.family_id,r.member_id);return}}catch(e){}}
   onboarding()}
-function clearInvite(){try{history.replaceState(null,'',location.pathname)}catch(e){}}
+function clearInvite(){try{history.replaceState(null,'',location.pathname);localStorage.removeItem('sogni_inv')}catch(e){}}
 function onboarding(){const inv=inviteCode();
   showAuth(`<div class="stack">
     <div class="field"><label for="nm">Hva heter du?</label><input class="input" id="nm" required maxlength="24" placeholder="Fornavn" autocomplete="given-name"></div>
@@ -206,7 +208,15 @@ function onboarding(){const inv=inviteCode();
 }
 
 /* ---------- enter the app ---------- */
-function enter(fid,mid){
+/* ---------- legg appen på hjemskjermen (vises én gang for nye i familien) ---------- */
+let installEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e});
+function homeScreenSheet(){const ios=/iPhone|iPad|iPod/.test(navigator.userAgent),sam=/SamsungBrowser/.test(navigator.userAgent);
+  sheet(`<h2>Legg SOGNI på hjemskjermen</h2><p class="muted small" style="margin:0 0 12px">Da ligger appen ved siden av de andre appene dine, og du åpner den med ett trykk. Den er ikke i App Store eller Google Play ennå.</p>
+  ${installEv?'<button class="btn block" id="hsi">Legg til på hjemskjermen</button>':ios?`<ol class="small" style="margin:0;padding-left:18px"><li>Åpne denne siden i <b>Safari</b>.</li><li>Trykk på Del-knappen (firkant med pil opp) nederst.</li><li>Bla ned og velg <b>«Legg til på Hjem-skjerm»</b>.</li><li>Trykk <b>Legg til</b> øverst til høyre.</li></ol>`
+   :sam?`<ol class="small" style="margin:0;padding-left:18px"><li>Trykk på menyen ☰ nederst til høyre.</li><li>Velg <b>«Legg til side på»</b>.</li><li>Velg <b>«Startskjerm»</b>.</li></ol>`
+   :`<ol class="small" style="margin:0;padding-left:18px"><li>Trykk på de tre prikkene ⋮ øverst til høyre i Chrome.</li><li>Velg <b>«Legg til på startskjermen»</b> eller <b>«Installer app»</b>.</li><li>Trykk <b>Installer</b> eller <b>Legg til</b>.</li></ol>`}
+  <button class="btn ghost block" id="hsx" style="margin-top:12px">Ikke nå</button>`,()=>{const i=$('#hsi');if(i)i.onclick=async()=>{try{installEv.prompt();await installEv.userChoice}catch(e){}installEv=null;closeSheet()};$('#hsx').onclick=closeSheet})}
+function enter(fid,mid){if(!isStandalone()&&!ls.get('sogni_hs_shown',false)){ls.set('sogni_hs_shown',true);setTimeout(()=>{if(S.fam)homeScreenSheet()},2500)}
   S.unsubs.forEach(u=>{try{u()}catch(e){}});S.unsubs=[];
   S.fid=fid;S.mid=mid;S.seen=null;S.mounted=null;S.fam=null;S.loaded={fam:false,items:false,acts:false};
   $('#auth').hidden=true;$('#auth').innerHTML='';$('#app').hidden=false;
@@ -470,7 +480,8 @@ hjem:{
       ${card('aarshjul','wheel','Årshjulet','Huskelister for dekkskift, jul, 17. mai, skolestart og mer')}
       ${card('pakk','boat','Hytte og båt',(()=>{const n=packLists().length;return n?`${n} ${n===1?'pakkeliste':'pakkelister'} · kryss av før dere drar`:'Pakkelister for hytta og båten'})())}
       ${card('abonnement','heart','Abonnement',`${priceFor(n)} kr i måneden`)}</div>
-      <button class="btn line block" id="lo" style="margin-top:18px">Logg ut</button>`;
+      ${isStandalone()?'':'<button class="btn ghost block" id="hsb" style="margin-top:18px">📱 Legg appen på hjemskjermen</button>'}
+      <button class="btn line block" id="lo" style="margin-top:${isStandalone()?18:8}px">Logg ut</button>`;{const hb=$('#hsb');if(hb)hb.onclick=homeScreenSheet}
       el.querySelectorAll('[data-hub]').forEach(b=>b.onclick=()=>{if(b.dataset.hub==='pakk'){S.listSeg='pakk';setTab('lister');return}S.hub=b.dataset.hub;paint();window.scrollTo(0,0)});$('#lo').onclick=logout;return}
     const back=`<button class="back" id="hback">‹ Hjem</button>`;
     if(S.hub==='familie'){el.innerHTML=back+`<div class="sechead"><div><div class="eyebrow">Hjem</div><h2>Familien</h2></div></div><div class="stack">
@@ -1101,7 +1112,7 @@ function feedSheet(src){
       try{await Back.addFeed(S.fid,f)}catch(x){err.textContent='Det ble ikke lagret. Prøv igjen.';err.hidden=false;go.disabled=false;go.textContent='Test og koble til';return}
       const r=await syncFeed(f,txt,true);closeSheet();toast(r.ok?`${esc(f.name)} er koblet til. ${r.count} avtaler hentet.`:'Lenken er lagret, men avtalene kom ikke inn ennå. Vi prøver igjen snart.');loadFeeds()}})}
 /* ---------- inviter familien: åpner delingsmenyen på telefonen (SMS, Messenger, WhatsApp) ---------- */
-async function shareInvite(){const link=location.origin+'/?kode='+S.fam.code;const text=`Bli med i ${S.fam.name} i SOGNI familieplanlegger, så har vi felles kalender, handleliste og middager. Trykk på lenken og logg inn med e-posten din. Familiekoden er ${S.fam.code}.`;
+async function shareInvite(){const link=location.origin+'/?kode='+S.fam.code;const text=`Bli med i ${S.fam.name} i SOGNI familieplanlegger, så har vi felles kalender, handleliste og middager! Du trenger ikke laste ned noe fra App Store eller Google Play. 1) Trykk på lenken. 2) Skriv e-posten din og koden du får på e-post. 3) Skriv navnet ditt og trykk «Bli med i familien». Familiekoden er ${S.fam.code}.`;
   if(navigator.share){try{await navigator.share({title:'Bli med i '+S.fam.name,text,url:link});return}catch(e){if(e&&e.name==='AbortError')return}}
   try{await navigator.clipboard.writeText(text+' '+link);toast('Invitasjonen er kopiert. Lim den inn i en SMS eller på Messenger.')}catch(e){sheet(`<h2>Send denne til familien</h2><p class="small" style="user-select:all">${esc(text)} ${esc(link)}</p>`)}}
 const uuid4=()=>'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^Math.random()*16>>c/4).toString(16));
