@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'morning eller sunday'
+        description: 'morning, sunday eller check (sjekker bare nøklene)'
         default: 'morning'
 permissions:
   contents: read

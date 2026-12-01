@@ -79,6 +79,13 @@ export function sundayText(data, mid, today, recipes = []) {
 export default async function runPush(mode, env = process.env, deps = {}) {
   const base = env.SUPABASE_URL, key = env.SUPABASE_SERVICE_ROLE_KEY, priv = env.VAPID_PRIVATE_KEY;
   if (!base || !key || !priv) { console.log('varsler: SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY / VAPID_PRIVATE_KEY mangler'); return { sent: 0 }; }
+  if (mode === 'check') {
+    const { createECDH } = await import('node:crypto');const e = createECDH('prime256v1');e.setPrivateKey(Buffer.from(priv.trim(), 'base64url'));
+    const ok = e.getPublicKey().toString('base64url') === VAPID_PUBLIC;
+    const subs = await (deps.rest || (async (m, p) => { const r = await fetch(`${base}/rest/v1/${p}`, { headers: { apikey: key, ...(key.startsWith('eyJ') ? { authorization: `Bearer ${key}` } : {}) } }); if (!r.ok) throw new Error('supabase ' + r.status); return r.json(); }))('GET', 'items?select=id&type=eq.note&data->>kind=eq.push');
+    console.log(`varsler-sjekk: VAPID-nøkkel ${ok ? 'OK' : 'PASSER IKKE'}, Supabase OK, ${subs.length} telefoner har slått på varsler`);
+    if (!ok) process.exitCode = 1; return { sent: 0 };
+  }
   const webpush = deps.webpush || { async sendNotification(sub, body, o) {
     const st = await sendPush(sub, body, { pub: VAPID_PUBLIC, priv, ttl: o && o.TTL });
     if (st >= 300) { const e = new Error('push ' + st); e.statusCode = st; throw e; } } };
