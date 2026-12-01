@@ -258,7 +258,8 @@ function deleteAccountSheet(){const owner=S.fam&&S.fam.owner===(USER&&USER.id);c
 async function logout(){closeSheet();S.unsubs.forEach(u=>{try{u()}catch(e){}});S.unsubs=[];S.fam=null;try{await SB.auth.signOut()}catch(e){}welcome()}
 
 /* ---------- tabs ---------- */
-document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+// Kalenderen husker visningen (dag/uke/måned/år), men åpner alltid på dagen i dag.
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{if(b.dataset.tab==='uke'){S.month=null;S.selDay=ymd(new Date());S.week=0;S.year=new Date().getFullYear();S.yScroll=true}setTab(b.dataset.tab)});
 function setTab(t){S.tab=t;document.querySelectorAll('.tab').forEach(b=>b.toggleAttribute('aria-current',b.dataset.tab===t)||b.dataset.tab===t&&b.setAttribute('aria-current','page'));
   document.querySelectorAll('.tab').forEach(b=>{if(b.dataset.tab===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   if(!S.fam){S.mounted=null;return}VIEWS[t].mount($('#view'));S.mounted=t;paint();window.scrollTo(0,0)}
