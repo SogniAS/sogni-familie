@@ -382,7 +382,7 @@ idag:{
     ${(()=>{const l=bdays().map(x=>[x,nextBday(x,k)]).filter(([,n])=>n.days<=14).sort((a,b)=>a[1].days-b[1].days);return l.length?`<section class="sec"><div class="lab"><span>Bursdager</span></div><div class="stack">${l.map(([x,n])=>`<button class="card bday" data-hb="1"><span class="cd"><b>${n.days===0?'🎉':n.days}</b><small>${n.days===0?'i dag':n.days===1?'dag':'dager'}</small></span><span class="tx"><b>${esc(x.text)}${n.age!=null?` fyller ${n.age}`:''}</b><small>${parseYmd(n.k).getDate()}. ${MONTHS[parseYmd(n.k).getMonth()]} · ${daysTxt(n.days)}</small></span></button>`).join('')}</div></section>`:''})()}
     ${seasonNow(k).map(se=>`<button class="card hub" data-sea="${se[0]}" style="margin-top:12px"><span class="hi emo">${se[4]}</span><span class="tx"><b>Snart tid for ${se[1].toLowerCase()}</b><small>Trykk for en ferdig huskeliste</small></span><span class="go">›</span></button>`).join('')}
     ${shiftsOn(k).length?`<section class="sec"><div class="card" style="gap:4px">${shiftsOn(k).map(o=>`<span>${shiftTxt(o)}</span>`).join('')}</div></section>`:''}
-    ${homesOn(k).length?`<section class="sec"><div class="card" style="gap:4px">${homesOn(k).map(o=>`<span>🏠 <b>${esc(mname(o.x.who))}</b> er hos ${esc(o.h.at)} · bytter ${o.h.next===k?'i dag':dayName(o.h.next)}</span>`).join('')}</div></section>`:''}
+    ${homesToday(k)}
     <section class="sec"><div class="lab"><span>Dette skjer i dag</span><button class="lnk" id="tnew">+ Ny avtale</button></div>
       <div class="stack">${ev.length?ev.map(x=>evRow(x,k)).join(''):'<div class="card muted">Ingen avtaler i dag.</div>'}</div></section>
     <section class="sec mini">
@@ -396,7 +396,7 @@ idag:{
     el.querySelectorAll('[data-ev]').forEach(b=>b.onclick=()=>eventActions(b.dataset.ev,b.dataset.k));
     el.querySelectorAll('[data-todo]').forEach(c=>c.onchange=()=>toggleTodo(c.dataset.todo,c.checked));
     $('#tdin').onclick=()=>{if(!din)pickDinner(k);else if(rk!=null&&r)recipeSheet(rk,k);else customDinnerSheet(din)};
-    $('#tnew').onclick=()=>eventSheet(k);const ti=$('#tinv');if(ti)ti.onclick=shareInvite;el.querySelectorAll('[data-sea]').forEach(b=>b.onclick=()=>useSeason(b.dataset.sea));el.querySelectorAll('[data-hb]').forEach(b=>b.onclick=()=>{S.hub='bursdager';setTab('hjem')});
+    $('#tnew').onclick=()=>eventSheet(k);const ti=$('#tinv');if(ti)ti.onclick=shareInvite;bindTake(el);el.querySelectorAll('[data-sea]').forEach(b=>b.onclick=()=>useSeason(b.dataset.sea));el.querySelectorAll('[data-hb]').forEach(b=>b.onclick=()=>{S.hub='bursdager';setTab('hjem')});
     $('#tsk').onclick=()=>{S.hub='skole';setTab('hjem')};
     $('#tshop').onclick=()=>{S.listSeg='handle';setTab('lister')};
     $('#tall').onclick=()=>{S.listSeg='gjore';setTab('lister')};
@@ -602,29 +602,70 @@ function chorePage(el,back){const kids=S.fam.members;if(!S.rwho||!member(S.rwho)
   el.querySelectorAll('[data-cx]').forEach(b=>b.onclick=()=>safe(removeItem(b.dataset.cx)));
   const pay=$('#chpay');if(pay)pay.onclick=()=>{addStars(who,-sum,`Utbetalt ${sum*(w.rate||0)} kr`);act(`betalte ut ${sum*(w.rate||0)} kr i ukepenger til ${m.name}`)};
   $('#chr').onchange=()=>{safe(saveItem(w.id,Object.assign({},w,{rate:+$('#chr').value,by:S.mid,at:Date.now()})))}}
-/* ---------- to hjem: notat kind:'homes' per barn {who, a, b, start: dato barnet flytter til a, len: dager per periode} ---------- */
+/* ---------- to hjem: notat kind:'homes' per barn {who, a, b, start: dato barnet flytter til a, len: dager per periode,
+   take:[tekst] «ta med»-liste, tick:{for:byttedato,d:[indekser]}, ex:[{from,to,at,why}] unntak, hand:{a:{who,where,time},b:{…}} henting} ---------- */
 const homesAll=()=>items('note').filter(x=>x.kind==='homes'&&member(x.who));
-function homeOf(x,k){const d=Math.floor((parseYmd(k)-parseYmd(x.start))/864e5),len=x.len||7,p=Math.floor(d/len);return {at:((p%2)+2)%2===0?x.a:x.b,next:addDays(x.start,(p+1)*len)}}
+const TAKE_TPL=['Gymtøy','Lader','Medisin','Lekser og skolebøker','Kosedyr','Yndlingsleke','Klær som skal tilbake'];
+function baseHome(x,k){const d=Math.floor((parseYmd(k)-parseYmd(x.start))/864e5),len=x.len||7,p=Math.floor(d/len);return ((p%2)+2)%2===0?x.a:x.b}
+const exOn=(x,k)=>(x.ex||[]).find(e=>k>=e.from&&k<=e.to);
+function homeAt(x,k){const e=exOn(x,k);return e?(e.at==='b'?x.b:x.a):baseHome(x,k)}
+function homeOf(x,k){const at=homeAt(x,k);let next=null;for(let i=1;i<=150&&!next;i++){const d=addDays(k,i);if(homeAt(x,d)!==at)next=d}
+  return {at,next:next||addDays(k,150),ex:exOn(x,k),swapToday:homeAt(x,addDays(k,-1))!==at}}
 const homesOn=k=>homesAll().map(x=>({x,h:homeOf(x,k)}));
-function homesSheet(x,who){const dflt=x||{a:'Mamma',b:'Pappa',start:ymd(weekDays(0)[4]),len:7,who};
+const handTo=(x,at)=>(x.hand||{})[at===x.a?'a':'b']||{};
+const handTxt=(x,at)=>{const h=handTo(x,at);return h.who?`${esc(h.who)} henter${h.where?' på '+esc(h.where.toLowerCase()):''}${h.time?' kl. '+esc(h.time):''}`:''};
+const takeList=x=>x.take||TAKE_TPL;
+function takeBox(x,sw){const t=x.tick&&x.tick.for===sw?x.tick.d:[],l=takeList(x);if(!l.length)return '';
+  return `<div class="takel">${l.map((s,i)=>`<label class="tk"><input type="checkbox" data-tk="${x.id}|${sw}|${i}" ${t.includes(i)?'checked':''}><span>${esc(s)}</span></label>`).join('')}</div>
+  <p class="muted small" style="margin:2px 0 0">${t.length} av ${l.length} pakket</p>`}
+function homesToday(k){const l=homesOn(k);if(!l.length)return '';
+  return `<section class="sec"><div class="card" style="gap:8px">${l.map(({x,h})=>{const n=esc(mname(x.who)),tom=addDays(k,1);
+    if(h.swapToday)return `<div><b>🔁 ${n} flytter til ${esc(h.at)} i dag</b>${handTxt(x,h.at)?`<div class="small">${handTxt(x,h.at)}</div>`:''}${h.ex&&h.ex.why?`<div class="small muted">${esc(h.ex.why)}</div>`:''}${takeBox(x,k)}</div>`;
+    if(h.next===tom){const to=homeAt(x,tom);return `<div><b>🎒 I morgen flytter ${n} til ${esc(to)}</b><div class="small">Pakk i kveld:</div>${takeBox(x,tom)}${handTxt(x,to)?`<div class="small muted">${handTxt(x,to)}</div>`:''}</div>`}
+    return `<span>🏠 <b>${n}</b> er hos ${esc(h.at)}${h.ex&&h.ex.why?` (${esc(h.ex.why)})`:''} · bytter ${dayName(h.next)} ${parseYmd(h.next).getDate()}.</span>`}).join('')}</div></section>`}
+function bindTake(el){el.querySelectorAll('[data-tk]').forEach(c=>c.onchange=()=>{const [id,sw,i]=c.dataset.tk.split('|'),x=findItem(id);if(!x)return;
+  const t=x.tick&&x.tick.for===sw?x.tick.d.slice():[],j=+i,p=t.indexOf(j);if(c.checked&&p<0)t.push(j);if(!c.checked&&p>=0)t.splice(p,1);
+  safe(saveItem(x.id,Object.assign({},x,{tick:{for:sw,d:t},at:Date.now()})))})}
+function homesSheet(x,who){const dflt=x||{a:'Mamma',b:'Pappa',start:ymd(weekDays(0)[4]),len:7,who},H=dflt.hand||{};
+  const hand=(key,lab)=>{const h=H[key]||{};return `<div class="eyebrow" style="margin-top:6px">Når barnet flytter til ${lab}</div><div class="grid2"><div class="field"><label for="hw${key}">Hvem henter</label><input class="input" id="hw${key}" maxlength="20" value="${esc(h.who||'')}" placeholder="F.eks. Pappa"></div>
+    <div class="field"><label for="hp${key}">Hvor</label><select class="select" id="hp${key}">${['','Skolen','Barnehagen','SFO','Hjemme','Trening'].map(v=>`<option${v===(h.where||'')?' selected':''}>${v}</option>`).join('')}</select></div></div>
+    <div class="field"><label for="ht${key}">Klokka</label><input class="input" type="time" id="ht${key}" value="${esc(h.time||'')}"></div>`};
   sheet(`<h2>To hjem</h2><p class="muted small" style="margin:0 0 10px">Hvor bor barnet hvilken uke? Det vises i kalenderen og på I dag.</p><form class="stack" id="hf">
   <div class="field"><label for="hw">Barn</label><select class="select" id="hw">${S.fam.members.map(m=>`<option value="${m.id}"${m.id===dflt.who?' selected':''}>${esc(m.name)}</option>`).join('')}</select></div>
   <div class="grid2"><div class="field"><label for="ha">Hjem 1</label><input class="input" id="ha" maxlength="20" value="${esc(dflt.a)}"></div><div class="field"><label for="hb">Hjem 2</label><input class="input" id="hb" maxlength="20" value="${esc(dflt.b)}"></div></div>
   <div class="field"><label for="hs">Neste gang barnet flytter til hjem 1</label><input class="input" type="date" id="hs" value="${dflt.start}"></div>
   <div class="field"><label for="hl">Hvor lenge hvert sted</label><select class="select" id="hl">${[[7,'Annenhver uke'],[14,'To uker hvert sted'],[3,'Tre dager'],[4,'Fire dager'],[5,'Fem dager']].map(([v,t])=>`<option value="${v}"${+dflt.len===v?' selected':''}>${t}</option>`).join('')}</select></div>
+  <div class="field"><label for="htk">«Ta med» på byttedagen (én ting per linje)</label><textarea class="input" id="htk" rows="5">${esc(takeList(dflt).join('\n'))}</textarea></div>
+  ${hand('a','hjem 1')}${hand('b','hjem 2')}
   <button class="btn block">Lagre</button>${x?'<button type="button" class="btn line block" id="hdel">Slett</button>':''}</form>`,()=>{
-  $('#hf').onsubmit=async e=>{e.preventDefault();const d={type:'note',kind:'homes',text:'To hjem',who:$('#hw').value,a:$('#ha').value.trim()||'Hjem 1',b:$('#hb').value.trim()||'Hjem 2',start:$('#hs').value,len:+$('#hl').value,by:S.mid,at:Date.now()};
-    try{await saveItem(x?x.id:'hjem-'+d.who,d);closeSheet()}catch(er){toast('Ble ikke lagret. Notater og lister må slås på i lagringen først.')}};
+  $('#hf').onsubmit=async e=>{e.preventDefault();const hd=k=>({who:$('#hw'+k).value.trim(),where:$('#hp'+k).value,time:$('#ht'+k).value});
+    const d=Object.assign({},x||{},{type:'note',kind:'homes',text:'To hjem',who:$('#hw').value,a:$('#ha').value.trim()||'Hjem 1',b:$('#hb').value.trim()||'Hjem 2',start:$('#hs').value,len:+$('#hl').value,
+      take:$('#htk').value.split('\n').map(s=>s.trim().slice(0,40)).filter(Boolean).slice(0,20),hand:{a:hd('a'),b:hd('b')},by:S.mid,at:Date.now()});
+    try{await saveItem(x?x.id:'hjem-'+d.who,d);closeSheet()}catch(er){toast('Ble ikke lagret. Prøv igjen.')}};
   const dl=$('#hdel');if(dl)dl.onclick=()=>{safe(removeItem(x.id));closeSheet()}})}
+function exSheet(x){const k=ymd(new Date());
+  sheet(`<h2>Unntak for ${esc(mname(x.who))}</h2><p class="muted small" style="margin:0 0 10px">For jul, påske, ferier eller når dere bytter en helg. Den faste ordningen fortsetter etterpå.</p><form class="stack" id="xf">
+  <div class="field"><label for="xw">Hva gjelder det?</label><input class="input" id="xw" maxlength="30" placeholder="F.eks. Julaften, Bytter helg" list="xwl"><datalist id="xwl"><option>Julaften</option><option>Nyttår</option><option>Påske</option><option>Vinterferie</option><option>Sommerferie</option><option>Høstferie</option><option>Bytter helg</option></datalist></div>
+  <div class="grid2"><div class="field"><label for="xa">Fra</label><input class="input" type="date" id="xa" value="${k}"></div><div class="field"><label for="xb">Til og med</label><input class="input" type="date" id="xb" value="${k}"></div></div>
+  <div class="field"><label for="xt">Hvor er barnet da?</label><select class="select" id="xt"><option value="a">${esc(x.a)}</option><option value="b">${esc(x.b)}</option></select></div>
+  <button class="btn block">Legg til unntak</button></form>`,()=>{
+  $('#xf').onsubmit=e=>{e.preventDefault();const f=$('#xa').value,t=$('#xb').value;if(!f||!t||t<f){toast('Sjekk datoene.');return}
+    const ex=(x.ex||[]).filter(e=>e.to>=addDays(k,-60)).concat({from:f,to:t,at:$('#xt').value,why:$('#xw').value.trim()}).sort((a,b)=>a.from.localeCompare(b.from)).slice(-40);
+    safe(saveItem(x.id,Object.assign({},x,{ex,by:S.mid,at:Date.now()})));act(`la inn unntak for ${mname(x.who)}: ${$('#xw').value.trim()||'bytte'}`);closeSheet()}})}
 function homesPage(el,back){const l=homesAll(),k=ymd(new Date());
   el.innerHTML=back+`<div class="sechead"><div><div class="eyebrow">Hjem</div><h2>To hjem</h2></div></div>
   <p class="muted" style="margin:-4px 0 12px">For barn som bor to steder. Kalenderen viser hvor barnet er hver dag.</p>
-  <div class="stack">${l.map(x=>{const h=homeOf(x,k),m=member(x.who),w=[...Array(28)].map((_,i)=>{const d=addDays(k,i);return homeOf(x,d).at===x.a});
-    return `<button class="card" data-hm="${x.id}"><b style="color:var(--head)">${esc(m.name)} er hos ${esc(h.at)} nå</b><span class="muted small">Bytter til ${esc(h.at===x.a?x.b:x.a)} ${dayName(h.next)} ${parseYmd(h.next).getDate()}. ${MONTHS[parseYmd(h.next).getMonth()]}</span>
-    <span class="hstrip" aria-hidden="true">${w.map((a,i)=>`<i class="${a?'a':'b'}" title="${addDays(k,i)}"></i>`).join('')}</span><span class="small muted"><i class="hkey a"></i> ${esc(x.a)} &nbsp; <i class="hkey b"></i> ${esc(x.b)} · de neste fire ukene</span></button>`}).join('')||'<div class="card muted">Ikke satt opp ennå.</div>'}</div>
+  <div class="stack">${l.map(x=>{const h=homeOf(x,k),m=member(x.who),w=[...Array(28)].map((_,i)=>homeAt(x,addDays(k,i))===x.a),nx=homeAt(x,h.next),ex=(x.ex||[]).filter(e=>e.to>=k);
+    return `<div class="card" style="gap:6px"><button class="plain" data-hm="${x.id}" style="text-align:left"><b style="color:var(--head)">${esc(m.name)} er hos ${esc(h.at)} nå</b><br><span class="muted small">Flytter til ${esc(nx)} ${dayName(h.next)} ${parseYmd(h.next).getDate()}. ${MONTHS[parseYmd(h.next).getMonth()]}${handTxt(x,nx)?' · '+handTxt(x,nx):''}</span></button>
+    <span class="hstrip" aria-hidden="true">${w.map((a,i)=>`<i class="${a?'a':'b'}" title="${addDays(k,i)}"></i>`).join('')}</span><span class="small muted"><i class="hkey a"></i> ${esc(x.a)} &nbsp; <i class="hkey b"></i> ${esc(x.b)} · de neste fire ukene</span>
+    ${ex.length?`<div class="small"><b>Unntak</b>${ex.map((e,i)=>`<div class="row between"><span>${esc(e.why||'Bytte')}: ${rangeTxt(e.from,e.to)} hos ${esc(e.at==='b'?x.b:x.a)}</span><button class="x" data-exd="${x.id}|${e.from}|${e.to}" aria-label="Fjern unntak">×</button></div>`).join('')}</div>`:''}
+    <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm ghost" data-hm="${x.id}">Endre</button><button class="btn sm ghost" data-hx="${x.id}">+ Unntak eller bytte</button>${member(x.who)&&!member(x.who).user_id?`<button class="btn sm ghost" data-hsh="${x.who}">Del med den andre forelderen</button>`:''}</div></div>`}).join('')||'<div class="card muted">Ikke satt opp ennå.</div>'}</div>
   <button class="btn block" id="hadd" style="margin-top:12px">+ Sett opp for et barn</button>`;
   $('#hadd').onclick=()=>homesSheet(null,(S.fam.members.find(m=>!m.user_id)||S.fam.members[0]).id);
-  el.querySelectorAll('[data-hm]').forEach(b=>b.onclick=()=>homesSheet(findItem(b.dataset.hm)))}
+  el.querySelectorAll('[data-hm]').forEach(b=>b.onclick=()=>homesSheet(findItem(b.dataset.hm)));
+  el.querySelectorAll('[data-hx]').forEach(b=>b.onclick=()=>exSheet(findItem(b.dataset.hx)));
+  el.querySelectorAll('[data-hsh]').forEach(b=>b.onclick=()=>typeof shareChild==='function'?shareChild(b.dataset.hsh):toast('Kommer snart'));
+  el.querySelectorAll('[data-exd]').forEach(b=>b.onclick=()=>{const [id,f,t]=b.dataset.exd.split('|'),x=findItem(id);safe(saveItem(x.id,Object.assign({},x,{ex:(x.ex||[]).filter(e=>!(e.from===f&&e.to===t)),at:Date.now()})))})}
 /* ---------- ønskelister: notat 'wish-<mid>' kind:'wish' {who, list:[{t,u,got}]}. Den som ønsker ser ikke hvem som kjøper. ---------- */
 const wishOf=who=>findItem('wish-'+who)||{type:'note',kind:'wish',text:'Ønskeliste',who,list:[]};
 async function saveWish(w,list){try{await saveItem('wish-'+w.who,Object.assign({},w,{list,by:S.mid,at:Date.now()}))}catch(e){toast('Ønskelisten ble ikke lagret. Notater og lister må slås på i lagringen først.')}}

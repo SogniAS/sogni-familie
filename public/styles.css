@@ -344,3 +344,9 @@ a.btn{display:block;text-align:center;text-decoration:none}
  .pdin{font-size:8.5pt;color:#9c8775;margin:2mm 0 0;border-top:1px dashed #e3d9cf;padding-top:1mm}
  .pwrap footer{text-align:center;font-family:"Cormorant Garamond",serif;font-style:italic;color:#b9aa9a;margin-top:6mm;font-size:11pt}
 }
+/* to hjem: knapp uten ramme, «ta med»-liste */
+.plain{background:none;border:0;padding:0;cursor:pointer;width:100%}
+.takel{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tk{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:var(--accent-soft);font-size:14px;cursor:pointer}
+.tk input{width:18px;height:18px;accent-color:var(--accent);margin:0}
+.tk input:checked+span{text-decoration:line-through;opacity:.6}

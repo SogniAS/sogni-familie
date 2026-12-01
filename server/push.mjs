@@ -30,9 +30,18 @@ function visibleFor(rows, user, mid) {
   return rows.filter(r => !r.private || r.owner_user === user).map(r => r.data)
     .filter(x => !(x.busy && x.owner === mid));
 }
+function baseHome(x, k) { const d = Math.floor((parse(k) - parse(x.start)) / 864e5), p = Math.floor(d / (x.len || 7)); return ((p % 2) + 2) % 2 === 0 ? x.a : x.b; }
+export function homeAt(x, k) { const e = (x.ex || []).find(e => k >= e.from && k <= e.to); return e ? (e.at === 'b' ? x.b : x.a) : baseHome(x, k); }
+function swapLines(data, k, names) {
+  return data.filter(x => x.type === 'note' && x.kind === 'homes' && x.start).flatMap(x => {
+    const at = homeAt(x, k); if (at === homeAt(x, addDays(k, -1))) return [];
+    const h = ((x.hand || {})[at === x.a ? 'a' : 'b']) || {};
+    return [`🔁 ${names[x.who] || 'Barnet'} flytter til ${at} i dag${h.who ? ` (${h.who} henter${h.where ? ' på ' + h.where.toLowerCase() : ''}${h.time ? ' kl. ' + h.time : ''})` : ''}`];
+  });
+}
 const mine = (x, mid) => !x.who || x.who === 'alle' || x.who === mid || (x.private && x.owner === mid);
 
-export function morningText(data, mid, today, recipes = []) {
+export function morningText(data, mid, today, recipes = [], names = {}) {
   const ev = data.filter(x => x.type === 'event' && mine(x, mid) && occurs(x, today))
     .sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
   const td = data.filter(x => x.type === 'todo' && !x.done && x.date === today && (x.who === mid || !x.who || x.who === 'alle'));
@@ -41,6 +50,7 @@ export function morningText(data, mid, today, recipes = []) {
   const dinName = din && (din.text || (typeof din.recipe === 'number' && recipes[din.recipe] && recipes[din.recipe].n));
   const lines = [];
   bd.forEach(b => lines.push(`🎂 ${b.text} har bursdag i dag!`));
+  swapLines(data, today, names).forEach(l => lines.push(l));
   ev.slice(0, 4).forEach(x => lines.push(`${x.time ? x.time + ' ' : ''}${x.text}`));
   if (ev.length > 4) lines.push(`… og ${ev.length - 4} til`);
   if (td.length) lines.push(`☐ ${td.length} ${td.length === 1 ? 'gjøremål' : 'gjøremål'} i dag`);
@@ -81,13 +91,14 @@ export default async function runPush(mode, env = process.env, deps = {}) {
   const field = mode === 'sunday' ? 'sunday' : 'morning';
   const subs = (await rest('GET', 'items?select=family_id,id,owner_user,data&type=eq.note&data->>kind=eq.push'))
     .filter(s => s.data && s.data.sub && s.data[field]);
-  const fams = {};
+  const fams = {}, names = {};
   let sent = 0;
   for (const s of subs) {
     try {
       if (!fams[s.family_id]) fams[s.family_id] = await rest('GET', `items?select=private,owner_user,data&family_id=eq.${s.family_id}&type=in.(event,todo,dinner,note)`);
+      if (!names[s.family_id]) names[s.family_id] = Object.fromEntries((await rest('GET', `members?select=id,name&family_id=eq.${s.family_id}`)).map(m => [m.id, m.name]));
       const data = visibleFor(fams[s.family_id], s.owner_user, s.data.mid);
-      const msg = field === 'sunday' ? sundayText(data, s.data.mid, today, recipes) : morningText(data, s.data.mid, today, recipes);
+      const msg = field === 'sunday' ? sundayText(data, s.data.mid, today, recipes) : morningText(data, s.data.mid, today, recipes, names[s.family_id]);
       if (!msg) continue;
       await webpush.sendNotification(s.data.sub, JSON.stringify(msg), { TTL: 6 * 3600 });
       sent++;
