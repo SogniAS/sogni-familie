@@ -93,7 +93,7 @@ const Back={
 };
 
 /* ---------- state ---------- */
-const S={tw:null,wwho:null,iwho:null,rwho:null,dev:null,selDay:null,listSeg:'handle',hub:null,pack:null,cal:'ar',year:new Date().getFullYear(),fid:null,mid:null,fam:null,items:[],priv:[],fr:[],acts:[],feeds:[],tab:'idag',week:0,todoWho:'alle',dinMonth:new Date().getMonth()+1,seen:null,unsubs:[],loaded:{fam:false,items:false,acts:false}};
+const S={tw:null,wwho:null,iwho:null,rwho:null,dev:null,selDay:null,listSeg:'handle',hub:null,pack:null,cal:(()=>{try{const v=JSON.parse(localStorage.getItem('sogni_cal'));return ['dag','uke','mnd','ar'].includes(v)?v:'ar'}catch(e){return 'ar'}})(),month:null,year:new Date().getFullYear(),fid:null,mid:null,fam:null,items:[],priv:[],fr:[],acts:[],feeds:[],tab:'idag',week:0,todoWho:'alle',dinMonth:new Date().getMonth()+1,seen:null,unsubs:[],loaded:{fam:false,items:false,acts:false}};
 const me=()=>S.fam&&S.fam.members.find(m=>m.id===S.mid);
 const member=id=>S.fam&&S.fam.members.find(m=>m.id===id);
 const mname=id=>{const m=member(id);return m?m.name:'Noen'};
@@ -277,20 +277,32 @@ const dinnerTitle=d=>{const k=keyOf(d),r=k!=null&&rec(k);return r?r.n:(d.text||(
 
 const VIEWS={
 uke:{
-  mount(el){const seg=`<div class="seg" role="tablist"><button data-cal="ar" aria-pressed="${S.cal==='ar'}">År</button><button data-cal="uke" aria-pressed="${S.cal==='uke'}">Uke</button></div>`;
+  mount(el){const seg=`<div class="seg" role="tablist">${[['dag','Dag'],['uke','Uke'],['mnd','Måned'],['ar','År']].map(([k,t])=>`<button data-cal="${k}" aria-pressed="${S.cal===k}">${t}</button>`).join('')}</div>`;
+    if(S.cal==='dag'){if(!S.selDay)S.selDay=ymd(new Date());S.week=weekOffsetOf(S.selDay);const d=parseYmd(S.selDay),isT=S.selDay===ymd(new Date());
+      el.innerHTML=seg+`<div class="sechead"><div><div class="eyebrow">${isT?'I dag · ':''}Uke ${isoWeek(d)}</div><h2>${DAYS[(d.getDay()+6)%7][0].toUpperCase()+DAYS[(d.getDay()+6)%7].slice(1)} ${d.getDate()}. ${MONTHS[d.getMonth()]}</h2></div>
+        <div class="weeknav"><button class="navbtn" id="dp" aria-label="Forrige dag">‹</button>${isT?'':'<button class="btn sm ghost" id="d0">I dag</button>'}<button class="navbtn" id="dn" aria-label="Neste dag">›</button></div></div>
+        <div id="wstrip" hidden></div><div id="calm" hidden></div><div class="stack" id="days"></div>`;
+      const go=k=>{S.selDay=k;setTab('uke')};$('#dp').onclick=()=>go(addDays(S.selDay,-1));$('#dn').onclick=()=>go(addDays(S.selDay,1));const z=$('#d0');if(z)z.onclick=()=>go(ymd(new Date()))}
+    else if(S.cal==='mnd'){const now=new Date();if(!S.month)S.month=[now.getFullYear(),now.getMonth()];const [my,mm]=S.month,isNow=my===now.getFullYear()&&mm===now.getMonth();
+      el.innerHTML=seg+`<div class="sechead"><div><div class="eyebrow">${my}</div><h2 style="text-transform:capitalize">${MONTHS[mm]}</h2></div>
+        <div class="weeknav"><button class="navbtn" id="mp" aria-label="Forrige måned">‹</button>${isNow?'':'<button class="btn sm ghost" id="m0">I dag</button>'}<button class="navbtn" id="mn" aria-label="Neste måned">›</button></div></div>
+        <div class="mbig" id="mbig"></div><p class="muted small" style="margin:10px 0 0">Trykk på en dag for å se den.</p>`;
+      const mv=n=>{let y=S.month[0],m=S.month[1]+n;if(m<0){m=11;y--}if(m>11){m=0;y++}S.month=[y,m];setTab('uke')};
+      $('#mp').onclick=()=>mv(-1);$('#mn').onclick=()=>mv(1);const z=$('#m0');if(z)z.onclick=()=>{S.month=null;setTab('uke')}}
+    else
     if(S.cal==='ar'){el.innerHTML=seg+`<div class="sechead"><div><div class="eyebrow">Hele året</div><h2>${S.year}</h2></div><div class="weeknav"><button class="navbtn" id="yp" aria-label="Forrige år">‹</button>${S.year!==new Date().getFullYear()?'<button class="btn sm ghost" id="y0">I år</button>':''}<button class="navbtn" id="yn" aria-label="Neste år">›</button></div></div>
       <div class="field" style="margin-bottom:12px"><label for="wpick">Gå til uke</label><select class="input" id="wpick">${weekOptions(S.year)}</select></div>
       <p class="muted small" style="margin:-4px 0 12px">Trykk på en dato for å skrive inn noe, eller på ukenummeret til venstre for å se hele uka. Prikk betyr at noe skjer den dagen. Røde datoer er søndager og helligdager. Grønne dager er fri fra skolen.</p><div class="months" id="months"></div>`;
-      $('#wpick').onchange=e=>{if(e.target.value)goWeek(e.target.value)};
+      S.yScroll=true;$('#wpick').onchange=e=>{if(e.target.value)goWeek(e.target.value)};
       $('#yp').onclick=()=>{S.year--;setTab('uke')};$('#yn').onclick=()=>{S.year++;setTab('uke')};const y0=$('#y0');if(y0)y0.onclick=()=>{S.year=new Date().getFullYear();setTab('uke')};}
     else{el.innerHTML=seg+weekNav()+`<div class="wstrip" id="wstrip" role="tablist" aria-label="Dager i uka"></div><div id="calm"></div><div class="stack" id="days"></div><button class="btn line block" id="wprint" style="margin-top:14px">🖨️ Skriv ut uka</button>`;bindWeekNav();$('#wprint').onclick=printSheet}
-    el.querySelectorAll('[data-cal]').forEach(b=>b.onclick=()=>{S.cal=b.dataset.cal;setTab('uke')})},
-  paint(){if(S.cal==='ar')return paintYear();const today=ymd(new Date());const ev=items('event'),td=items('todo'),dn=items('dinner');
+    el.querySelectorAll('[data-cal]').forEach(b=>b.onclick=()=>{S.cal=b.dataset.cal;ls.set('sogni_cal',S.cal);const t=ymd(new Date());S.selDay=t;S.week=0;S.month=null;S.year=new Date().getFullYear();setTab('uke');window.scrollTo(0,0)})},
+  paint(){if(S.cal==='ar')return paintYear();if(S.cal==='mnd')return paintMonth();const today=ymd(new Date());const ev=items('event'),td=items('todo'),dn=items('dinner');
     const W=weekDays(S.week),WK=W.map(ymd);if(!WK.includes(S.selDay))S.selDay=WK.includes(today)?today:WK[0];
     $('#wstrip').innerHTML=W.map((d,i)=>{const k=WK[i],h=holidays(d.getFullYear())[k],sd=schoolDay(k),n=ev.filter(x=>occurs(x,k)).length+td.filter(x=>x.date===k).length;
       return `<button class="wd7${k===S.selDay?' sel':''}${k===today?' today':''}${i===6||h?' red':''}${sd&&sd.off?' fri':''}" data-sel="${k}" role="tab" aria-selected="${k===S.selDay}" aria-label="${longDate(k)}${n?', '+n+' ting':''}"><span class="l">${'MTOTFLS'[i]}</span><span class="n">${d.getDate()}</span><span class="dots">${n?'<i></i>'.repeat(Math.min(n,3)):''}</span></button>`}).join('');
     $('#calm').innerHTML=calmBox(W);
-    $('#wstrip').querySelectorAll('[data-sel]').forEach(b=>b.onclick=()=>{S.selDay=b.dataset.sel;VIEWS.uke.paint()});
+    $('#wstrip').querySelectorAll('[data-sel]').forEach(b=>b.onclick=()=>{S.selDay=b.dataset.sel;VIEWS.uke.paint()});if(S.cal==='dag'){$('#wstrip').innerHTML='';$('#calm').innerHTML=''}
     $('#days').innerHTML=W.map((d,i)=>{const k=ymd(d);if(k!==S.selDay)return '';const e=ev.filter(x=>occurs(x,k)).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));const t=td.filter(x=>x.date===k);const din=dn.find(x=>x.date===k);
       return `<section class="day ${k===today?'today':''}"><button class="dayhead" data-add="${k}" aria-label="Legg til på ${DAYS[i]} ${d.getDate()}."><span><h3 style="${holidays(d.getFullYear())[k]?'color:var(--rose)':''}">${DAYS[i]}</h3>${holidays(d.getFullYear())[k]?`<span class="small" style="color:var(--rose);font-weight:700">${holidays(d.getFullYear())[k]}</span>`:''}${(()=>{const sd=schoolDay(k);return sd&&!holidays(d.getFullYear())[k]?`<span class="small sklabel">🎒 ${esc(sd.name)}</span>`:''})()}</span><span class="row" style="gap:10px"><span class="daydate ${i===6||holidays(d.getFullYear())[k]?'red':''}">${k===today?'I dag · ':''}${shortDate(d)}</span><span class="plus" aria-hidden="true">+</span></span></button><div class="daybody">
       ${shiftsOn(k).map(o=>`<div class="dinnerline">${shiftTxt(o)}</div>`).join('')}${homesOn(k).map(o=>`<div class="dinnerline">🏠 ${esc(mname(o.x.who))} hos <b>${esc(o.h.at)}</b></div>`).join('')}${bdayOn(k).map(b=>`<div class="dinnerline bdl">${bdayTxt(b,k)}</div>`).join('')}${din?`<div class="dinnerline">Middag <b>${esc(dinnerTitle(din))}</b></div>`:''}
@@ -866,15 +878,25 @@ function noteSheet(x){sheet(`<h2>${x?'Notat':'Nytt notat'}</h2><form class="stac
 
 /* ---------- actions & sheets ---------- */
 function toggleTodo(id,on){const x=findItem(id);if(!x)return;const d=Object.assign({},x);delete d.id;d.done=on;safe(saveItem(id,d));if(on&&!x.private)act(`fullførte «${x.text}»`)}
+function paintMonth(){const [y,m]=S.month,today=ymd(new Date()),hol=holidays(y),ev=items('event'),td=items('todo');
+  const first=new Date(y,m,1),lead=(first.getDay()+6)%7,n=new Date(y,m+1,0).getDate();
+  let cells='MTOTFLS'.split('').map((c,i)=>`<span class="wd${i===6?' red':''}">${c}</span>`).join('')+'<span></span>'.repeat(lead);
+  for(let i=1;i<=n;i++){const k=y+'-'+pad(m+1)+'-'+pad(i),dow=(lead+i-1)%7,e=ev.filter(x=>occurs(x,k)).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99')),c=e.length+td.filter(x=>x.date===k&&!x.done).length,sd=schoolDay(k),bd=bdayOn(k).length;
+    cells+=`<button class="mc${k===today?' today':''}${hol[k]||dow===6?' red':''}${sd&&sd.off?' ferie':''}" data-md="${k}" aria-label="${longDate(k)}${hol[k]?', '+hol[k]:''}${c?', '+c+' ting':''}"><span class="n">${i}</span>${bd?'<span class="mb">🎂</span>':''}${e.slice(0,2).map(x=>`<span class="me" style="border-color:${evColor(x)}">${esc(x.text)}</span>`).join('')}${c>2?`<span class="mm">+${c-2}</span>`:''}</button>`}
+  $('#mbig').innerHTML=cells;
+  $('#mbig').querySelectorAll('[data-md]').forEach(b=>b.onclick=()=>{S.cal='dag';ls.set('sogni_cal','dag');S.selDay=b.dataset.md;setTab('uke');window.scrollTo(0,0)})}
 function paintYear(){const y=S.year,today=ymd(new Date()),hol=holidays(y),ev=items('event');
   const busy={},sk={};const start=new Date(y,0,1);for(let d=new Date(start);d.getFullYear()===y;d.setDate(d.getDate()+1)){const k=ymd(d);if(ev.some(x=>(!x.repeat||x.repeat==='weekly'||x.repeat==='biweekly'?occurs(x,k):false)))busy[k]=1;const sd=schoolDay(k);if(sd&&sd.off)sk[k]=sd.name}
   $('#months').innerHTML=MONTHS.map((mn,m)=>{const first=new Date(y,m,1),lead=(first.getDay()+6)%7,n=new Date(y,m+1,0).getDate();
     let cells='<span class="wd wk">uke</span><span class="wd">M</span><span class="wd">T</span><span class="wd">O</span><span class="wd">T</span><span class="wd">F</span><span class="wd">L</span><span class="wd red">S</span>'+`<button class="wk" data-wk="${ymd(first)}" aria-label="Vis uke ${isoWeek(first)}">${isoWeek(first)}</button>`+'<span></span>'.repeat(lead);
     for(let i=1;i<=n;i++){const k=y+'-'+pad(m+1)+'-'+pad(i),dow=(lead+i-1)%7;if(dow===0&&i>1)cells+=`<button class="wk" data-wk="${k}" aria-label="Vis uke ${isoWeek(new Date(y,m,i))}">${isoWeek(new Date(y,m,i))}</button>`;cells+=`<button class="dd${k===today?' today':''}${hol[k]||dow===6?' red':''}${busy[k]?' busy':''}${sk[k]?' ferie':''}" data-d="${k}" aria-label="${longDate(k)}${hol[k]?', '+hol[k]:''}${sk[k]?', '+sk[k]:''}${busy[k]?', har avtaler':''}">${i}</button>`}
     const hs=Object.keys(hol).filter(k=>+k.slice(5,7)===m+1).map(k=>[k,`<li><b>${+k.slice(8)}.</b> ${hol[k]}</li>`]).concat(schoolPeriods(y,m).map(o=>[o[0],`<li class="sk"><b>${rangeTxt(o[0],o[1])}</b> ${esc(o[2])}</li>`])).sort((a,b)=>a[0].localeCompare(b[0]));
-    return `<section class="mon"><h3>${mn}</h3><div class="mgrid">${cells}</div>${hs.length?`<ul class="hlist">${hs.map(h=>h[1]).join('')}</ul>`:''}</section>`}).join('');
+    return `<section class="mon" id="mon${m}"><h3>${mn}</h3><div class="mgrid">${cells}</div>${hs.length?`<ul class="hlist">${hs.map(h=>h[1]).join('')}</ul>`:''}</section>`}).join('');
   $('#months').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>daySheet(b.dataset.d));
-  $('#months').querySelectorAll('[data-wk]').forEach(b=>b.onclick=()=>goWeek(b.dataset.wk))}
+  $('#months').querySelectorAll('[data-wk]').forEach(b=>b.onclick=()=>goWeek(b.dataset.wk));
+  // Åpne på denne måneden, så man slipper å bla forbi januar–november.
+  if(S.yScroll){S.yScroll=false;const now=new Date();if(y===now.getFullYear()&&now.getMonth()>0){const mo=$('#mon'+now.getMonth()),top=$('.top');
+    if(mo)requestAnimationFrame(()=>window.scrollTo(0,mo.getBoundingClientRect().top+window.scrollY-(top?top.offsetHeight:0)-12))}}}
 // Uke-velger i årsvisningen: hopp rett til en uke
 function goWeek(k){S.cal='uke';S.week=weekOffsetOf(k);S.selDay=k;setTab('uke')}
 function weekOptions(y){const j4=new Date(y,0,4,12);const mon=new Date(j4);mon.setDate(j4.getDate()-((j4.getDay()+6)%7));const n=isoWeek(new Date(y,11,28,12));const cur=isoWeek(new Date()),thisYear=new Date().getFullYear()===y;let o='<option value="">Velg uke …</option>';
