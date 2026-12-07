@@ -3,9 +3,13 @@ const MONTHS=['januar','februar','mars','april','mai','juni','juli','august','se
 const DAYS=['mandag','tirsdag','onsdag','torsdag','fredag','lørdag','søndag'];
 const COLORS=['#9c8775','#c4877f','#8a9a7b','#c9a46a','#7d8fa3','#a8879b','#6f8f8a','#b5856a'];
 /* Pricing (example): base price covers 2 people, each extra person costs a little more per month. */
-const PRICE={base:49,incl:5,inclText:'2 voksne og 3 barn',extra:10,max:10};
-const priceFor=n=>PRICE.base+Math.max(0,n-PRICE.incl)*PRICE.extra;
-const extraNote=n=>n>=PRICE.incl?`Person nummer ${n+1} koster ${PRICE.extra} kr ekstra i måneden. Ny pris for familien: ${priceFor(n+1)} kr/mnd (nå ${priceFor(n)} kr).`:`${PRICE.base} kr/mnd dekker ${PRICE.incl} personer (${PRICE.inclText}), så denne personen er inkludert.`;
+// Pris: 49 kr dekker 2 voksne (full app, egen innlogging) og 3 barn (barnas app / uten egen innlogging). Ekstra voksen 10 kr, ekstra barn 5 kr.
+const PRICE={base:49,adults:2,kids:3,extraAdult:10,extraKid:5,max:10};
+const famCount=(ms=S.fam.members)=>{const a=ms.filter(m=>m.user_id).length;return {a,k:ms.length-a}};
+const priceAK=(a,k)=>PRICE.base+Math.max(0,a-PRICE.adults)*PRICE.extraAdult+Math.max(0,k-PRICE.kids)*PRICE.extraKid;
+const priceFor=()=>{const c=famCount();return priceAK(c.a,c.k)};
+const priceText=`${PRICE.base} kr i måneden dekker ${PRICE.adults} voksne med full app og ${PRICE.kids} barn med barnas app. Ekstra barn koster ${PRICE.extraKid} kr og ekstra voksen ${PRICE.extraAdult} kr i måneden.`;
+const extraNote=()=>{const c=famCount(),now=priceAK(c.a,c.k),nx=priceAK(c.a,c.k+1);return nx>now?`Barn nummer ${c.k+1} koster ${PRICE.extraKid} kr ekstra i måneden. Ny pris for familien: ${nx} kr/mnd (nå ${now} kr).`:`${PRICE.base} kr/mnd dekker ${PRICE.adults} voksne og ${PRICE.kids} barn, så dette barnet er inkludert.`};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-5);
@@ -348,16 +352,18 @@ gjore:{
     <form class="box stack" id="tf" style="margin-bottom:14px"><div class="field"><label for="tt">Nytt gjøremål</label><input class="input" id="tt" placeholder="F.eks. Rydde rommet" maxlength="80" autocomplete="off"></div>
     <div class="grid2"><div class="field"><label for="tw">For hvem</label><select class="select" id="tw">${whoOptions(S.todoWho==='alle'?S.mid:S.todoWho)}</select></div>
     <div class="field"><label for="td">Når</label><select class="select" id="td"><option value="">Ingen dag</option>${w.map(d=>`<option value="${ymd(d)}">${DAYS[(d.getDay()+6)%7]} ${d.getDate()}.</option>`).join('')}</select></div></div>
-    ${privBox('tp')}<button class="btn">Legg til</button></form>
+    ${photoField('tph')}${privBox('tp')}<button class="btn">Legg til</button></form>
     <div class="box" style="padding:4px 14px"><div class="list" id="tlist"></div></div>`;
+    let tImg=null;bindPhotoField('tph',u=>tImg=u);
     $('#tf').onsubmit=e=>{e.preventDefault();const v=$('#tt').value.trim();if(!v)return;const pv=!!($('#tp')&&$('#tp').checked),who=pv?S.mid:$('#tw').value,date=$('#td').value;$('#tt').value='';if($('#tp'))$('#tp').checked=false;
-      safe(saveItem(uid(),{type:'todo',text:v,who,date,done:false,by:S.mid,at:Date.now(),private:pv,owner:S.mid}));if(!pv)act(who===S.mid?`la til gjøremål: «${v}»`:`ga ${mname(who)} et gjøremål: «${v}»`)}},
+      const d={type:'todo',text:v,who,date,done:false,by:S.mid,at:Date.now(),private:pv,owner:S.mid};if(tImg)d.img=tImg;tImg=null;$('#tphv').innerHTML='';$('#tph').textContent='📷 Legg til bilde';
+      safe(saveItem(uid(),d));if(!pv)act(who===S.mid?`la til gjøremål: «${v}»`:`ga ${mname(who)} et gjøremål: «${v}»`)}},
   paint(){$('#tchips').innerHTML=[['alle','Alle']].concat(S.fam.members.map(m=>[m.id,m.name])).map(([id,n])=>{const m=member(id);return `<button class="fchip" data-w="${id}" aria-pressed="${S.todoWho===id}">${m?`<span class="dot" style="background:${m.color}"></span>`:''}${esc(n)}</button>`}).join('');
     $('#tchips').querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{S.todoWho=b.dataset.w;if(b.dataset.w!=='alle')$('#tw').value=b.dataset.w;VIEWS.gjore.paint()});
     const all=items('todo').filter(x=>S.todoWho==='alle'||x.who===S.todoWho).sort((a,b)=>(a.done-b.done)||((a.date||'9')).localeCompare(b.date||'9')||(b.at-a.at));
-    $('#tlist').innerHTML=all.length?all.map(x=>`<div class="item ${x.done?'done':''}"><input type="checkbox" class="check" data-id="${x.id}" ${x.done?'checked':''} aria-label="${esc(x.text)}"><div class="txt"><div class="main">${esc(x.text)}</div><div class="meta">${x.private?'🔒 Privat · ':''}${S.todoWho==='alle'?esc(mname(x.who))+(x.date?' · ':''):''}${x.date?dayName(x.date)+' '+parseYmd(x.date).getDate()+'.':''}</div></div><button class="x" data-del="${x.id}" aria-label="Slett ${esc(x.text)}">×</button></div>`).join(''):'<p class="empty" style="padding:12px 0">Ingen gjøremål her ennå.</p>';
+    $('#tlist').innerHTML=all.length?all.map(x=>`<div class="item ${x.done?'done':''}"><input type="checkbox" class="check" data-id="${x.id}" ${x.done?'checked':''} aria-label="${esc(x.text)}"><div class="txt"><div class="main">${esc(x.text)}</div><div class="meta">${x.private?'🔒 Privat · ':''}${S.todoWho==='alle'?esc(mname(x.who))+(x.date?' · ':''):''}${x.date?dayName(x.date)+' '+parseYmd(x.date).getDate()+'.':''}</div></div>${imgOk(x.img)?thumb(x):`<button class="x" data-addimg="${x.id}" aria-label="Legg til bilde">📷</button>`}<button class="x" data-del="${x.id}" aria-label="Slett ${esc(x.text)}">×</button></div>`).join(''):'<p class="empty" style="padding:12px 0">Ingen gjøremål her ennå.</p>';
     $('#tlist').querySelectorAll('[data-id]').forEach(c=>c.onchange=()=>toggleTodo(c.dataset.id,c.checked));
-    $('#tlist').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>safe(removeItem(b.dataset.del)));
+    $('#tlist').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>safe(removeItem(b.dataset.del)));bindImgs($('#tlist'));
   }},
 middag:{
   mount(el){const mo=new Date().getMonth();
@@ -478,6 +484,8 @@ hjem:{
       ${card('kalendere','link','Spond og andre kalendere',S.feeds.length?`${S.feeds.length} koblet til · oppdateres av seg selv`:'Hent treninger og kamper automatisk')}
       ${card('rutiner','star','Rutiner for barna','Morgen og kveld med bilder barna kan krysse av')}
       ${card('oppgaver','coin','Oppgaver og ukepenger','Barna får stjerner som blir til ukepenger')}
+      ${card('lekser','book','Lekser',(()=>{const n=homework().filter(x=>!x.done).length;return n?`${n} ${n===1?'lekse':'lekser'} som ikke er ferdig`:'Barna ser og krysser av leksene sine'})())}
+      ${card('barnapp','phone','Barnas app','En enkel app til barna. Dere velger hva de får se')}
       ${card('tohjem','home2','To hjem',homesAll().length?homesAll().map(x=>`${esc(mname(x.who))} hos ${esc(homeOf(x,ymd(new Date())).at)}`).join(' · '):'Hvilken uke barna bor hvor')}
       ${card('bursdager','cake','Bursdager',(()=>{const l=bdays().map(x=>[x,nextBday(x)]).sort((a,b)=>a[1].days-b[1].days);return l.length?`Neste: ${esc(l[0][0].text)} ${daysTxt(l[0][1].days)}`:'Husk bursdagene og se hvem som snart har bursdag'})())}
       ${card('onsker','gift','Ønskelister','Hver sin liste, uten å røpe hvem som kjøper hva')}
@@ -486,7 +494,7 @@ hjem:{
       ${card('varsler','bell','Varsler',(()=>{const p=myPush();return p&&(p.morning||p.sunday||p.msgs)?[p.morning&&'God morgen',p.sunday&&'Uka som kommer',p.msgs&&'Meldinger'].filter(Boolean).join(', ')+' er på':'God morgen, søndagsoppsummering og meldinger'})())}
       ${card('aarshjul','wheel','Årshjulet','Huskelister for dekkskift, jul, 17. mai, skolestart og mer')}
       ${card('pakk','boat','Hytte og båt',(()=>{const n=packLists().length;return n?`${n} ${n===1?'pakkeliste':'pakkelister'} · kryss av før dere drar`:'Pakkelister for hytta og båten'})())}
-      ${card('abonnement','heart','Abonnement',`${priceFor(n)} kr i måneden`)}</div>
+      ${card('abonnement','heart','Abonnement',`${priceFor()} kr i måneden`)}</div>
       ${isStandalone()?'':'<button class="btn ghost block" id="hsb" style="margin-top:18px">📱 Legg appen på hjemskjermen</button>'}
       <button class="btn line block" id="lo" style="margin-top:${isStandalone()?18:8}px">Logg ut</button>`;{const hb=$('#hsb');if(hb)hb.onclick=homeScreenSheet}
       el.querySelectorAll('[data-hub]').forEach(b=>b.onclick=()=>{if(b.dataset.hub==='pakk'){S.listSeg='pakk';setTab('lister');return}S.hub=b.dataset.hub;paint();window.scrollTo(0,0)});$('#lo').onclick=logout;return}
@@ -512,17 +520,21 @@ hjem:{
     else if(S.hub==='info'){infoPage(el,back)}
     else if(S.hub==='tohjem'){homesPage(el,back)}
     else if(S.hub==='oppgaver'){chorePage(el,back)}
+    else if(S.hub==='lekser'){hwPage(el,back)}
+    else if(S.hub==='barnapp'){kidAppPage(el,back)}
     else if(S.hub==='bursdager'){const l=bdays().map(x=>[x,nextBday(x)]).sort((a,b)=>a[1].days-b[1].days);
       el.innerHTML=back+`<div class="sechead"><div><div class="eyebrow">Hjem</div><h2>Bursdager</h2></div></div><button class="btn block" id="badd" style="margin-bottom:12px">+ Legg til bursdag</button>
       <div class="stack">${l.length?l.map(([x,n])=>`<button class="card bday" data-b="${x.id}"><span class="cd"><b>${n.days===0?'🎉':n.days}</b><small>${n.days===0?'i dag':n.days===1?'dag':'dager'}</small></span><span class="tx"><b>${esc(x.text)}</b><small>${parseYmd(n.k).getDate()}. ${MONTHS[parseYmd(n.k).getMonth()]}${n.age!=null?` · fyller ${n.age}`:''} · ${daysTxt(n.days)}</small></span></button>`).join(''):'<div class="card muted">Ingen bursdager ennå. Legg inn familie og venner, så ser dere hvem som har bursdag snart. Bursdagene vises også i kalenderen hvert år.</div>'}</div>`;
       $('#badd').onclick=()=>bdaySheet();el.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>bdaySheet(findItem(b.dataset.b)))}
-    else{const n=S.fam.members.length,ex=Math.max(0,n-PRICE.incl);el.innerHTML=back+`<div class="sechead"><div><div class="eyebrow">Hjem</div><h2>Abonnement</h2></div></div>
-      <div class="box stack" style="gap:10px"><div class="row between"><div><span class="price">${priceFor(n)} kr</span> <span class="muted">/ mnd</span></div><button class="btn sm ghost" id="up">Se prisen</button></div>
-      <div class="small">${PRICE.base} kr for ${PRICE.incl} personer (${PRICE.inclText})${ex?` + ${ex} ${ex===1?'ekstra person':'ekstra personer'} à ${PRICE.extra} kr`:''} · ${n} ${n===1?'person':'personer'} i familien</div></div>`;$('#up').onclick=()=>upgradeSheet()}
+    else{const c=famCount(),ea=Math.max(0,c.a-PRICE.adults),ek=Math.max(0,c.k-PRICE.kids);el.innerHTML=back+`<div class="sechead"><div><div class="eyebrow">Hjem</div><h2>Abonnement</h2></div></div>
+      <div class="box stack" style="gap:10px"><div class="row between"><div><span class="price">${priceFor()} kr</span> <span class="muted">/ mnd</span></div><button class="btn sm ghost" id="up">Se prisen</button></div>
+      <div class="small">${PRICE.base} kr for ${PRICE.adults} voksne og ${PRICE.kids} barn${ea?` + ${ea} ${ea===1?'ekstra voksen':'ekstra voksne'} à ${PRICE.extraAdult} kr`:''}${ek?` + ${ek} ekstra barn à ${PRICE.extraKid} kr`:''} · ${c.a} ${c.a===1?'voksen':'voksne'} og ${c.k} barn i familien</div></div>`;$('#up').onclick=()=>upgradeSheet()}
     $('#hback').onclick=()=>{S.hub=null;S.hchild=null;paint();window.scrollTo(0,0)}
   }}
 };
 const HI={bell:'<svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>',wheel:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2"/><path d="M12 3.5V10M12 14v6.5M3.5 12H10M14 12h6.5M6 6l4.6 4.6M13.4 13.4 18 18M18 6l-4.6 4.6M10.6 13.4 6 18"/></svg>',clock:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',gift:'<svg viewBox="0 0 24 24"><rect x="3.5" y="9" width="17" height="11.5" rx="2"/><path d="M2.5 9h19v-3h-19zM12 6v14.5M12 6c-1.5-3-5-3-5-1s3.5 1 5 1zm0 0c1.5-3 5-3 5-1s-3.5 1-5 1z"/></svg>',idcard:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16c.6-1.6 1.8-2.4 3.2-2.4s2.6.8 3.2 2.4M14.5 10h4M14.5 13.5h3"/></svg>',home2:'<svg viewBox="0 0 24 24"><path d="M2.5 11 7 7.5l4.5 3.5v8h-9z"/><path d="M12.5 11 17 7.5l4.5 3.5v8h-9z"/></svg>',coin:'<svg viewBox="0 0 24 24"><ellipse cx="12" cy="7" rx="7" ry="3"/><path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/></svg>',star:'<svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>',cake:'<svg viewBox="0 0 24 24"><path d="M4 20.5h16V14a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2z"/><path d="M4 16c2 1.5 4 1.5 6 0s4-1.5 6 0 3 1.2 4 .5M12 12V8.5M12 6.5c-1-.8-1-2 0-3 1 1 1 2.2 0 3z"/></svg>',boat:'<svg viewBox="0 0 24 24"><path d="M3 16.5h18l-2.5 3.5h-13z"/><path d="M12 3v13.5M12 4.5l6.5 9H12M12 6.5 7 13.5h5"/></svg>',people:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2c2.4-.3 4.4 1.2 5 4.3"/></svg>',
+ phone:'<svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>',
+ book:'<svg viewBox="0 0 24 24"><path d="M4 5.5A2 2 0 0 1 6 3.5h13v15H6a2 2 0 0 0-2 2z"/><path d="M4 20.5a2 2 0 0 0 2 1h13v-3"/><path d="M8 8h7"/></svg>',
  bag:'<svg viewBox="0 0 24 24"><path d="M7 8V6a5 5 0 0 1 10 0v2"/><rect x="4" y="8" width="16" height="12.5" rx="3"/><path d="M9 13h6"/></svg>',
  link:'<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
  heart:'<svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.6 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></svg>'};
@@ -611,17 +623,18 @@ function choreSheet(who){sheet(`<h2>Ny oppgave</h2><form class="stack" id="chf" 
   <div class="grid2"><div class="field"><label for="chn">Stjerner</label><select class="select" id="chn">${[1,2,3,4,5].map(n=>`<option value="${n}"${n===2?' selected':''}>${'⭐'.repeat(n)}</option>`).join('')}</select></div>
   <div class="field"><label for="chw">For hvem</label><select class="select" id="chw"><option value="alle">Alle barna</option>${S.fam.members.map(m=>`<option value="${m.id}"${m.id===who?' selected':''}>${esc(m.name)}</option>`).join('')}</select></div></div>
   <div class="chips">${CHORE_TPL.map(([t,n])=>`<button type="button" class="fchip" data-ct="${t}" data-cn="${n}">${t}</button>`).join('')}</div>
-  <button class="btn block">Lagre</button></form>`,b=>{
+  ${photoField('chph')}<p class="muted small" style="margin:-4px 0 0">Ta gjerne bilde av det som skal ryddes, for eksempel gangen eller vaskemaskinen.</p>
+  <button class="btn block">Lagre</button></form>`,b=>{let cImg=null;bindPhotoField('chph',u=>cImg=u);
   b.querySelectorAll('[data-ct]').forEach(x=>x.onclick=()=>{$('#cht').value=x.dataset.ct;$('#chn').value=x.dataset.cn});
   $('#chf').onsubmit=async e=>{e.preventDefault();const t=$('#cht').value.trim();if(!t)return;
-    try{await saveItem(uid(),{type:'note',kind:'chore',text:t.slice(0,40),n:+$('#chn').value,who:$('#chw').value,day:'',doneBy:[],by:S.mid,at:Date.now()});closeSheet()}catch(er){toast('Oppgaven ble ikke lagret. Notater og lister må slås på i lagringen først.')}}})}
+    try{const d={type:'note',kind:'chore',text:t.slice(0,40),n:+$('#chn').value,who:$('#chw').value,day:'',doneBy:[],by:S.mid,at:Date.now()};if(cImg)d.img=cImg;await saveItem(uid(),d);closeSheet()}catch(er){toast('Oppgaven ble ikke lagret. Notater og lister må slås på i lagringen først.')}}})}
 function chorePage(el,back){const kids=S.fam.members;if(!S.rwho||!member(S.rwho))S.rwho=(kids.find(m=>!m.user_id)||kids[0]).id;const who=S.rwho,m=member(who),w=wallet(who),sum=starSum(w),today=ymd(new Date());
   const list=chores(who),isDone=x=>x.day===today&&(x.doneBy||[]).includes(who);
   el.innerHTML=back+`<div class="sechead"><div><div class="eyebrow">Hjem</div><h2>Oppgaver og ukepenger</h2></div></div>
   <div class="chips" style="margin-bottom:14px">${kids.map(k=>`<button class="fchip" data-rw="${k.id}" aria-pressed="${k.id===who}"><span class="dot" style="background:${k.color}"></span>${esc(k.name)}</button>`).join('')}</div>
   <div class="card hero" style="cursor:default"><span class="eyebrow">${esc(m.name)} har tjent</span><span class="ttl">⭐ ${sum} ${sum===1?'stjerne':'stjerner'}</span><span class="small">= ${sum*(w.rate||0)} kr · ${w.rate||0} kr per stjerne</span></div>
   <section class="sec"><div class="lab"><span>Oppgaver i dag</span><button class="lnk" id="chadd">+ Ny oppgave</button></div><div class="stack">
-  ${list.length?list.map(x=>`<div class="card chore${isDone(x)?' on':''}"><span class="tx"><b>${esc(x.text)}</b><small>${'⭐'.repeat(x.n)}${x.who==='alle'?' · alle barna':''}</small></span>${isDone(x)?'<span class="muted small">Gjort ✓</span>':`<button class="btn sm" data-cd="${x.id}">Gjort!</button>`}<button class="x" data-cx="${x.id}" aria-label="Slett ${esc(x.text)}">×</button></div>`).join(''):'<div class="card muted">Ingen oppgaver ennå. Legg inn det barna kan hjelpe til med, og hvor mange stjerner det gir.</div>'}</div></section>
+  ${list.length?list.map(x=>`<div class="card chore${isDone(x)?' on':''}">${thumb(x)}<span class="tx"><b>${esc(x.text)}</b><small>${'⭐'.repeat(x.n)}${x.who==='alle'?' · alle barna':''}</small></span>${isDone(x)?'<span class="muted small">Gjort ✓</span>':`<button class="btn sm" data-cd="${x.id}">Gjort!</button>`}${imgOk(x.img)?'':`<button class="x" data-addimg="${x.id}" aria-label="Legg til bilde">📷</button>`}<button class="x" data-cx="${x.id}" aria-label="Slett ${esc(x.text)}">×</button></div>`).join(''):'<div class="card muted">Ingen oppgaver ennå. Legg inn det barna kan hjelpe til med, og hvor mange stjerner det gir.</div>'}</div></section>
   <section class="sec"><div class="lab"><span>Siste stjerner</span></div><div class="card" style="padding:4px 14px"><div class="list">${(w.log||[]).slice(-6).reverse().map(l=>`<div class="item"><div class="txt"><div class="main">${esc(l.t)}</div><div class="meta">${ago(l.at)}</div></div><b style="color:${l.n<0?'var(--muted)':'var(--accent)'}">${l.n>0?'+':''}${l.n} ⭐</b></div>`).join('')||'<p class="empty" style="margin:10px 0">Ingen stjerner ennå.</p>'}</div></div></section>
   <div class="stack" style="margin-top:14px">${sum>0?`<button class="btn line block" id="chpay">Betal ut ${sum*(w.rate||0)} kr og start på null</button>`:''}
   <div class="field"><label for="chr">Kroner per stjerne for ${esc(m.name)}</label><select class="select" id="chr">${[0,1,2,3,5,10,15,20].map(r=>`<option value="${r}"${r===(w.rate??5)?' selected':''}>${r} kr</option>`).join('')}</select></div></div>`;
@@ -630,9 +643,63 @@ function chorePage(el,back){const kids=S.fam.members;if(!S.rwho||!member(S.rwho)
   el.querySelectorAll('[data-cd]').forEach(b=>b.onclick=async()=>{const x=findItem(b.dataset.cd);b.disabled=true;
     try{await saveItem(x.id,Object.assign({},x,{day:today,doneBy:(x.day===today?(x.doneBy||[]):[]).concat(who)}))}catch(e){toast('Ble ikke lagret.');return}
     await addStars(who,x.n,x.text);toast(`⭐ ${'+'+x.n} til ${esc(m.name)}!`);act(`${m.name} fikk ${x.n} ${x.n===1?'stjerne':'stjerner'} for «${x.text}»`)});
-  el.querySelectorAll('[data-cx]').forEach(b=>b.onclick=()=>safe(removeItem(b.dataset.cx)));
+  el.querySelectorAll('[data-cx]').forEach(b=>b.onclick=()=>safe(removeItem(b.dataset.cx)));bindImgs(el);
   const pay=$('#chpay');if(pay)pay.onclick=()=>{addStars(who,-sum,`Utbetalt ${sum*(w.rate||0)} kr`);act(`betalte ut ${sum*(w.rate||0)} kr i ukepenger til ${m.name}`)};
   $('#chr').onchange=()=>{safe(saveItem(w.id,Object.assign({},w,{rate:+$('#chr').value,by:S.mid,at:Date.now()})))}}
+/* ---------- lekser: notat kind:'homework' {who, text, subj, due, done, byKid} ---------- */
+const homework=who=>items('note').filter(x=>x.kind==='homework'&&(!who||x.who===who)).sort((a,b)=>(a.done-b.done)||(a.due||'9').localeCompare(b.due||'9'));
+const kidsOf=()=>S.fam.members.filter(m=>!m.user_id);
+function hwPage(el,back){const kids=kidsOf().length?kidsOf():S.fam.members;if(!S.rwho||!kids.some(k=>k.id===S.rwho))S.rwho=kids[0].id;const who=S.rwho,today=ymd(new Date());
+  const list=homework(who),open=list.filter(x=>!x.done),done=list.filter(x=>x.done).slice(-10).reverse();
+  const row=x=>`<div class="item ${x.done?'done':''}"><input type="checkbox" class="check" data-hw="${x.id}" ${x.done?'checked':''} aria-label="${esc(x.text)}"><div class="txt"><div class="main">${x.subj?`<b>${esc(x.subj)}:</b> `:''}${esc(x.text)}</div><div class="meta">${x.due?(x.due<today&&!x.done?'⚠️ ':'')+'Til '+dayName(x.due)+' '+parseYmd(x.due).getDate()+'. '+MONTHS[parseYmd(x.due).getMonth()]:''}${x.byKid?' · lagt inn av '+esc(mname(x.who)):''}</div></div><button class="x" data-hwx="${x.id}" aria-label="Slett ${esc(x.text)}">×</button></div>`;
+  el.innerHTML=back+`<div class="sechead"><div><div class="eyebrow">Hjem</div><h2>Lekser</h2></div></div>
+  <p class="muted" style="margin:-4px 0 12px">Legg inn leksene, så ser barna dem i sin egen app og kan krysse av.</p>
+  <div class="chips" style="margin-bottom:14px">${kids.map(m=>`<button class="fchip" data-rw="${m.id}" aria-pressed="${m.id===who}"><span class="dot" style="background:${m.color}"></span>${esc(m.name)}</button>`).join('')}</div>
+  <form class="box stack" id="hwf" style="margin-bottom:14px"><div class="field"><label for="hwt">Ny lekse</label><input class="input" id="hwt" maxlength="80" placeholder="F.eks. Les side 12–15" required></div>
+    <div class="grid2"><div class="field"><label for="hws">Fag</label><input class="input" id="hws" maxlength="30" placeholder="F.eks. Norsk" list="hwsl"><datalist id="hwsl">${['Norsk','Matte','Engelsk','Naturfag','Samfunnsfag','KRLE','Musikk','Gym','Kunst og håndverk'].map(f=>`<option value="${f}">`).join('')}</datalist></div>
+    <div class="field"><label for="hwd">Til</label><input class="input" type="date" id="hwd" value="${addDays(today,1)}" required></div></div><button class="btn">Legg til</button></form>
+  <div class="box" style="padding:4px 14px"><div class="list">${open.map(row).join('')||'<p class="empty" style="padding:12px 0">Ingen lekser nå. 🎉</p>'}</div></div>
+  ${done.length?`<div class="eyebrow" style="margin:16px 0 6px">Ferdig</div><div class="box" style="padding:4px 14px"><div class="list">${done.map(row).join('')}</div></div>`:''}`;
+  el.querySelectorAll('[data-rw]').forEach(b=>b.onclick=()=>{S.rwho=b.dataset.rw;paint()});
+  $('#hwf').onsubmit=async e=>{e.preventDefault();const t=$('#hwt').value.trim();if(!t)return;
+    try{await saveItem(uid(),{type:'note',kind:'homework',text:t.slice(0,80),subj:$('#hws').value.trim().slice(0,30),due:$('#hwd').value,who,done:false,by:S.mid,at:Date.now()});act(`la inn lekse til ${mname(who)}: «${t}»`)}catch(er){toast('Leksen ble ikke lagret. Prøv igjen.')}};
+  el.querySelectorAll('[data-hw]').forEach(c=>c.onchange=()=>{const x=findItem(c.dataset.hw);if(x)safe(saveItem(x.id,Object.assign({},x,{done:c.checked,at:Date.now()})))});
+  el.querySelectorAll('[data-hwx]').forEach(b=>b.onclick=()=>safe(removeItem(b.dataset.hwx)))}
+/* ---------- barnas app: hemmelig lenke per barn (tabell kid_links) + valg i notat 'kid-<mid>' kind:'kidapp' {who, feats} ---------- */
+const KID_FEATS=[['plan','📅','Min plan','Egne avtaler og familiens felles avtaler'],['rutiner','🪥','Rutiner','Morgen og kveld med bilder'],['oppgaver','⭐','Oppgaver og ukepenger','Gjøremål, oppgaver, stjerner og kroner'],
+  ['lekser','📚','Lekser','Se og krysse av lekser, og legge inn nye'],['middag','🍽️','Middag','Hva dere skal spise denne uka'],['bursdager','🎂','Bursdager','Hvem som snart har bursdag'],
+  ['tohjem','🏠','Hvor jeg bor','Hvilket hjem barnet er i (to hjem)'],['onsker','🎁','Ønskeliste','Barnet kan legge inn egne ønsker']];
+const kidCfg=mid=>findItem('kid-'+mid)||{type:'note',kind:'kidapp',text:'Barnas app',who:mid,feats:{}};
+const kidOn=(c,k)=>(c.feats||{})[k]!==false;
+function kidAppPage(el,back){const kids=kidsOf();
+  if(!kids.length){el.innerHTML=back+`<div class="sechead"><div><div class="eyebrow">Hjem</div><h2>Barnas app</h2></div></div><div class="card muted">Legg til barna under Familien først. Så kan hvert barn få sin egen enkle app.</div>`;return}
+  if(!S.rwho||!kids.some(k=>k.id===S.rwho))S.rwho=kids[0].id;const mid=S.rwho,m=member(mid),c=kidCfg(mid);
+  el.innerHTML=back+`<div class="sechead"><div><div class="eyebrow">Hjem</div><h2>Barnas app</h2></div></div>
+  <p class="muted" style="margin:-4px 0 12px">Barna får en enkel app på sin egen mobil eller nettbrett. Den viser bare det dere velger her, og ingen e-post trengs.</p>
+  <div class="chips" style="margin-bottom:14px">${kids.map(k=>`<button class="fchip" data-rw="${k.id}" aria-pressed="${k.id===mid}"><span class="dot" style="background:${k.color}"></span>${esc(k.name)}</button>`).join('')}</div>
+  <div class="box stack" style="gap:8px;margin-bottom:14px" id="kab"><p class="muted small" style="margin:0">Henter …</p></div>
+  <div class="eyebrow" style="margin-bottom:6px">Dette får ${esc(m.name)} se</div>
+  <div class="box" style="padding:4px 14px"><div class="list">${KID_FEATS.map(([k,ic,t,d])=>`<label class="item" style="cursor:pointer"><span class="emo">${ic}</span><div class="txt"><div class="main">${t}</div><div class="meta">${d}</div></div><input type="checkbox" class="check" data-kf="${k}" ${kidOn(c,k)?'checked':''} aria-label="${t}"></label>`).join('')}</div></div>
+  <p class="muted small" style="margin:10px 0 0">Private ting og det de andre voksne gjør, vises aldri i barnas app.</p>`;
+  el.querySelectorAll('[data-rw]').forEach(b=>b.onclick=()=>{S.rwho=b.dataset.rw;paint()});
+  el.querySelectorAll('[data-kf]').forEach(b=>b.onchange=()=>{const cur=kidCfg(mid),f=Object.assign({},cur.feats||{},{[b.dataset.kf]:b.checked});safe(saveItem('kid-'+mid,Object.assign({},cur,{feats:f,by:S.mid,at:Date.now()})))});
+  kidLinkBox(mid)}
+async function kidLinkBox(mid){const m=member(mid),box=$('#kab');if(!box)return;let tok=null,err=false;
+  try{const r=await q(SB.from('kid_links').select('token').eq('member_id',mid));tok=r&&r[0]&&r[0].token}catch(e){err=true}
+  const link=()=>location.origin+'/meg.html?k='+tok;
+  const draw=async()=>{if(!$('#kab'))return;
+    if(err){$('#kab').innerHTML=`<b>📱 Slå på barnas app</b><p class="small" style="margin:0">Dette må slås på i lagringen én gang. Kjør filen <b>barnas-app.sql</b> i Supabase (SQL Editor), slik du har gjort før.</p>`;return}
+    $('#kab').innerHTML=tok?`<b>📱 ${esc(m.name)}s app er klar</b><p class="small" style="margin:0">Åpne lenken på ${esc(m.name)}s mobil eller nettbrett og legg den på hjemskjermen. Eller la ${esc(m.name)} skanne koden.</p>
+      <div id="kqr" style="width:150px;margin:4px auto"></div><button class="btn block" id="kas">📨 Send lenken</button><button class="btn line block" id="kac">Kopier lenken</button><button class="btn ghost block" id="kax">Stopp appen</button>`
+      :`<b>📱 Lag app til ${esc(m.name)}</b><p class="small" style="margin:0">Du får en lenke som du åpner på ${esc(m.name)}s mobil eller nettbrett. Den virker til du stopper den.</p><button class="btn block" id="kan">Lag ${esc(m.name)}s app</button>`;
+    const n=$('#kan');if(n)n.onclick=async()=>{const a=new Uint8Array(16);crypto.getRandomValues(a);const t=[...a].map(b=>b.toString(16).padStart(2,'0')).join('');
+      try{await q(SB.from('kid_links').insert({token:t,family_id:S.fid,member_id:mid}));tok=t;act(`laget barnas app til ${m.name}`);draw()}catch(e){toast('Klarte ikke å lage appen. Prøv igjen.')}};
+    const s=$('#kas');if(s)s.onclick=async()=>{try{if(navigator.share){await navigator.share({title:m.name+'s SOGNI',text:`Her er appen din, ${m.name}! Trykk på lenken og legg den på hjemskjermen.`,url:link()});return}}catch(e){if(e&&e.name==='AbortError')return}
+      try{await navigator.clipboard.writeText(link());toast('Lenken er kopiert')}catch(e){toast(esc(link()))}};
+    const cp=$('#kac');if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText(link());toast('Lenken er kopiert')}catch(e){toast(esc(link()))}};
+    const x=$('#kax');if(x)x.onclick=async()=>{try{await q(SB.from('kid_links').delete().eq('member_id',mid));tok=null;toast(`${esc(m.name)}s app er stoppet`);draw()}catch(e){toast('Ble ikke stoppet. Prøv igjen.')}};
+    if(tok&&$('#kqr')){try{await loadQR();const qq=qrcode(0,'M');qq.addData(link());qq.make();$('#kqr').innerHTML=qq.createSvgTag({cellSize:4,margin:0,scalable:true})}catch(e){}}};
+  draw()}
 /* ---------- to hjem: notat kind:'homes' per barn {who, a, b, start: dato barnet flytter til a, len: dager per periode,
    take:[tekst] «ta med»-liste, tick:{for:byttedato,d:[indekser]}, ex:[{from,to,at,why}] unntak, hand:{a:{who,where,time},b:{…}} henting} ---------- */
 const homesAll=()=>items('note').filter(x=>x.kind==='homes'&&member(x.who));
@@ -958,11 +1025,24 @@ function eventSheet(pre){const w=weekDays(S.week);const sel=pre||ymd(new Date())
   $('#ef').onsubmit=e=>{e.preventDefault();const pv=vis!=='alle';const id=uid();const d={type:'event',text:$('#et').value.trim(),date:$('#ed').value,time:$('#eh').value,who:pv?S.mid:$('#ew').value,by:S.mid,at:Date.now(),done:false,private:pv,owner:S.mid,repeat:$('#er').value,remind:+$('#em').value,skip:[],color:col,vis};
     safe(saveItem(id,d));if(vis==='opptatt')safe(saveItem('opt-'+id,busyOf(d,id)));if(!pv)act(`la til «${d.text}» ${d.repeat?repeatLabel(d):longDate(d.date)}${d.time?' kl. '+d.time:''}`);closeSheet()}})}
 /* ---------- skolebrev / invitasjon -> avtaler (bildet leses av /api/brev) ---------- */
+/* ---------- bilder på gjøremål og oppgaver: lite JPEG lagret i data.img ---------- */
+const imgOk=s=>typeof s==='string'&&s.length<200000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(s);
+const thumb=(x,cls='thumb')=>imgOk(x.img)?`<button type="button" class="${cls}" data-img="${x.id}" aria-label="Se bildet"><img src="${x.img}" alt=""></button>`:'';
+function pickPhoto(){return new Promise(ok=>{const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.style.display='none';document.body.appendChild(inp);
+  inp.onchange=async()=>{const f=inp.files&&inp.files[0];inp.remove();if(!f)return ok(null);try{ok(await brevShrink(f,720,0.6,true))}catch(e){toast('Bildet kunne ikke åpnes.');ok(null)}};inp.click()})}
+function showImg(x){if(!imgOk(x.img))return;sheet(`<h2>${esc(x.text)}</h2><img src="${x.img}" alt="Bilde til ${esc(x.text)}" style="width:100%;border-radius:14px;margin-top:8px">
+  <div class="row" style="gap:8px;margin-top:12px"><button class="btn line" id="imnew" style="flex:1">Nytt bilde</button><button class="btn ghost" id="imdel" style="flex:1">Fjern bildet</button></div>`,()=>{
+  $('#imnew').onclick=async()=>{const u=await pickPhoto();if(u){await safe(saveItem(x.id,Object.assign({},x,{img:u})));closeSheet()}};
+  $('#imdel').onclick=async()=>{const d=Object.assign({},x);delete d.img;await safe(saveItem(x.id,d));closeSheet()}})}
+async function addPhotoTo(id){const x=findItem(id);if(!x)return;const u=await pickPhoto();if(u)safe(saveItem(id,Object.assign({},x,{img:u})))}
+function bindImgs(root){root.querySelectorAll('[data-img]').forEach(b=>b.onclick=()=>{const x=findItem(b.dataset.img);if(x)showImg(x)});root.querySelectorAll('[data-addimg]').forEach(b=>b.onclick=()=>addPhotoTo(b.dataset.addimg))}
+function photoField(id){return `<div class="row" style="gap:10px;align-items:center"><button type="button" class="btn sm ghost" id="${id}">📷 Legg til bilde</button><span id="${id}v"></span></div>`}
+function bindPhotoField(id,set){$('#'+id).onclick=async()=>{const u=await pickPhoto();if(!u)return;set(u);$('#'+id+'v').innerHTML=`<img src="${u}" alt="" class="thumbsm">`;$('#'+id).textContent='📷 Bytt bilde'}}
 function brevStart(){const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.style.display='none';document.body.appendChild(inp);
   inp.onchange=()=>{const f=inp.files&&inp.files[0];inp.remove();if(f)brevRead(f)};inp.click()}
-function brevShrink(file){return new Promise((ok,bad)=>{const url=URL.createObjectURL(file),im=new Image();
-  im.onload=()=>{const sc=Math.min(1,1568/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);
-    const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);ok(c.toDataURL('image/jpeg',0.85).split(',')[1])};
+function brevShrink(file,max=1568,qq=0.85,full){return new Promise((ok,bad)=>{const url=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{const sc=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);
+    const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);const u=c.toDataURL('image/jpeg',qq);ok(full?u:u.split(',')[1])};
   im.onerror=()=>{URL.revokeObjectURL(url);bad(new Error('bilde'))};im.src=url})}
 async function brevRead(file){sheet(`<h2>Leser brevet …</h2><p class="muted">Det tar noen sekunder. Du får se datoene før noe legges inn.</p><div class="spin" aria-hidden="true" style="margin:18px auto"></div>`);
   const fail=t=>sheet(`<h2>Det gikk ikke</h2><p>${t}</p><button class="btn block" id="bragain">Prøv et nytt bilde</button>`,()=>{$('#bragain').onclick=brevStart});
@@ -1283,22 +1363,22 @@ function reviewSheet(d,src){
 function customDinnerSheet(x){sheet(`<div class="eyebrow">Middag ${dayName(x.date)}</div><h2>${esc(x.text)}</h2><div class="row" style="gap:8px;margin-top:14px"><button class="btn line" id="chg" style="flex:1">Bytt middag</button><button class="btn line" id="rm" style="flex:1">Fjern</button></div>`,()=>{
   $('#chg').onclick=()=>pickDinner(x.date);$('#rm').onclick=()=>{safe(removeItem(x.id));act(`fjernet middagen ${dayName(x.date)}`);closeSheet()}})}
 function addMemberSheet(){const n=S.fam.members.length;if(n>=PRICE.max){upgradeSheet(true);return}
-  sheet(`<h2>Legg til person</h2><p class="box small" style="margin:0 0 12px">${esc(extraNote(n))}</p><form class="stack" id="mf">
+  sheet(`<h2>Legg til barn</h2><p class="box small" style="margin:0 0 12px">${esc(extraNote())}</p><form class="stack" id="mf">
   <div class="field"><label for="mn">Navn</label><input class="input" id="mn" required maxlength="24" placeholder="F.eks. Emma"></div>
   <p class="muted small" style="margin:0">For barn og andre uten egen mobil. De som har mobil, får heller invitasjonslenken.</p>
-  <button class="btn block">${n>=PRICE.incl?`Legg til (+${PRICE.extra} kr/mnd)`:'Legg til'}</button></form>`,()=>{$('#mn').focus();$('#mf').onsubmit=async e=>{e.preventDefault();
+  <button class="btn block">${famCount().k>=PRICE.kids?`Legg til (+${PRICE.extraKid} kr/mnd)`:'Legg til'}</button></form>`,()=>{$('#mn').focus();$('#mf').onsubmit=async e=>{e.preventDefault();
     const f=JSON.parse(JSON.stringify(S.fam));if(f.members.length>=PRICE.max){upgradeSheet(true);return}
     const used=f.members.map(m=>m.color);const color=COLORS.find(c=>!used.includes(c))||COLORS[f.members.length%COLORS.length];
     const name=$('#mn').value.trim();f.members.push({name,color});await safe(Back.addMember(S.fid,{name,color}));
-    act(f.members.length>PRICE.incl?`la til ${name} i familien (ny pris ${priceFor(f.members.length)} kr/mnd)`:`la til ${name} i familien`);closeSheet()}})}
+    {const c=famCount(f.members),pr=priceAK(c.a,c.k);act(c.k>PRICE.kids?`la til ${name} i familien (ny pris ${pr} kr/mnd)`:`la til ${name} i familien`)}closeSheet()}})}
 function removeMemberSheet(id){const m=member(id);if(!m)return;const n=S.fam.members.length;
-  sheet(`<h2>Fjerne ${esc(m.name)}?</h2><p class="muted" style="margin:0 0 12px">${esc(m.name)} kan ikke lenger logge inn i familien. Det ${esc(m.name)} har lagt inn, blir liggende.${n>PRICE.incl?` Prisen går ned til ${priceFor(n-1)} kr/mnd.`:''}</p>
+  sheet(`<h2>Fjerne ${esc(m.name)}?</h2><p class="muted" style="margin:0 0 12px">${esc(m.name)} kan ikke lenger logge inn i familien. Det ${esc(m.name)} har lagt inn, blir liggende.${(()=>{const c=famCount(),a=c.a-(m.user_id?1:0),k=c.k-(m.user_id?0:1),p=priceAK(a,k);return p<priceFor()?` Prisen går ned til ${p} kr/mnd.`:''})()}</p>
   <div class="row" style="gap:8px"><button class="btn line" id="no" style="flex:1">Avbryt</button><button class="btn" id="yes" style="flex:1">Fjern</button></div>`,()=>{
     $('#no').onclick=closeSheet;$('#yes').onclick=async()=>{await safe(Back.removeMember(id));act(`fjernet ${m.name} fra familien`);closeSheet()}})}
-function upgradeSheet(full){const n=S.fam.members.length;
-  const rows=[...Array(PRICE.max)].map((_,i)=>i+1).filter(k=>k>=PRICE.incl);
-  sheet(`<h2>${full?'Familien er full':'Slik er prisen'}</h2><p class="muted" style="margin:0 0 12px">${full?`En familie kan ha opptil ${PRICE.max} personer.`:`${PRICE.base} kr i måneden dekker ${PRICE.incl} personer, for eksempel ${PRICE.inclText}. Hver person ekstra koster ${PRICE.extra} kr i måneden. Alle får alt: felles uke, handleliste, gjøremål, middager, oppskrifter og varsler.`}</p>
-  <div class="box" style="padding:4px 14px"><div class="list">${rows.map(k=>`<div class="item" style="${k===n?'font-weight:700;color:var(--head)':''}"><span class="txt">${k} personer${k===n?' (dere nå)':''}</span><span style="font-variant-numeric:tabular-nums">${priceFor(k)} kr/mnd</span></div>`).join('')}</div></div>
+function upgradeSheet(full){const c=famCount();
+  const rows=[[2,3],[2,4],[2,5],[3,3],[3,4],[c.a,c.k]].filter((r,i,a)=>a.findIndex(y=>y[0]===r[0]&&y[1]===r[1])===i&&r[0]+r[1]<=PRICE.max).sort((x,y)=>priceAK(...x)-priceAK(...y)||x[0]-y[0]);
+  sheet(`<h2>${full?'Familien er full':'Slik er prisen'}</h2><p class="muted" style="margin:0 0 12px">${full?`En familie kan ha opptil ${PRICE.max} personer.`:`${priceText} Voksne får hele appen. Barna får en enkel app med det de voksne velger, som egen plan, rutiner, lekser og ukepenger.`}</p>
+  <div class="box" style="padding:4px 14px"><div class="list">${rows.map(([a,k])=>{const me=a===c.a&&k===c.k;return `<div class="item" style="${me?'font-weight:700;color:var(--head)':''}"><span class="txt">${a} ${a===1?'voksen':'voksne'} og ${k} barn${me?' (dere nå)':''}</span><span style="font-variant-numeric:tabular-nums">${priceAK(a,k)} kr/mnd</span></div>`}).join('')}</div></div>
   <p class="muted small" style="margin:12px 0 0">${IN_STORE_APP?'Abonnementet kjøpes og sies opp i appbutikken der du lastet ned appen.':'Betaling med kort og Vipps settes opp før lansering.'}</p>`)}
 
 /* ---------- start ---------- */

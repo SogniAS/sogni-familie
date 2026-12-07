@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Min SOGNI</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#f8f5f0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Min SOGNI">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<script>(function(){var t=new URLSearchParams(location.search).get('k')||'';if(/^[a-f0-9]{24,64}$/.test(t)){var l=document.createElement('link');l.rel='manifest';l.href='/api/manifest?k='+t;document.head.appendChild(l)}})()</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&display=swap">
+<link rel="stylesheet" href="/styles.css">
+<style>
+body{margin:0}.wrap{padding-top:20px;padding-bottom:48px}
+.hi1{font-family:var(--display);font-size:34px;font-weight:700;color:var(--head);margin:2px 0 0;line-height:1.1}
+.ksec{margin-top:22px}.ksec>h3{font-family:var(--display);font-size:24px;margin:0 0 8px;color:var(--head)}
+.kjump{display:flex;gap:6px;overflow-x:auto;margin:14px -16px 0;padding:0 16px 4px;scrollbar-width:none}.kjump a{flex:none;text-decoration:none}
+.ev{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.ev:first-child{border-top:0}.ev b{min-width:48px;color:var(--accent)}
+.kday{margin-top:10px}.kday h4{font-size:15px;margin:0 0 2px;color:var(--head);text-transform:capitalize}
+.kchore{display:flex;flex-direction:row;align-items:center;gap:10px}.kchore .tx{flex:1;min-width:0}.kchore .tx b{display:block;color:var(--head)}
+.kchore.on{opacity:.65}
+.bigbtn{font-size:16px;padding:12px 16px}
+.kimg{width:64px;height:64px;border-radius:12px;object-fit:cover;flex:none;border:0;padding:0;background:var(--line)}
+.kimg img{width:100%;height:100%;object-fit:cover;border-radius:12px;display:block}
+.fullimg{position:fixed;inset:0;background:rgba(0,0,0,.85);display:grid;place-items:center;z-index:50;padding:16px}.fullimg img{max-width:100%;max-height:90vh;border-radius:14px}
+.party{font-size:40px;text-align:center}
+</style>
+</head>
+<body>
+<main class="wrap" id="v"><p class="muted">Henter …</p></main>
+<div id="toast" class="toast" hidden></div>
+<script src="/config.js"></script>
+<script src="/recipes.js"></script>
+<script>
+(()=>{
+const v=document.getElementById('v'),C=window.SOGNI_CONFIG||{},t=new URLSearchParams(location.search).get('k')||'',REC=window.SOGNI_RECIPES||[];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DAYS=['søndag','mandag','tirsdag','onsdag','torsdag','fredag','lørdag'],MON=['januar','februar','mars','april','mai','juni','juli','august','september','oktober','november','desember'];
+const pad=n=>String(n).padStart(2,'0'),ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const P=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)},add=(k,n)=>{const d=P(k);d.setDate(d.getDate()+n);return ymd(d)};
+const nice=k=>{const d=P(k);return DAYS[d.getDay()]+' '+d.getDate()+'. '+MON[d.getMonth()]};
+const dayLbl=(k,today)=>k===today?'I dag':k===add(today,1)?'I morgen':nice(k);
+const toast=m=>{const e=$('#toast');e.textContent=m;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,3500)};
+const imgOk=s=>typeof s==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(s);
+const rpc=async(fn,body)=>{const r=await fetch(C.supabaseUrl+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:C.supabaseAnonKey,'content-type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new Error(fn+' '+r.status);const x=await r.text();return x?JSON.parse(x):null};
+const fail=m=>{v.innerHTML=`<div class="eyebrow">SOGNI</div><h2>Fant ikke appen din</h2><p class="muted">${m}</p>`};
+const occ=(x,k)=>{if(x.skip&&x.skip.includes(k))return false;if(!x.repeat)return x.date===k;if(k<x.date)return false;const df=Math.round((P(k)-P(x.date))/864e5),dw=(P(k).getDay()+6)%7;return x.repeat==='daily'||(x.repeat==='weekdays'&&dw<5)||(x.repeat==='weekly'&&df%7===0)||(x.repeat==='biweekly'&&df%14===0)};
+let R=null,busy=false;
+const on=k=>(R.feats||{})[k]!==false;
+const mname=id=>((R.members||[]).find(m=>m.id===id)||{}).name||'';
+
+async function load(){try{R=await rpc('kid_view',{t})}catch(e){if(!R)fail('Fikk ikke kontakt. Prøv igjen om litt.');return}
+  if(!R||!R.name){fail('Lenken er stoppet eller finnes ikke lenger. Spør mamma eller pappa om en ny.');return}draw()}
+
+async function doIt(act,iid,arg,msg){if(busy)return;busy=true;try{await rpc('kid_do',{t,act,iid,arg:arg||{}});if(msg)toast(msg)}catch(e){toast('Det ble ikke lagret. Prøv igjen.')}busy=false;await load()}
+
+function draw(){const keep={};document.querySelectorAll('input[id]').forEach(i=>{if(i.type!=='checkbox')keep[i.id]=i.value});
+  const today=ymd(new Date()),I=R.items,mid=R.mid,secs=[];
+  // hvor bor jeg
+  const H=on('tohjem')&&I.find(x=>x.kind==='homes');let at=null;
+  if(H){const base=k=>{const d=Math.floor((P(k)-P(H.start))/864e5),p=Math.floor(d/(H.len||7));return((p%2)+2)%2===0?H.a:H.b};at=k=>{const e=(H.ex||[]).find(e=>k>=e.from&&k<=e.to);return e?(e.at==='b'?H.b:H.a):base(k)}}
+  const ev=on('plan')?I.filter(x=>x.type==='event'&&!x.done):[];
+  const evOn=k=>ev.filter(x=>occ(x,k)).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));
+  const evRow=x=>`<div class="ev"><b>${esc(x.time||'')}</b><span>${esc(x.text)}${x.who==='alle'?' <span class="muted small">· hele familien</span>':''}${x.place?`<br><small class="muted">📍 ${esc(x.place)}</small>`:''}</span></div>`;
+  // i dag
+  const td=evOn(today),hwDue=on('lekser')?I.filter(x=>x.kind==='homework'&&!x.done&&x.due&&x.due<=add(today,1)):[];
+  let home='';if(at){const now=at(today);let nx=null;for(let i=1;i<=60&&!nx;i++){const d=add(today,i);if(at(d)!==now)nx=d}home=`<p style="margin:6px 0 0">🏠 Du er hos <b>${esc(now)}</b>${nx?`. Du flytter til ${esc(at(nx))} ${dayLbl(nx,today).toLowerCase()}.`:'.'}</p>`}
+  secs.push(['idag','I dag',`<div class="card" style="gap:2px">${td.length?td.map(evRow).join(''):'<p class="muted" style="margin:0">Ingen avtaler i dag.</p>'}${home}${hwDue.length?`<p style="margin:8px 0 0">📚 ${hwDue.length} ${hwDue.length===1?'lekse':'lekser'} til i morgen</p>`:''}</div>`]);
+  // rutiner
+  if(on('rutiner')){const rs=I.filter(x=>x.kind==='routine');if(rs.length)secs.push(['rutiner','Rutiner',rs.map(r=>{const d=r.day===today?(r.done||[]):[],all=d.length===r.steps.length;
+    return `<section class="card rout" style="margin-bottom:10px"><div class="row between"><b class="rtitle">${esc(r.text)}${all?' ⭐':''}</b><span class="muted small">${d.length} av ${r.steps.length}</span></div>
+    <div class="rgrid2">${r.steps.map((s,i)=>`<button class="rstep${d.includes(i)?' on':''}" data-rs="${esc(r.id)}" data-ri="${i}" aria-pressed="${d.includes(i)}"><span class="emo">${esc(s.i)}</span><span>${esc(s.t)}</span></button>`).join('')}</div></section>`}).join('')])}
+  // oppgaver
+  if(on('oppgaver')){const w=I.find(x=>x.kind==='wallet'),sum=w?(w.log||[]).reduce((a,l)=>a+l.n,0):0,rate=w?(w.rate??5):5;
+    const ch=I.filter(x=>x.kind==='chore'),todos=I.filter(x=>x.type==='todo').sort((a,b)=>(a.done-b.done)||(a.date||'9').localeCompare(b.date||'9')).filter(x=>!x.done||x.at>Date.now()-864e5*2);
+    const imgBtn=(x)=>imgOk(x.img)?`<button class="kimg" data-big="${esc(x.id)}" aria-label="Se bildet"><img src="${x.img}" alt=""></button>`:'';
+    secs.push(['oppgaver','Oppgaver',`<div class="card hero" style="cursor:default"><span class="eyebrow">Du har tjent</span><span class="ttl">⭐ ${sum} ${sum===1?'stjerne':'stjerner'}</span><span class="small">= ${sum*rate} kr</span></div>
+      <div class="stack" style="margin-top:10px">${ch.map(x=>{const dn=x.day===today&&(x.doneBy||[]).includes(mid);return `<div class="card kchore${dn?' on':''}">${imgBtn(x)}<span class="tx"><b>${esc(x.text)}</b><small>${'⭐'.repeat(Math.min(5,x.n||1))}</small></span>${dn?'<span class="muted small">Gjort ✓</span>':`<button class="btn bigbtn" data-cd="${esc(x.id)}">Gjort!</button>`}</div>`}).join('')}
+      ${todos.length?`<div class="box" style="padding:4px 14px"><div class="list">${todos.map(x=>`<label class="item ${x.done?'done':''}">${imgBtn(x)}<div class="txt"><div class="main">${esc(x.text)}</div>${x.date?`<div class="meta">${dayLbl(x.date,today)}</div>`:''}</div><input type="checkbox" class="check" data-td="${esc(x.id)}" ${x.done?'checked':''} aria-label="${esc(x.text)}"></label>`).join('')}</div></div>`:''}
+      ${!ch.length&&!todos.length?'<p class="muted">Ingen oppgaver nå.</p>':''}</div>`])}
+  // lekser
+  if(on('lekser')){const hw=I.filter(x=>x.kind==='homework').sort((a,b)=>(a.done-b.done)||(a.due||'9').localeCompare(b.due||'9')).filter(x=>!x.done||(x.due||'')>=add(today,-2));
+    secs.push(['lekser','Lekser',`${hw.length?`<div class="box" style="padding:4px 14px"><div class="list">${hw.map(x=>`<label class="item ${x.done?'done':''}"><div class="txt"><div class="main">${x.subj?`<b>${esc(x.subj)}:</b> `:''}${esc(x.text)}</div>${x.due?`<div class="meta">Til ${dayLbl(x.due,today).toLowerCase()}</div>`:''}</div><input type="checkbox" class="check" data-hw="${esc(x.id)}" ${x.done?'checked':''} aria-label="${esc(x.text)}"></label>`).join('')}</div></div>`:'<p class="muted">Ingen lekser. 🎉</p>'}
+      <details class="card" style="margin-top:10px"><summary><b>+ Legg inn en lekse</b></summary><form id="hwf" class="stack" style="margin-top:10px">
+      <input class="input" id="hwt" maxlength="80" placeholder="Hva skal du gjøre? F.eks. Les s. 12" required>
+      <div class="grid2"><input class="input" id="hws" maxlength="30" placeholder="Fag"><input class="input" type="date" id="hwd" value="${add(today,1)}" required></div>
+      <button class="btn block">Legg inn</button></form></details>`])}
+  // uka
+  if(on('plan')){let days='';for(let i=1;i<8;i++){const k=add(today,i),l=evOn(k);if(l.length)days+=`<div class="kday"><h4>${dayLbl(k,today)}${at?` <span class="muted small">· hos ${esc(at(k))}</span>`:''}</h4>${l.map(evRow).join('')}</div>`}
+    secs.push(['uka','Uka som kommer',`<div class="card" style="gap:0">${days||'<p class="muted" style="margin:0">Ingen avtaler den neste uka.</p>'}</div>`])}
+  // middag
+  if(on('middag')){const dn=I.filter(x=>x.type==='dinner'&&x.date>=today).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,7);
+    const ttl=d=>d.recipe!=null&&REC[d.recipe]?REC[d.recipe].n:d.fr&&R.recipes&&R.recipes[d.fr]?R.recipes[d.fr]:(d.text||'');
+    if(dn.length)secs.push(['middag','Middag',`<div class="card" style="gap:0">${dn.map(d=>`<div class="ev"><b style="min-width:90px;color:var(--ink)">${dayLbl(d.date,today)}</b><span>${esc(ttl(d))}</span></div>`).join('')}</div>`])}
+  // bursdager
+  if(on('bursdager')){const nb=x=>{const y=+today.slice(0,4);let k=y+'-'+x.md;if(k<today)k=(y+1)+'-'+x.md;return {k,d:Math.round((P(k)-P(today))/864e5),age:x.y?(+k.slice(0,4))-x.y:null}};
+    const l=I.filter(x=>x.kind==='bday'&&/^\d\d-\d\d$/.test(x.md||'')).map(x=>[x,nb(x)]).filter(([,n])=>n.d<=60).sort((a,b)=>a[1].d-b[1].d).slice(0,5);
+    if(l.length)secs.push(['bursdager','Bursdager',`<div class="card" style="gap:0">${l.map(([x,n])=>`<div class="ev"><b style="min-width:70px">${n.d===0?'🎉 I dag':n.d===1?'I morgen':n.d+' dager'}</b><span>${esc(x.text)}${n.age!=null?` fyller ${n.age}`:''}</span></div>`).join('')}</div>`])}
+  // ønsker
+  if(on('onsker')){const w=I.find(x=>x.kind==='wish'),l=w&&w.list||[];
+    secs.push(['onsker','Ønskelisten min',`<div class="card" style="gap:0">${l.length?l.map(x=>`<div class="ev"><span>🎁 ${esc(x.t)}</span></div>`).join(''):'<p class="muted" style="margin:0">Ingen ønsker ennå.</p>'}</div>
+      <form id="wf" class="addrow" style="margin-top:10px"><input class="input" id="wt" maxlength="80" placeholder="Jeg ønsker meg …" required aria-label="Nytt ønske"><button class="btn">Legg til</button></form>`])}
+  const hour=new Date().getHours(),greet=hour<10?'God morgen':hour<17?'Hei':'God kveld';
+  v.innerHTML=`<div class="eyebrow">${nice(today)}</div><h1 class="hi1">${greet}, ${esc(R.name)}! <span aria-hidden="true">👋</span></h1>
+    ${secs.length>2?`<nav class="kjump chips">${secs.slice(1).map(([id,h])=>`<a class="fchip" href="#s-${id}">${h}</a>`).join('')}</nav>`:''}
+    ${secs.map(([id,h,b])=>`<section class="ksec" id="s-${id}"><h3>${h}</h3>${b}</section>`).join('')}
+    <p class="muted small" style="margin-top:32px">SOGNI familieplanlegger</p>`;
+  Object.entries(keep).forEach(([id,val])=>{const e=document.getElementById(id);if(e&&val)e.value=val});
+  v.querySelectorAll('[data-rs]').forEach(b=>b.onclick=()=>{const r=I.find(x=>x.id===b.dataset.rs),i=+b.dataset.ri,d=r.day===today?(r.done||[]):[];const fin=!d.includes(i)&&d.length+1===r.steps.length;
+    b.classList.toggle('on');doIt('rout',r.id,{i},fin?`⭐ Så flink du er! ${r.text}-rutinen er ferdig. +1 stjerne.`:'')});
+  v.querySelectorAll('[data-cd]').forEach(b=>b.onclick=()=>{const x=I.find(y=>y.id===b.dataset.cd);b.disabled=true;doIt('chore',x.id,{},`⭐ +${x.n||1} ${(x.n||1)===1?'stjerne':'stjerner'}! Bra jobba!`)});
+  v.querySelectorAll('[data-td]').forEach(c=>c.onchange=()=>doIt('todo',c.dataset.td,{on:c.checked},c.checked?'Bra! 👏':''));
+  v.querySelectorAll('[data-hw]').forEach(c=>c.onchange=()=>doIt('hw',c.dataset.hw,{on:c.checked},c.checked?'Leksen er ferdig! 📚':''));
+  v.querySelectorAll('[data-big]').forEach(b=>b.onclick=()=>{const x=I.find(y=>y.id===b.dataset.big);if(!x||!imgOk(x.img))return;const o=document.createElement('div');o.className='fullimg';o.innerHTML=`<img src="${x.img}" alt="Bilde til ${esc(x.text)}">`;o.onclick=()=>o.remove();document.body.appendChild(o)});
+  const hf=$('#hwf');if(hf)hf.onsubmit=e=>{e.preventDefault();const text=$('#hwt').value.trim();if(!text)return;const a={text,subj:$('#hws').value.trim(),due:$('#hwd').value};$('#hwt').value='';$('#hws').value='';doIt('hwadd','',a,'Leksen er lagt inn')};
+  const wf=$('#wf');if(wf)wf.onsubmit=e=>{e.preventDefault();const text=$('#wt').value.trim();if(!text)return;$('#wt').value='';doIt('wishadd','',{text},'Ønsket er lagt til 🎁')}}
+
+if(!/^[a-f0-9]{24,64}$/.test(t)){fail('Lenken er ikke riktig. Spør mamma eller pappa om en ny.');return}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+load();setInterval(()=>{if(document.visibilityState==='visible'&&!busy&&!(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName)))load()},30000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')load()});
+})();
+</script>
+</body>
+</html>
