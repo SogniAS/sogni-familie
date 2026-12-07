@@ -940,7 +940,7 @@ const busyOf=(d,id)=>({type:'event',busy:true,text:'Opptatt',date:d.date,time:d.
 const evColor=x=>x.busy?'#8a7f76':x.color||(member(x.who)||{}).color||'var(--soft)';
 const evStyle=x=>`style="--evc:${evColor(x)}"`;
 function eventSheet(pre){const w=weekDays(S.week);const sel=pre||ymd(new Date());
-  sheet(`<h2>Ny avtale</h2>${pre?`<p class="muted" style="margin:2px 0 0;text-transform:capitalize">${longDate(pre)}</p>`:''}<form class="stack" id="ef" style="margin-top:10px">
+  sheet(`<h2>Ny avtale</h2>${pre?`<p class="muted" style="margin:2px 0 0;text-transform:capitalize">${longDate(pre)}</p>`:''}<button type="button" class="btn line block" id="ebrev" style="margin-top:10px">📷 Ta bilde av et skolebrev eller en invitasjon</button><form class="stack" id="ef" style="margin-top:10px">
   <div class="field"><label for="et">Hva skjer?</label><input class="input" id="et" required maxlength="60" placeholder="F.eks. Fotballtrening"></div>
   <div class="grid2"><div class="field"><label for="ed">Dato</label><input class="input" type="date" id="ed" required value="${sel}"></div>
   <div class="field"><label for="eh">Klokka</label><input class="input" type="time" id="eh"></div></div>
@@ -952,11 +952,37 @@ function eventSheet(pre){const w=weekDays(S.week);const sel=pre||ymd(new Date())
     <button type="button" data-v="alle" aria-pressed="true"><b>👨‍👩‍👧 Hele familien</b><small>Alle ser avtalen og får varsel</small></button>
     <button type="button" data-v="opptatt" aria-pressed="false"><b>💼 Jobb / opptatt</b><small>De andre ser bare «Opptatt», ikke hva det er</small></button>
     <button type="button" data-v="privat" aria-pressed="false"><b>🔒 Bare meg</b><small>De andre ser ingenting</small></button></div></div>
-  <button class="btn block">Lagre</button></form>`,()=>{$('#et').focus();let col='',vis='alle';
+  <button class="btn block">Lagre</button></form>`,()=>{$('#ebrev').onclick=brevStart;let col='',vis='alle';
   const pick=(box,attr,fn)=>$(box).querySelectorAll('button').forEach(b=>b.onclick=()=>{$(box).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));fn(b.dataset[attr])});
   pick('#ec','c',v=>col=v);pick('#ev','v',v=>{vis=v;$('#ew').disabled=v!=='alle';if(v!=='alle')$('#ew').value=S.mid});
   $('#ef').onsubmit=e=>{e.preventDefault();const pv=vis!=='alle';const id=uid();const d={type:'event',text:$('#et').value.trim(),date:$('#ed').value,time:$('#eh').value,who:pv?S.mid:$('#ew').value,by:S.mid,at:Date.now(),done:false,private:pv,owner:S.mid,repeat:$('#er').value,remind:+$('#em').value,skip:[],color:col,vis};
     safe(saveItem(id,d));if(vis==='opptatt')safe(saveItem('opt-'+id,busyOf(d,id)));if(!pv)act(`la til «${d.text}» ${d.repeat?repeatLabel(d):longDate(d.date)}${d.time?' kl. '+d.time:''}`);closeSheet()}})}
+/* ---------- skolebrev / invitasjon -> avtaler (bildet leses av /api/brev) ---------- */
+function brevStart(){const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.style.display='none';document.body.appendChild(inp);
+  inp.onchange=()=>{const f=inp.files&&inp.files[0];inp.remove();if(f)brevRead(f)};inp.click()}
+function brevShrink(file){return new Promise((ok,bad)=>{const url=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{const sc=Math.min(1,1568/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);
+    const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);ok(c.toDataURL('image/jpeg',0.85).split(',')[1])};
+  im.onerror=()=>{URL.revokeObjectURL(url);bad(new Error('bilde'))};im.src=url})}
+async function brevRead(file){sheet(`<h2>Leser brevet …</h2><p class="muted">Det tar noen sekunder. Du får se datoene før noe legges inn.</p><div class="spin" aria-hidden="true" style="margin:18px auto"></div>`);
+  const fail=t=>sheet(`<h2>Det gikk ikke</h2><p>${t}</p><button class="btn block" id="bragain">Prøv et nytt bilde</button>`,()=>{$('#bragain').onclick=brevStart});
+  let img;try{img=await brevShrink(file)}catch(e){return fail('Bildet kunne ikke åpnes. Prøv å ta bildet på nytt.')}
+  let r,d;try{const ses=(await SB.auth.getSession()).data.session;r=await fetch('/api/brev',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+(ses&&ses.access_token||'')},body:JSON.stringify({image:img,type:'image/jpeg'})});d=await r.json().catch(()=>({}))}
+  catch(e){return fail('Fikk ikke kontakt. Sjekk at du er på nett, og prøv igjen.')}
+  if(!r.ok||!d.ok)return fail(d.error==='no_key'?'Denne funksjonen er ikke slått på helt ennå. Prøv igjen litt senere.':d.error==='limit'?'Du har lest mange brev den siste timen. Vent litt og prøv igjen.':d.error==='login'?'Du må logge inn på nytt først.':'Noe gikk galt da brevet skulle leses. Prøv igjen, gjerne med et skarpere bilde.');
+  if(!d.events.length)return fail(d.readable?'Jeg fant ingen datoer i dette brevet.':'Jeg klarte ikke å lese teksten. Ta bildet rett ovenfra, med godt lys.');
+  brevPick(d.events)}
+function brevPick(evs){const days=e=>{if(!e.end||e.end<=e.date)return [e.date];const out=[];let k=e.date;while(k<=e.end&&out.length<14){out.push(k);k=addDays(k,1)}return out};
+  sheet(`<h2>Fant ${evs.length} ${evs.length===1?'avtale':'avtaler'}</h2><p class="muted small" style="margin:2px 0 12px">Ta bort krysset på det du ikke vil ha med. Du kan rette teksten.</p>
+  <form class="stack" id="brf"><div class="list">${evs.map((e,i)=>`<div class="item" style="align-items:flex-start;gap:10px"><input type="checkbox" data-bi="${i}" checked aria-label="Ta med" style="width:22px;height:22px;margin-top:10px;accent-color:var(--accent)">
+    <div class="txt" style="flex:1"><input class="input" data-bt="${i}" value="${esc(e.text)}" maxlength="60" aria-label="Tittel">
+    <div class="meta" style="margin-top:4px">${longDate(e.date)}${e.end&&e.end>e.date?' – '+longDate(e.end):''}${e.time?' · kl. '+esc(e.time):''}${e.place?' · 📍 '+esc(e.place):''}</div>${e.note?`<div class="meta">📝 ${esc(e.note)}</div>`:''}</div></div>`).join('')}</div>
+  <div class="field"><label for="brw">Hvem gjelder det?</label><select class="select" id="brw">${whoOptions('alle',true)}</select></div>
+  <button class="btn block">Legg i kalenderen</button></form>`,()=>{
+  $('#brf').onsubmit=async e=>{e.preventDefault();const who=$('#brw').value;let n=0;
+    for(const[i,ev]of evs.entries()){if(!$(`[data-bi="${i}"]`).checked)continue;const text=$(`[data-bt="${i}"]`).value.trim().slice(0,60)||ev.text;
+      for(const k of days(ev)){n++;await safe(saveItem(uid(),{type:'event',text,date:k,time:ev.time,who,by:S.mid,at:Date.now(),done:false,private:false,owner:S.mid,repeat:'',remind:60,skip:[],color:'',vis:'alle',place:ev.place,note:ev.note,fromLetter:true}))}}
+    if(n){act(`la inn ${n} ${n===1?'avtale':'avtaler'} fra et brev`);toast(`${n} ${n===1?'avtale':'avtaler'} lagt i kalenderen`)}closeSheet()}})}
 /* kommentarer på avtaler: notat 'cm-<avtale-id>' kind:'cmts' {of, list:[{by,t,at,k}]} */
 const cmtsOf=id=>findItem('cm-'+id);
 const cmtBadge=x=>{const c=cmtsOf(x.id);return c&&c.list&&c.list.length?` <span class="cbadge">💬 ${c.list.length}</span>`:''};
@@ -999,7 +1025,7 @@ function eventActions(id,k){const x=findItem(id);if(!x)return;
   if(x.busy){sheet(`<div class="eyebrow">${dayName(k)} ${parseYmd(k).getDate()}. ${MONTHS[parseYmd(k).getMonth()]}${x.time?' · kl. '+esc(x.time):''}</div><h2>${esc(mname(x.who))} er opptatt</h2><p class="muted">Dette er jobb eller noe privat. Bare ${esc(mname(x.who))} ser hva det er.</p>`);return}
   const sh=x.vis==='opptatt'?'opt-'+id:null;
   sheet(`<div class="eyebrow">${dayName(k)} ${parseYmd(k).getDate()}. ${MONTHS[parseYmd(k).getMonth()]}${x.time?' · kl. '+esc(x.time):''}</div><h2>${esc(x.text)}</h2>
-  <p class="muted small" style="margin:4px 0 14px">${x.place?'📍 '+esc(x.place)+'. ':''}${x.repeat?'↻ Gjentas '+repeatLabel(x)+'. ':''}${x.remind?'🔔 Påminnelse '+REMIND[x.remind]+'. ':''}${x.src?`Hentet fra ${esc(x.srcName||'en kalenderlenke')}. Endringer gjøres der og kommer hit av seg selv.`:'Lagt inn av '+esc(mname(x.by))+'.'}</p>
+  <p class="muted small" style="margin:4px 0 14px">${x.place?'📍 '+esc(x.place)+'. ':''}${x.note?'📝 '+esc(x.note)+'. ':''}${x.repeat?'↻ Gjentas '+repeatLabel(x)+'. ':''}${x.remind?'🔔 Påminnelse '+REMIND[x.remind]+'. ':''}${x.src?`Hentet fra ${esc(x.srcName||'en kalenderlenke')}. Endringer gjøres der og kommer hit av seg selv.`:'Lagt inn av '+esc(mname(x.by))+'.'}</p>
   ${x.src&&!x.private?srcWhoBox(x):''}<div class="field" style="margin-bottom:12px"><label for="am">Påminnelse</label><select class="select" id="am">${Object.entries(REMIND).map(([v,t])=>`<option value="${v}" ${+v===(x.remind||0)?'selected':''}>${t}</option>`).join('')}</select></div>
   <a class="btn ghost block" href="${esc(googleLink(x,k))}" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-bottom:8px">Legg i Google-kalenderen</a>
   <p class="muted small" style="margin:0 0 12px">Virker for Google-kalender og Samsung-kalender som er koblet til Google-kontoen.</p>
