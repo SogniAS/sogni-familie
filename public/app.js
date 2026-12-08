@@ -779,7 +779,7 @@ function hjemGroups(el){const gk=S.hub&&S.hub.slice(2),g=HGROUPS.find(x=>x.k===g
   let top='';
   if(g.k==='barna'){const kids=S.fam.members.filter(isKid),k=ymd(new Date());
     top=kids.length?`<div class="kidrow">${kids.map(m=>{const w=wallet(m.id),st=starSum(w),hw=homework(m.id).filter(x=>!x.done).length,h=homesAll().find(x=>x.who===m.id);
-      return `<button class="card kidc" data-me="${m.id}"><span class="avatar" style="background:${m.color}">${esc(initials(m.name))}</span><b>${esc(m.name)}</b><small>${[ageOf(m),featOn('oppgaver')&&`⭐ ${st}`,featOn('lekser')&&hw&&`📚 ${hw}`,featOn('tohjem')&&h&&`🏠 ${esc(homeOf(h,k).at)}`].filter(Boolean).join(' · ')||'&nbsp;'}</small></button>`}).join('')}</div><p class="muted small" style="margin:-4px 0 12px">Trykk på et barn for å endre navn, fødselsdato eller om det er voksen.</p>`
+      return `<button class="card kidc" data-me="${m.id}"><span class="avatar" style="background:${m.color}">${esc(initials(m.name))}</span><b>${esc(m.name)}</b><small>${[ageOf(m),`⭐ ${st}`,featOn('lekser')&&hw&&`📚 ${hw}`,featOn('tohjem')&&h&&`🏠 ${esc(homeOf(h,k).at)}`].filter(Boolean).join(' · ')||'&nbsp;'}</small></button>`}).join('')}</div><p class="muted small" style="margin:-4px 0 12px">Trykk på et barn for å endre navn, fødselsdato eller om det er voksen.</p>`
       :`<div class="card muted" style="margin-bottom:12px">Ingen barn i familien ennå. <button class="lnk" id="gkid">Legg til barn</button></div>`}
   el.innerHTML=`<button class="back" id="gback">‹ Hjem</button><div class="sechead"><div><div class="eyebrow">Hjem</div><h2>${g.ic} ${g.name}</h2></div></div>${top}
     <div class="stack">${list.map(card).join('')}
