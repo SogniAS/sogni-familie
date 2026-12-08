@@ -372,3 +372,5 @@ a.btn{display:block;text-align:center;text-decoration:none}
 .thumb{flex:none;width:52px;height:52px;padding:0;border:0;border-radius:10px;overflow:hidden;background:var(--line);cursor:pointer}
 .thumb img,.thumbsm{width:100%;height:100%;object-fit:cover;display:block}
 .thumbsm{width:44px;height:44px;border-radius:8px}
+.toast .undo{margin-left:auto;background:transparent;border:1.5px solid currentColor;color:inherit;border-radius:10px;padding:5px 12px;font-weight:700;font:inherit;cursor:pointer}
+.tag.cxtag{background:var(--accent);color:var(--on-accent);border-radius:6px;padding:1px 6px;font-size:11px;font-weight:700;text-decoration:none}

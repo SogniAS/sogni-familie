@@ -14,6 +14,7 @@ const addDays = (k, n) => { const d = parse(k); d.setUTCDate(d.getUTCDate() + n)
 const dow = k => (parse(k).getUTCDay() + 6) % 7;
 
 export function occurs(x, k) {
+  if (x.cancelled || (x.cx && x.cx.includes(k))) return false;
   if (x.skip && x.skip.includes(k)) return false;
   if (!x.repeat) return x.date === k;
   if (!x.date || k < x.date) return false;
@@ -41,6 +42,35 @@ function swapLines(data, k, names) {
     return [`🔁 ${names[x.who] || 'Barnet'} flytter til ${at} i dag${h.who ? ` (${h.who} henter${h.where ? ' på ' + h.where.toLowerCase() : ''}${h.time ? ' kl. ' + h.time : ''})` : ''}`];
   });
 }
+// Husk-datoer fra familiekortet: varsel når det er «warn» dager, 7 dager og 1 dag igjen (årlige går igjen hvert år).
+export function dueDate(d, today) { if (!d || !/^\d{4}-\d\d-\d\d$/.test(d.d || '')) return null; let k = d.d;
+  if (d.yr) { const y = +today.slice(0, 4); k = y + d.d.slice(4); if (k < today) k = (y + 1) + d.d.slice(4); } return k; }
+const daysTo = (k, today) => Math.round((parse(k) - parse(today)) / 864e5);
+export function reminderLines(data, mid, today, names = {}) {
+  const out = [];
+  data.filter(x => x.type === 'note' && x.kind === 'bill' && !x.paid && x.due && (!x.who || x.who === 'alle' || x.who === mid)).forEach(b => {
+    const n = daysTo(b.due, today); if (n === 0 || n === 1) out.push(`💳 ${b.text}${b.amount ? ' (' + b.amount + ' kr)' : ''} ${n === 0 ? 'har frist i dag' : 'har frist i morgen'}`);
+    else if (n < 0 && n >= -3) out.push(`⚠️ ${b.text} skulle vært ordnet ${-n === 1 ? 'i går' : -n + ' dager siden'}`); });
+  data.filter(x => x.type === 'note' && x.kind === 'info').forEach(x => (x.dates || []).forEach(d => {
+    const k = dueDate(d, today); if (!k) return; const n = daysTo(k, today), w = +d.warn || 30;
+    if (n === w || n === 7 || n === 1 || (n === 0)) out.push(`📌 ${d.t}${names[x.who] ? ' (' + names[x.who] + ')' : ''}: ${n === 0 ? 'i dag' : n === 1 ? 'i morgen' : 'om ' + n + ' dager'}`); }));
+  data.filter(x => x.type === 'event' && x.party && x.party.rsvp && !x.party.svar && !x.cancelled).forEach(e => {
+    const n = daysTo(e.party.rsvp, today); if (n === 0 || n === 1) out.push(`🎈 Svar på «${e.text}» ${n === 0 ? 'i dag' : 'innen i morgen'}`); });
+  return out;
+}
+// Utstyr: notat 'gear' {list:[{t, items:[…]}]}. Treff når avtalens navn inneholder t.
+export function gearFor(data, k, names = {}) {
+  const g = data.find(x => x.type === 'note' && x.kind === 'gear'); if (!g || !(g.list || []).length) return [];
+  return data.filter(x => x.type === 'event' && occurs(x, k)).sort((a, b) => (a.time || '99').localeCompare(b.time || '99')).flatMap(e => {
+    const lt = String(e.text || '').toLowerCase(), r = g.list.find(r => r.t && lt.includes(r.t.toLowerCase()) && (r.items || []).length);
+    return r ? [{ ev: e, who: names[e.who] || '', items: r.items }] : [];
+  });
+}
+export function eveningText(data, mid, today, names = {}) {
+  const tm = addDays(today, 1), l = gearFor(data, tm, names);
+  if (!l.length) return null;
+  return { title: 'Husk til i morgen 🎒', body: l.slice(0, 5).map(o => `${o.who ? o.who + ', ' : ''}${o.ev.text}: ${o.items.join(', ')}`).join('\n'), url: '/?utstyr=1' };
+}
 const mine = (x, mid) => !x.who || x.who === 'alle' || x.who === mid || (x.private && x.owner === mid);
 
 export function morningText(data, mid, today, recipes = [], names = {}) {
@@ -52,6 +82,7 @@ export function morningText(data, mid, today, recipes = [], names = {}) {
   const dinName = din && (din.text || (typeof din.recipe === 'number' && recipes[din.recipe] && recipes[din.recipe].n));
   const lines = [];
   bd.forEach(b => lines.push(`🎂 ${b.text} har bursdag i dag!`));
+  reminderLines(data, mid, today, names).forEach(l => lines.push(l));
   swapLines(data, today, names).forEach(l => lines.push(l));
   ev.slice(0, 4).forEach(x => lines.push(`${x.time ? x.time + ' ' : ''}${x.text}`));
   if (ev.length > 4) lines.push(`… og ${ev.length - 4} til`);
@@ -105,7 +136,7 @@ export default async function runPush(mode, env = process.env, deps = {}) {
   let recipes = [];
   try { const g = {}; new Function('window', (await import('node:fs')).readFileSync(new URL('../public/recipes.js', import.meta.url), 'utf8'))(g); recipes = g.SOGNI_RECIPES || []; } catch (e) {}
   const today = deps.today || ICS.todayOslo();
-  const field = mode === 'sunday' ? 'sunday' : 'morning';
+  const field = mode === 'sunday' ? 'sunday' : mode === 'evening' ? 'evening' : 'morning';
   const subs = (await rest('GET', 'items?select=family_id,id,owner_user,data&type=eq.note&data->>kind=eq.push'))
     .filter(s => s.data && s.data.sub && s.data[field]);
   const fams = {}, names = {};
@@ -115,7 +146,7 @@ export default async function runPush(mode, env = process.env, deps = {}) {
       if (!fams[s.family_id]) fams[s.family_id] = await rest('GET', `items?select=private,owner_user,data&family_id=eq.${s.family_id}&type=in.(event,todo,dinner,note)`);
       if (!names[s.family_id]) names[s.family_id] = Object.fromEntries((await rest('GET', `members?select=id,name&family_id=eq.${s.family_id}`)).map(m => [m.id, m.name]));
       const data = visibleFor(fams[s.family_id], s.owner_user, s.data.mid);
-      const msg = field === 'sunday' ? sundayText(data, s.data.mid, today, recipes) : morningText(data, s.data.mid, today, recipes, names[s.family_id]);
+      const msg = field === 'sunday' ? sundayText(data, s.data.mid, today, recipes) : field === 'evening' ? eveningText(data, s.data.mid, today, names[s.family_id]) : morningText(data, s.data.mid, today, recipes, names[s.family_id]);
       if (!msg) continue;
       await webpush.sendNotification(s.data.sub, JSON.stringify(msg), { TTL: 6 * 3600 });
       sent++;

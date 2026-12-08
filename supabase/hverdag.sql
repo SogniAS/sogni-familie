@@ -1,0 +1,205 @@
+-- Kjør hele denne filen i Supabase (SQL Editor). Den gjør det samme som barnas-app.sql, og legger til skjermtid,
+-- utstyr i barnas app og kjøreliste. Det er trygt å kjøre den selv om barnas-app.sql er kjørt før.
+
+-- Barnas app ----------------------------------------------------------------
+-- Hvert barn kan få sin egen enkle app på sin egen mobil, via en hemmelig lenke (ingen e-post trengs).
+-- De voksne velger i appen hva barnet får se (notat 'kid-<barnets id>' med feats).
+-- Barnet ser BARE sitt eget: egne avtaler og familiens felles avtaler, rutiner, oppgaver, gjøremål, lekser, osv.
+-- Private ting vises aldri.
+
+create table if not exists public.kid_links (
+  token      text primary key check (char_length(token) between 24 and 64),
+  family_id  uuid not null references public.families(id) on delete cascade,
+  member_id  uuid not null references public.members(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  unique (member_id)
+);
+alter table public.kid_links enable row level security;
+drop policy if exists kl_all on public.kid_links;
+create policy kl_all on public.kid_links for all
+  using (public.is_member(family_id)) with check (public.is_member(family_id));
+grant select, insert, delete on public.kid_links to authenticated;
+
+-- Er funksjonen slått på for barnet? (alt er på hvis de voksne ikke har slått det av)
+create or replace function public.kid_feat(f jsonb, k text) returns boolean language sql immutable as $$
+  select coalesce(f->>k, 'true') <> 'false';
+$$;
+
+-- Det barnets app viser.
+create or replace function public.kid_view(t text)
+returns json language plpgsql stable security definer set search_path = public as $$
+declare l record; m record; f jsonb; res json;
+begin
+  select * into l from public.kid_links where token = t;
+  if l is null then return null; end if;
+  select * into m from public.members where id = l.member_id and family_id = l.family_id;
+  if m is null then return null; end if;
+  f := coalesce((select i.data->'feats' from public.items i where i.family_id = l.family_id and i.id = 'kid-' || m.id::text), '{}'::jsonb);
+  select json_build_object('name', m.name, 'color', m.color, 'mid', m.id, 'feats', f,
+    'members', (select json_agg(json_build_object('id', x.id, 'name', x.name, 'color', x.color)) from public.members x where x.family_id = l.family_id),
+    'recipes', case when kid_feat(f, 'middag') then coalesce((select json_object_agg(r.id, r.data->>'n') from public.recipes r where r.family_id = l.family_id), '{}'::json) else '{}'::json end,
+    'items', coalesce((select json_agg(
+        case when i.id = 'wish-' || m.id::text
+          then jsonb_set(i.data, '{list}', (select coalesce(jsonb_agg(e - 'got' - 'by'), '[]'::jsonb) from jsonb_array_elements(coalesce(i.data->'list', '[]'::jsonb)) e))
+          else i.data end || jsonb_build_object('id', i.id, 'type', i.type))
+      from public.items i
+      where i.family_id = l.family_id and not i.private and (
+           (i.type = 'event' and kid_feat(f, 'plan') and i.data->>'who' in (m.id::text, 'alle') and coalesce(i.data->>'busy', 'false') <> 'true')
+        or (i.type = 'todo' and kid_feat(f, 'oppgaver') and i.data->>'who' = m.id::text)
+        or (i.type = 'note' and i.data->>'kind' = 'routine' and i.data->>'who' = m.id::text and kid_feat(f, 'rutiner'))
+        or (i.type = 'note' and i.data->>'kind' = 'chore' and i.data->>'who' in (m.id::text, 'alle') and kid_feat(f, 'oppgaver'))
+        or (i.type = 'note' and i.id = 'wal-' || m.id::text and kid_feat(f, 'oppgaver'))
+        or (i.type = 'note' and i.data->>'kind' = 'homework' and i.data->>'who' = m.id::text and kid_feat(f, 'lekser'))
+        or (i.type = 'dinner' and kid_feat(f, 'middag') and i.data->>'date' between to_char(current_date - 1, 'YYYY-MM-DD') and to_char(current_date + 8, 'YYYY-MM-DD'))
+        or (i.type = 'note' and i.data->>'kind' = 'bday' and kid_feat(f, 'bursdager'))
+        or (i.type = 'note' and i.data->>'kind' = 'homes' and i.data->>'who' = m.id::text and kid_feat(f, 'tohjem'))
+        or (i.type = 'note' and i.id = 'wish-' || m.id::text and kid_feat(f, 'onsker'))
+        or (i.type = 'note' and i.id = 'screen-' || m.id::text and kid_feat(f, 'skjerm'))
+        or (i.type = 'note' and i.id = 'gear' and kid_feat(f, 'utstyr'))
+      )), '[]'::json)) into res;
+  return res;
+end $$;
+revoke all on function public.kid_view(text) from public;
+grant execute on function public.kid_view(text) to anon, authenticated;
+
+-- Det barnet kan gjøre: krysse av rutiner, oppgaver, gjøremål og lekser, legge inn lekser og ønsker.
+create or replace function public.kid_do(t text, act text, iid text, arg jsonb default '{}'::jsonb)
+returns void language plpgsql security definer set search_path = public as $$
+declare l record; it record; m uuid; mname text; f jsonb; ms bigint := (extract(epoch from clock_timestamp()) * 1000)::bigint;
+  today text := to_char((now() at time zone 'Europe/Oslo')::date, 'YYYY-MM-DD');
+  done jsonb; n int; stars int := 0; why text; msg text; w record; lg jsonb; txt text;
+begin
+  select * into l from public.kid_links where token = t;
+  if l is null then raise exception 'bad_link'; end if;
+  m := l.member_id; select name into mname from public.members where id = m;
+  f := coalesce((select i.data->'feats' from public.items i where i.family_id = l.family_id and i.id = 'kid-' || m::text), '{}'::jsonb);
+  if (select count(*) from public.activity where family_id = l.family_id and by_member = m and at > ms - 3600000) >= 120 then raise exception 'too_many'; end if;
+
+  if act = 'rout' and kid_feat(f, 'rutiner') then
+    select * into it from public.items where family_id = l.family_id and id = iid and type = 'note' and data->>'kind' = 'routine' and data->>'who' = m::text;
+    if it is null then raise exception 'not_found'; end if;
+    n := (arg->>'i')::int;
+    if n is null or n < 0 or n >= jsonb_array_length(it.data->'steps') then raise exception 'bad'; end if;
+    done := case when it.data->>'day' = today then coalesce(it.data->'done', '[]'::jsonb) else '[]'::jsonb end;
+    if done @> to_jsonb(n) then
+      done := (select coalesce(jsonb_agg(e), '[]'::jsonb) from jsonb_array_elements(done) e where e <> to_jsonb(n));
+    else
+      done := done || to_jsonb(n);
+      if jsonb_array_length(done) = jsonb_array_length(it.data->'steps') then stars := 1; why := (it.data->>'text') || 'srutinen';
+        msg := 'fullførte ' || lower(it.data->>'text') || 'srutinen'; end if;
+    end if;
+    update public.items set data = data || jsonb_build_object('day', today, 'done', done, 'at', ms), updated_at = now() where family_id = l.family_id and id = iid;
+
+  elsif act = 'chore' and kid_feat(f, 'oppgaver') then
+    select * into it from public.items where family_id = l.family_id and id = iid and type = 'note' and data->>'kind' = 'chore' and data->>'who' in (m::text, 'alle');
+    if it is null then raise exception 'not_found'; end if;
+    done := case when it.data->>'day' = today then coalesce(it.data->'doneBy', '[]'::jsonb) else '[]'::jsonb end;
+    if done @> to_jsonb(m::text) then return; end if;
+    update public.items set data = data || jsonb_build_object('day', today, 'doneBy', done || to_jsonb(m::text), 'at', ms), updated_at = now() where family_id = l.family_id and id = iid;
+    stars := greatest(0, least(5, coalesce((it.data->>'n')::int, 1))); why := it.data->>'text';
+    msg := 'fikk ' || stars || case when stars = 1 then ' stjerne' else ' stjerner' end || ' for «' || (it.data->>'text') || '»';
+
+  elsif act = 'todo' and kid_feat(f, 'oppgaver') then
+    update public.items set data = data || jsonb_build_object('done', coalesce((arg->>'on')::boolean, true)), updated_at = now()
+      where family_id = l.family_id and id = iid and type = 'todo' and not private and data->>'who' = m::text returning * into it;
+    if it is null then raise exception 'not_found'; end if;
+    if (it.data->>'done')::boolean then msg := 'fullførte «' || (it.data->>'text') || '»'; end if;
+
+  elsif act = 'hw' and kid_feat(f, 'lekser') then
+    update public.items set data = data || jsonb_build_object('done', coalesce((arg->>'on')::boolean, true), 'at', ms), updated_at = now()
+      where family_id = l.family_id and id = iid and type = 'note' and data->>'kind' = 'homework' and data->>'who' = m::text returning * into it;
+    if it is null then raise exception 'not_found'; end if;
+    if (it.data->>'done')::boolean then msg := 'er ferdig med leksen «' || (it.data->>'text') || '»'; end if;
+
+  elsif act = 'hwadd' and kid_feat(f, 'lekser') then
+    txt := left(trim(coalesce(arg->>'text', '')), 80);
+    if txt = '' or coalesce(arg->>'due', '') !~ '^\d{4}-\d{2}-\d{2}$' then raise exception 'bad'; end if;
+    if (select count(*) from public.items where family_id = l.family_id and type = 'note' and data->>'kind' = 'homework' and data->>'who' = m::text) >= 300 then raise exception 'too_many'; end if;
+    insert into public.items (family_id, id, type, private, data) values (l.family_id, 'hw-' || substr(md5(random()::text || clock_timestamp()::text), 1, 12), 'note', false,
+      jsonb_build_object('type', 'note', 'kind', 'homework', 'text', txt, 'due', arg->>'due', 'subj', left(coalesce(arg->>'subj', ''), 30), 'who', m::text, 'done', false, 'by', m::text, 'byKid', true, 'at', ms));
+    msg := 'la inn leksen «' || txt || '»';
+
+  elsif act = 'screen' and kid_feat(f, 'skjerm') then
+    n := coalesce((arg->>'min')::int, 0);
+    if n not in (-15, 15, 30) then raise exception 'bad'; end if;
+    select * into it from public.items where family_id = l.family_id and id = 'screen-' || m::text;
+    if it is null then
+      insert into public.items (family_id, id, type, private, data) values (l.family_id, 'screen-' || m::text, 'note', false,
+        jsonb_build_object('type', 'note', 'kind', 'screen', 'text', 'Skjermtid', 'who', m::text, 'limit', 60, 'wlimit', 120, 'rules', '[]'::jsonb, 'log', jsonb_build_object(today, greatest(0, n)), 'at', ms));
+    else
+      update public.items set data = jsonb_set(data, '{log}', coalesce(data->'log', '{}'::jsonb) || jsonb_build_object(today, greatest(0, coalesce((data->'log'->>today)::int, 0) + n))) || jsonb_build_object('at', ms), updated_at = now()
+        where family_id = l.family_id and id = it.id;
+    end if;
+
+  elsif act = 'wishadd' and kid_feat(f, 'onsker') then
+    txt := left(trim(coalesce(arg->>'text', '')), 80);
+    if txt = '' then raise exception 'bad'; end if;
+    select * into it from public.items where family_id = l.family_id and id = 'wish-' || m::text;
+    if it is null then
+      insert into public.items (family_id, id, type, private, data) values (l.family_id, 'wish-' || m::text, 'note', false,
+        jsonb_build_object('type', 'note', 'kind', 'wish', 'text', 'Ønskeliste', 'who', m::text, 'list', jsonb_build_array(jsonb_build_object('t', txt)), 'by', m::text, 'at', ms));
+    else
+      if jsonb_array_length(coalesce(it.data->'list', '[]'::jsonb)) >= 60 then raise exception 'too_many'; end if;
+      update public.items set data = data || jsonb_build_object('list', coalesce(data->'list', '[]'::jsonb) || jsonb_build_array(jsonb_build_object('t', txt)), 'at', ms), updated_at = now()
+        where family_id = l.family_id and id = it.id;
+    end if;
+    msg := 'ønsker seg ' || txt;
+  else
+    raise exception 'not_allowed';
+  end if;
+
+  if stars > 0 then
+    select * into w from public.items where family_id = l.family_id and id = 'wal-' || m::text;
+    if w is null then
+      insert into public.items (family_id, id, type, private, data) values (l.family_id, 'wal-' || m::text, 'note', false,
+        jsonb_build_object('type', 'note', 'kind', 'wallet', 'text', 'Stjerner', 'who', m::text, 'rate', 5, 'log', jsonb_build_array(jsonb_build_object('t', left(why, 50), 'n', stars, 'at', ms)), 'by', m::text, 'at', ms));
+    else
+      lg := coalesce(w.data->'log', '[]'::jsonb) || jsonb_build_array(jsonb_build_object('t', left(why, 50), 'n', stars, 'at', ms));
+      if jsonb_array_length(lg) > 200 then lg := (select jsonb_agg(e order by o) from jsonb_array_elements(lg) with ordinality x(e, o) where o > jsonb_array_length(lg) - 200); end if;
+      update public.items set data = data || jsonb_build_object('log', lg, 'at', ms), updated_at = now() where family_id = l.family_id and id = w.id;
+    end if;
+  end if;
+  if msg is not null then
+    insert into public.activity (family_id, by_member, text, at) values (l.family_id, m, left(msg, 200), ms);
+  end if;
+end $$;
+revoke all on function public.kid_do(text, text, text, jsonb) from public;
+grant execute on function public.kid_do(text, text, text, jsonb) to anon, authenticated;
+
+-- Kjøreliste ------------------------------------------------------------------
+-- En kjøreliste for en aktivitet som deles med andre familier via en hemmelig lenke (/kjoring.html?t=…).
+-- slots: [{d: dato, t: klokke, dit: navn, hjem: navn}]
+create table if not exists public.carpools (
+  token      text primary key check (char_length(token) between 24 and 64),
+  family_id  uuid not null references public.families(id) on delete cascade,
+  title      text not null check (char_length(title) between 1 and 60),
+  slots      jsonb not null default '[]'::jsonb,
+  created_at timestamptz not null default now()
+);
+alter table public.carpools enable row level security;
+drop policy if exists cp_all on public.carpools;
+create policy cp_all on public.carpools for all using (public.is_member(family_id)) with check (public.is_member(family_id));
+grant select, insert, update, delete on public.carpools to authenticated;
+
+create or replace function public.carpool_get(t text)
+returns json language sql stable security definer set search_path = public as $$
+  select json_build_object('title', c.title, 'slots', c.slots) from public.carpools c where c.token = t;
+$$;
+revoke all on function public.carpool_get(text) from public;
+grant execute on function public.carpool_get(text) to anon, authenticated;
+
+-- Skriv deg på (eller av) én gang. Bare ledige plasser kan tas.
+create or replace function public.carpool_take(t text, i int, role text, who text)
+returns void language plpgsql security definer set search_path = public as $$
+declare c record; cur text; nm text := left(trim(coalesce(who, '')), 30);
+begin
+  if role not in ('dit', 'hjem') then raise exception 'bad'; end if;
+  select * into c from public.carpools where token = t for update;
+  if c is null then raise exception 'bad_link'; end if;
+  if i < 0 or i >= jsonb_array_length(c.slots) then raise exception 'bad'; end if;
+  cur := coalesce(c.slots->i->>role, '');
+  if nm <> '' and cur <> '' and cur <> nm then raise exception 'taken'; end if;
+  update public.carpools set slots = jsonb_set(slots, array[i::text, role], to_jsonb(nm)) where token = t;
+end $$;
+revoke all on function public.carpool_take(text, int, text, text) from public;
+grant execute on function public.carpool_take(text, int, text, text) to anon, authenticated;

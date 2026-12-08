@@ -400,6 +400,8 @@ begin
         or (i.type = 'note' and i.data->>'kind' = 'bday' and kid_feat(f, 'bursdager'))
         or (i.type = 'note' and i.data->>'kind' = 'homes' and i.data->>'who' = m.id::text and kid_feat(f, 'tohjem'))
         or (i.type = 'note' and i.id = 'wish-' || m.id::text and kid_feat(f, 'onsker'))
+        or (i.type = 'note' and i.id = 'screen-' || m.id::text and kid_feat(f, 'skjerm'))
+        or (i.type = 'note' and i.id = 'gear' and kid_feat(f, 'utstyr'))
       )), '[]'::json)) into res;
   return res;
 end $$;
@@ -463,6 +465,18 @@ begin
       jsonb_build_object('type', 'note', 'kind', 'homework', 'text', txt, 'due', arg->>'due', 'subj', left(coalesce(arg->>'subj', ''), 30), 'who', m::text, 'done', false, 'by', m::text, 'byKid', true, 'at', ms));
     msg := 'la inn leksen «' || txt || '»';
 
+  elsif act = 'screen' and kid_feat(f, 'skjerm') then
+    n := coalesce((arg->>'min')::int, 0);
+    if n not in (-15, 15, 30) then raise exception 'bad'; end if;
+    select * into it from public.items where family_id = l.family_id and id = 'screen-' || m::text;
+    if it is null then
+      insert into public.items (family_id, id, type, private, data) values (l.family_id, 'screen-' || m::text, 'note', false,
+        jsonb_build_object('type', 'note', 'kind', 'screen', 'text', 'Skjermtid', 'who', m::text, 'limit', 60, 'wlimit', 120, 'rules', '[]'::jsonb, 'log', jsonb_build_object(today, greatest(0, n)), 'at', ms));
+    else
+      update public.items set data = jsonb_set(data, '{log}', coalesce(data->'log', '{}'::jsonb) || jsonb_build_object(today, greatest(0, coalesce((data->'log'->>today)::int, 0) + n))) || jsonb_build_object('at', ms), updated_at = now()
+        where family_id = l.family_id and id = it.id;
+    end if;
+
   elsif act = 'wishadd' and kid_feat(f, 'onsker') then
     txt := left(trim(coalesce(arg->>'text', '')), 80);
     if txt = '' then raise exception 'bad'; end if;
@@ -497,3 +511,41 @@ begin
 end $$;
 revoke all on function public.kid_do(text, text, text, jsonb) from public;
 grant execute on function public.kid_do(text, text, text, jsonb) to anon, authenticated;
+
+-- Kjøreliste ------------------------------------------------------------------
+-- En kjøreliste for en aktivitet som deles med andre familier via en hemmelig lenke (/kjoring.html?t=…).
+-- slots: [{d: dato, t: klokke, dit: navn, hjem: navn}]
+create table if not exists public.carpools (
+  token      text primary key check (char_length(token) between 24 and 64),
+  family_id  uuid not null references public.families(id) on delete cascade,
+  title      text not null check (char_length(title) between 1 and 60),
+  slots      jsonb not null default '[]'::jsonb,
+  created_at timestamptz not null default now()
+);
+alter table public.carpools enable row level security;
+drop policy if exists cp_all on public.carpools;
+create policy cp_all on public.carpools for all using (public.is_member(family_id)) with check (public.is_member(family_id));
+grant select, insert, update, delete on public.carpools to authenticated;
+
+create or replace function public.carpool_get(t text)
+returns json language sql stable security definer set search_path = public as $$
+  select json_build_object('title', c.title, 'slots', c.slots) from public.carpools c where c.token = t;
+$$;
+revoke all on function public.carpool_get(text) from public;
+grant execute on function public.carpool_get(text) to anon, authenticated;
+
+-- Skriv deg på (eller av) én gang. Bare ledige plasser kan tas.
+create or replace function public.carpool_take(t text, i int, role text, who text)
+returns void language plpgsql security definer set search_path = public as $$
+declare c record; cur text; nm text := left(trim(coalesce(who, '')), 30);
+begin
+  if role not in ('dit', 'hjem') then raise exception 'bad'; end if;
+  select * into c from public.carpools where token = t for update;
+  if c is null then raise exception 'bad_link'; end if;
+  if i < 0 or i >= jsonb_array_length(c.slots) then raise exception 'bad'; end if;
+  cur := coalesce(c.slots->i->>role, '');
+  if nm <> '' and cur <> '' and cur <> nm then raise exception 'taken'; end if;
+  update public.carpools set slots = jsonb_set(slots, array[i::text, role], to_jsonb(nm)) where token = t;
+end $$;
+revoke all on function public.carpool_take(text, int, text, text) from public;
+grant execute on function public.carpool_take(text, int, text, text) to anon, authenticated;
