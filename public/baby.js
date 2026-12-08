@@ -80,13 +80,13 @@ function babyPage(el,back){const l=babies();if(S.bbusy&&$('#bsf'))return;
         await safe(Back.addMember(S.fid,{name:n.slice(0,24),color}));await new Promise(r=>setTimeout(r,700));const m=S.fam.members.find(m=>m.name===n.slice(0,24)&&!m.user_id);if(!m){toast('Prøv igjen.');S.bbusy=false;return}who=m.id}
       try{await saveItem('baby-'+who,{type:'note',kind:'baby',text:'Baby',who,birth,ms:{},leave:[],by:S.mid,at:Date.now()});S.bwho=who;S.bbusy=false;paint()}catch(er){S.bbusy=false;toast('Ble ikke lagret. Prøv igjen.')}};return}
   if(!S.bwho||!l.some(x=>x.who===S.bwho))S.bwho=l[0].who;const x=babyOf(S.bwho),who=x.who,m=member(who),tab=S.btab||'logg';
-  el.innerHTML=back+`<div class="sechead"><div><div class="eyebrow">${esc(ageTxt(x.birth))}</div><h2>${esc(m.name)}</h2></div></div>
+  el.innerHTML=back+`<div class="sechead"><div><div class="eyebrow">${esc(ageTxt(x.birth))}</div><h2>${esc(m.name)}</h2></div><button class="btn sm ghost" id="bedit">Endre</button></div>
   ${l.length>1?`<div class="chips" style="margin-bottom:10px">${l.map(b=>`<button class="fchip" data-bw="${b.who}" aria-pressed="${b.who===who}">${esc(mname(b.who))}</button>`).join('')}</div>`:''}
   <div class="chips btabs" style="margin-bottom:12px">${BTABS.map(([k,t])=>`<button class="fchip" data-bt="${k}" aria-pressed="${k===tab}">${t}</button>`).join('')}</div><div id="bbody"></div>
   <button class="btn ghost block" id="bnew" style="margin-top:16px">+ Legg til en baby til</button>`;
   el.querySelectorAll('[data-bw]').forEach(b=>b.onclick=()=>{S.bwho=b.dataset.bw;paint()});
   el.querySelectorAll('[data-bt]').forEach(b=>b.onclick=()=>{S.btab=b.dataset.bt;paint()});
-  $('#bnew').onclick=()=>{S.bsetup=true;paint()};
+  $('#bnew').onclick=()=>{S.bsetup=true;paint()};$('#bedit').onclick=()=>babyEditSheet(x);
   const body=$('#bbody');if(tab==='utv'){babyTeeth(body,x)}else if(tab==='helse')babyHealth(body,x);else if(tab==='mat')babyFoods(body,x);else if(tab==='dag')babyDiary(body,x);else if(tab==='perm')babyLeave(body,x);else babyLogView(body,x)}
 function babyLogView(el,x){const who=x.who,l=blogs(who),days=[0,1,2].map(i=>addDays(ymd(new Date()),-i));const s=todaySum(who);
   el.innerHTML=`<div class="card" style="gap:6px">${babyQuick(who)}</div>
@@ -310,3 +310,16 @@ function nightDraw(){let o=$('#bnight');if(!S.bnight||!babyOf(S.bnight)){S.bnigh
   <button class="btn ghost block" id="bnx" style="margin-top:18px">Lukk nattmodus</button>`;
   if(o.dataset.h!==h){o.innerHTML=h;o.dataset.h=h;bindBabyQuick(o);$('#bnx').onclick=()=>{S.bnight=null;nightDraw()}}}
 setInterval(()=>{if(S.bnight)nightDraw()},1500);
+
+function babyEditSheet(x){const m=member(x.who),noLogin=m&&!m.user_id,own=S.fam.owner===(USER&&USER.id);
+  sheet(`<h2>Endre ${esc(mname(x.who))}</h2><form class="stack" id="bef2" style="margin-top:10px">
+  <div class="field"><label for="ben">Navn</label><input class="input" id="ben" required maxlength="24" value="${esc(m?m.name:'')}"></div>
+  <div class="field"><label for="beb">Født (eller termin)</label><input class="input" type="date" id="beb" required value="${x.birth||''}"></div>
+  <button class="btn block">Lagre</button>
+  <button type="button" class="btn ghost block" id="berm">Fjern babysiden for ${esc(mname(x.who))}</button>
+  ${noLogin&&own?`<button type="button" class="btn ghost block" id="bermm">Fjern ${esc(mname(x.who))} helt fra familien</button>`:''}</form>`,()=>{
+    $('#bef2').onsubmit=async e=>{e.preventDefault();const n=$('#ben').value.trim().slice(0,24),b=$('#beb').value;if(!n||!b)return;closeSheet();
+      if(m&&n!==m.name)await safe(Back.updateMember(m.id,{name:n,color:m.color}));const y=babyOf(x.who);if(y&&b!==y.birth)await safe(saveItem(y.id,Object.assign({},y,{birth:b,at:Date.now()})));toast('Lagret')};
+    $('#berm').onclick=()=>sheet(`<h2>Fjerne babysiden?</h2><p class="muted">Fødselsdato, vekst, vaksiner og utvikling for ${esc(mname(x.who))} slettes. ${esc(mname(x.who))} blir fortsatt i familien.</p><div class="row" style="gap:8px;margin-top:10px"><button class="btn line" id="bno" style="flex:1">Avbryt</button><button class="btn" id="byes" style="flex:1">Fjern</button></div>`,()=>{
+      $('#bno').onclick=closeSheet;$('#byes').onclick=async()=>{closeSheet();await safe(removeItem(x.id));blogs(x.who).forEach(e=>removeItem(e.id).catch(()=>{}));S.bwho=null;toast('Babysiden er fjernet')}});
+    const mm=$('#bermm');if(mm)mm.onclick=async()=>{await safe(removeItem(x.id));blogs(x.who).forEach(e=>removeItem(e.id).catch(()=>{}));removeMemberSheet(x.who)}})}

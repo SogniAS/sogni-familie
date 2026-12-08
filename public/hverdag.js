@@ -56,20 +56,20 @@ function remindDates(){const today=ymd(new Date()),out=[];items('note').filter(x
   if(n>=-7&&n<=(+d.warn||30))out.push({x,d,i,k,n})}));return out.sort((a,b)=>a.n-b.n)}
 function datesBox(who){const x=infoOf(who),l=(x.dates||[]).map((d,i)=>({d,i,k:dateNext(d,ymd(new Date()))})).sort((a,b)=>(a.k||'9').localeCompare(b.k||'9'));
   return `<div class="eyebrow" style="margin:18px 0 6px">Husk-datoer</div><p class="muted small" style="margin:0 0 8px">Pass, garantier, oppsigelser og årlig tannlege. Dere får beskjed i god tid.</p>
-  <div class="box" style="padding:4px 14px"><div class="list">${l.map(({d,i,k})=>{const n=k?daysTo(k):null;return `<div class="item"><div class="txt"><div class="main">${esc(d.t)}${d.yr?' <span class="muted small">↻ hvert år</span>':''}</div><div class="meta">${k?longDate(k)+(n!=null&&n>=-7&&n<=60?' · '+dueTxt(n):''):''}</div></div><button class="x" data-dx="${i}" aria-label="Fjern ${esc(d.t)}">×</button></div>`}).join('')||'<p class="empty" style="padding:10px 0;margin:0">Ingen datoer ennå.</p>'}</div></div>
+  <div class="box" style="padding:4px 14px"><div class="list">${l.map(({d,i,k})=>{const n=k?daysTo(k):null;return `<div class="item"><div class="txt" data-de="${i}" style="cursor:pointer"><div class="main">${esc(d.t)}${d.yr?' <span class="muted small">↻ hvert år</span>':''}</div><div class="meta">${k?longDate(k)+(n!=null&&n>=-7&&n<=60?' · '+dueTxt(n):''):''}</div></div><button class="x" data-dx="${i}" aria-label="Fjern ${esc(d.t)}">×</button></div>`}).join('')||'<p class="empty" style="padding:10px 0;margin:0">Ingen datoer ennå.</p>'}</div></div>
   <button class="btn ghost block" id="dadd" style="margin-top:10px">+ Legg til husk-dato</button>`}
-function bindDates(who){const add=$('#dadd');if(add)add.onclick=()=>dateSheet(who);
+function bindDates(who){const add=$('#dadd');if(add)add.onclick=()=>dateSheet(who);document.querySelectorAll('[data-de]').forEach(b=>b.onclick=()=>dateSheet(who,+b.dataset.de));
   document.querySelectorAll('[data-dx]').forEach(b=>b.onclick=async()=>{const x=infoOf(who),l=(x.dates||[]).slice();l.splice(+b.dataset.dx,1);await safe(saveItem('info-'+who,Object.assign({},x,{dates:l,at:Date.now()})))})}
-function dateSheet(who){sheet(`<div class="eyebrow">${esc(mname(who))}</div><h2>Ny husk-dato</h2><form class="stack" id="dtf" style="margin-top:10px">
+function dateSheet(who,idx){const e0=idx!=null?(infoOf(who).dates||[])[idx]:null;sheet(`<div class="eyebrow">${esc(mname(who))}</div><h2>${e0?'Endre husk-dato':'Ny husk-dato'}</h2><form class="stack" id="dtf" style="margin-top:10px">
   <div class="chips">${DATE_TPL.map(([t])=>`<button type="button" class="fchip" data-dt="${t}">${t}</button>`).join('')}</div>
-  <div class="field"><label for="dtt">Hva skal dere huske?</label><input class="input" id="dtt" required maxlength="50" placeholder="F.eks. Pass går ut"></div>
-  <div class="grid2"><div class="field"><label for="dtd">Dato</label><input class="input" type="date" id="dtd" required></div>
-  <div class="field"><label for="dtw">Si fra</label><select class="select" id="dtw">${[[7,'1 uke før'],[14,'2 uker før'],[30,'1 måned før'],[60,'2 måneder før'],[90,'3 måneder før']].map(([v,t])=>`<option value="${v}"${v===30?' selected':''}>${t}</option>`).join('')}</select></div></div>
-  <label class="row" style="gap:8px;font-size:15px"><input type="checkbox" id="dty" style="width:22px;height:22px;accent-color:var(--accent)"> Gjentas hvert år</label>
-  <button class="btn block">Lagre</button></form>`,()=>{
+  <div class="field"><label for="dtt">Hva skal dere huske?</label><input class="input" id="dtt" required maxlength="50" placeholder="F.eks. Pass går ut" value="${e0?esc(e0.t):''}"></div>
+  <div class="grid2"><div class="field"><label for="dtd">Dato</label><input class="input" type="date" id="dtd" required value="${e0?e0.d:''}"></div>
+  <div class="field"><label for="dtw">Si fra</label><select class="select" id="dtw">${[[7,'1 uke før'],[14,'2 uker før'],[30,'1 måned før'],[60,'2 måneder før'],[90,'3 måneder før']].map(([v,t])=>`<option value="${v}"${v===(e0?+e0.warn||30:30)?' selected':''}>${t}</option>`).join('')}</select></div></div>
+  <label class="row" style="gap:8px;font-size:15px"><input type="checkbox" id="dty" style="width:22px;height:22px;accent-color:var(--accent)"${e0&&e0.yr?' checked':''}> Gjentas hvert år</label>
+  <button class="btn block">Lagre</button>${e0?'<button type="button" class="btn ghost block" id="dtx">Slett</button>':''}</form>`,()=>{
   document.querySelectorAll('[data-dt]').forEach(b=>b.onclick=()=>{const f=DATE_TPL.find(x=>x[0]===b.dataset.dt);$('#dtt').value=f[0];$('#dtw').value=String(f[1]);$('#dty').checked=!!f[2]});
   $('#dtf').onsubmit=async e=>{e.preventDefault();const t=$('#dtt').value.trim();if(!t)return;const x=infoOf(who);
-    const l=(x.dates||[]).concat({t:t.slice(0,50),d:$('#dtd').value,warn:+$('#dtw').value,yr:$('#dty').checked}).slice(-40);
+    const n={t:t.slice(0,50),d:$('#dtd').value,warn:+$('#dtw').value,yr:$('#dty').checked},l=(x.dates||[]).slice();if(e0)l[idx]=n;else l.push(n);
     try{await saveItem('info-'+who,Object.assign({},x,{dates:l,by:S.mid,at:Date.now()}));closeSheet()}catch(er){toast('Ble ikke lagret. Prøv igjen.')}}})}
 
 /* ---------- utstyr: notat 'gear' {list:[{t, items:[…]}]} — hva barna trenger til hver aktivitet ---------- */
