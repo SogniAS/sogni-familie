@@ -253,7 +253,7 @@ function header(){const m=me();$('#famName').textContent=S.fam.name;const b=$('#
 const seenKey=()=>'sogni_seen_'+S.fid+'_'+S.mid;
 function badge(){const last=ls.get(seenKey(),0);const n=S.acts.filter(a=>a.by!==S.mid&&a.at>last).length;const b=$('#badge');b.hidden=!n;b.textContent=n>9?'9+':n}
 $('#bell').onclick=()=>{const last=ls.get(seenKey(),0);
-  sheet(`<h2>Varsler</h2><p class="muted small" style="margin:0 0 8px">Her ser du hva familien har lagt til og endret.</p>
+  sheet(`<h2>Siste nytt</h2><p class="muted small" style="margin:0 0 8px">Her ser du hva familien har lagt til og endret.</p>
   ${S.acts.length?S.acts.map(a=>{const m=member(a.by);return `<div class="actrow ${a.by!==S.mid&&a.at>last?'new':''}"><span class="avatar av-sm" style="background:${m?m.color:'var(--soft)'}">${esc(initials(mname(a.by)))}</span><div style="min-width:0"><div><b>${a.by===S.mid?'Du':esc(mname(a.by))}</b> ${esc(a.text)}</div><div class="muted small">${ago(a.at)}</div></div></div>`}).join(''):'<p class="empty">Ingen varsler ennå.</p>'}`);
   ls.set(seenKey(),Date.now());badge()};
 $('#meBtn').onclick=()=>{const m=me();sheet(`<h2>${esc(m.name)}</h2><p class="muted" style="margin:0 0 14px">Du er logget inn i ${esc(S.fam.name)}.</p>
@@ -708,7 +708,7 @@ function bindTip(el){el.querySelectorAll('[data-tipy]').forEach(b=>b.onclick=asy
 const HGROUPS=[
   {k:'barna',name:'Barna',ic:'👧',desc:'Rutiner, lekser, ukepenger, skjermtid, to hjem og barnas app',items:['rutiner','oppgaver','lekser','utstyr','skjerm','tohjem','barnapp']},
   {k:'kalender',name:'Kalender og skole',ic:'📅',desc:'Skoleruta, Spond, bursdager, kjøreliste, jobb og reiser',items:['skole','kalendere','bursdager','kjoring','turnus']},
-  {k:'hverdag',name:'Hverdagen',ic:'🧾',desc:'Frister og betalinger, pakkelister og ønsker',items:['frister','pakk','onsker']},
+  {k:'hverdag',name:'Hverdagen',ic:'🧾',desc:'Frister og betalinger og ønskelister',items:['frister','onsker']},
   {k:'familien',name:'Familien',ic:'👨‍👩‍👧',desc:'Hvem som er med, invitasjoner og familiekort',items:['familie','info']},
   {k:'innst',name:'Innstillinger',ic:'⚙️',desc:'Varsler, hva dere bruker og abonnement',items:['varsler','abonnement']}];
 const hubOn=k=>['familie','varsler','abonnement'].includes(k)||featOn(k);
@@ -750,12 +750,11 @@ function hjemGroups(el){const gk=S.hub&&S.hub.slice(2),g=HGROUPS.find(x=>x.k===g
   const card=k=>{const i=hubInfo(k);return `<button class="card hub" data-hub="${k}"><span class="hi">${HI[i[0]]}</span><span class="tx"><b>${i[1]}</b><small>${i[2]}</small></span><span class="go" aria-hidden="true">›</span></button>`};
   if(!g){const ms=S.fam.members;
     el.innerHTML=`<div class="sechead"><div><div class="eyebrow">Hjem</div><h2>${esc(S.fam.name)}</h2></div></div>
-    <button class="plain hfam" id="hfam" aria-label="Se familien">${ms.slice(0,8).map(m=>`<span class="hm"><span class="avatar" style="background:${m.color}">${esc(initials(m.name))}</span><small>${esc(m.name.split(' ')[0])}</small></span>`).join('')}<span class="hm"><span class="avatar add">+</span><small>Legg til</small></span></button>
     <div class="hgrid">${HGROUPS.filter(x=>x.k!=='innst'&&x.items.some(hubOn)).map(x=>{const sm=groupSum(x);return `<button class="card hgrp" data-grp="${x.k}"><span class="gi" aria-hidden="true">${x.ic}</span><b>${x.name}</b>${sm.length?`<span class="gs">${sm.map(t=>`<span>${t}</span>`).join('')}</span>`:`<small>${x.desc}</small>`}</button>`}).join('')}</div>
     <button class="card hub" data-grp="innst" style="margin-top:12px"><span class="hi emo">⚙️</span><span class="tx"><b>Innstillinger</b><small>Varsler, hva dere bruker og abonnement</small></span><span class="go" aria-hidden="true">›</span></button>`;
     el.querySelectorAll('[data-grp]').forEach(b=>b.onclick=()=>{S.hub='g:'+b.dataset.grp;paint();window.scrollTo(0,0)});
-    $('#hfam').onclick=()=>{S.hub='familie';paint();window.scrollTo(0,0)};return}
-  const list=g.items.filter(hubOn),off=g.items.filter(k=>!hubOn(k));
+    return}
+  const list=g.items.filter(k=>k!=='pakk'&&hubOn(k));
   let top='';
   if(g.k==='barna'){const kids=S.fam.members.filter(m=>!m.user_id),k=ymd(new Date());
     top=kids.length?`<div class="kidrow">${kids.map(m=>{const w=wallet(m.id),st=starSum(w),hw=homework(m.id).filter(x=>!x.done).length,h=homesAll().find(x=>x.who===m.id);
@@ -764,12 +763,11 @@ function hjemGroups(el){const gk=S.hub&&S.hub.slice(2),g=HGROUPS.find(x=>x.k===g
   el.innerHTML=`<button class="back" id="gback">‹ Hjem</button><div class="sechead"><div><div class="eyebrow">Hjem</div><h2>${g.ic} ${g.name}</h2></div></div>${top}
     <div class="stack">${list.map(card).join('')}
     ${g.k==='innst'?`<button class="card hub" id="hfeat"><span class="hi emo">🧩</span><span class="tx"><b>Velg hva dere bruker</b><small>Skjul det dere ikke trenger, eller slå på mer</small></span><span class="go" aria-hidden="true">›</span></button>`:''}</div>
-    ${off.length?`<p class="muted small" style="margin:14px 0 6px">Skjult nå: ${off.map(k=>esc(hubInfo(k)[1])).join(', ')}.</p><button class="btn ghost block" id="gmore">Slå på mer</button>`:''}
-    ${g.k==='innst'?`${isStandalone()?'':'<button class="btn ghost block" id="hsb" style="margin-top:18px">📱 Legg appen på hjemskjermen</button>'}<button class="btn line block" id="lo" style="margin-top:8px">Logg ut</button>`:''}`;
+    ${g.k==='innst'?`${isStandalone()?'':'<button class="btn ghost block" id="hsb" style="margin-top:18px">📱 Legg appen på hjemskjermen</button>'}`:''}`;
   $('#gback').onclick=()=>{S.hub=null;paint();window.scrollTo(0,0)};
   el.querySelectorAll('[data-hub]').forEach(b=>b.onclick=()=>{if(b.dataset.hub==='pakk'){S.listSeg='pakk';setTab('lister');return}S.hub=b.dataset.hub;paint();window.scrollTo(0,0)});
   [$('#hfeat'),$('#gmore')].forEach(b=>{if(b)b.onclick=()=>wizard(3)});{const a=$('#gkid');if(a)a.onclick=addMemberSheet}
-  {const hb=$('#hsb');if(hb)hb.onclick=homeScreenSheet;const lo=$('#lo');if(lo)lo.onclick=logout}}
+  {const hb=$('#hsb');if(hb)hb.onclick=homeScreenSheet}}
 /* ---------- lekser: notat kind:'homework' {who, text, subj, due, done, byKid} ---------- */
 const homework=who=>items('note').filter(x=>x.kind==='homework'&&(!who||x.who===who)).sort((a,b)=>(a.done-b.done)||(a.due||'9').localeCompare(b.due||'9'));
 const kidsOf=()=>S.fam.members.filter(m=>!m.user_id);
