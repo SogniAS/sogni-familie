@@ -33,8 +33,11 @@ function visibleFor(rows, user, mid) {
   return rows.filter(r => !r.private || r.owner_user === user).map(r => (r.id ? Object.assign({ id: r.id }, r.data) : r.data))
     .filter(x => !(x.busy && x.owner === mid));
 }
-function baseHome(x, k) { const d = Math.floor((parse(k) - parse(x.start)) / 864e5), p = Math.floor(d / (x.len || 7)); return ((p % 2) + 2) % 2 === 0 ? x.a : x.b; }
-export function homeAt(x, k) { const e = (x.ex || []).find(e => k >= e.from && k <= e.to); return e ? (e.at === 'b' ? x.b : x.a) : baseHome(x, k); }
+function baseHome(x, k) { const d = Math.floor((parse(k) - parse(x.start)) / 864e5);
+  if (x.pat) { const n = x.pat.length, i = ((d % n) + n) % n; return x.pat[i] === 'b' ? x.b : x.a; }
+  const p = Math.floor(d / (x.len || 7)); return ((p % 2) + 2) % 2 === 0 ? x.a : x.b; }
+// Bytter dere har avtalt går foran ferieplanen (hol), som går foran den vanlige ordningen.
+export function homeAt(x, k) { const l = (x.ex || []).filter(e => k >= e.from && k <= e.to), e = l.find(e => !e.hol) || l[0]; return e ? (e.at === 'b' ? x.b : x.a) : baseHome(x, k); }
 function swapLines(data, k, names) {
   return data.filter(x => x.type === 'note' && x.kind === 'homes' && x.start).flatMap(x => {
     const at = homeAt(x, k); if (at === homeAt(x, addDays(k, -1))) return [];

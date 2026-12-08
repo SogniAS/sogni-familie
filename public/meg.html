@@ -63,7 +63,7 @@ function draw(){const keep={};document.querySelectorAll('input[id]').forEach(i=>
   const today=ymd(new Date()),I=R.items,mid=R.mid,secs=[];
   // hvor bor jeg
   const H=on('tohjem')&&I.find(x=>x.kind==='homes');let at=null;
-  if(H){const base=k=>{const d=Math.floor((P(k)-P(H.start))/864e5),p=Math.floor(d/(H.len||7));return((p%2)+2)%2===0?H.a:H.b};at=k=>{const e=(H.ex||[]).find(e=>k>=e.from&&k<=e.to);return e?(e.at==='b'?H.b:H.a):base(k)}}
+  if(H){const base=k=>{const d=Math.floor((P(k)-P(H.start))/864e5);if(H.pat){const n=H.pat.length;return H.pat[((d%n)+n)%n]==='b'?H.b:H.a}const p=Math.floor(d/(H.len||7));return((p%2)+2)%2===0?H.a:H.b};at=k=>{const l=(H.ex||[]).filter(e=>k>=e.from&&k<=e.to),e=l.find(e=>!e.hol)||l[0];return e?(e.at==='b'?H.b:H.a):base(k)}}
   const ev=on('plan')?I.filter(x=>x.type==='event'&&!x.done):[];
   const evOn=k=>ev.filter(x=>occ(x,k)&&!x.cancelled&&!(x.cx||[]).includes(k)).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));
   const evRow=x=>`<div class="ev"><b>${esc(x.time||'')}</b><span>${esc(x.text)}${x.who==='alle'?' <span class="muted small">· hele familien</span>':''}${x.place?`<br><small class="muted">📍 ${esc(x.place)}</small>`:''}</span></div>`;

@@ -446,7 +446,7 @@ idag:{
     el.querySelectorAll('[data-ev]').forEach(b=>b.onclick=()=>eventActions(b.dataset.ev,b.dataset.k));
     el.querySelectorAll('[data-todo]').forEach(c=>c.onchange=()=>toggleTodo(c.dataset.todo,c.checked));
     $('#tdin').onclick=()=>{if(!din)pickDinner(k);else if(rk!=null&&r)recipeSheet(rk,k);else customDinnerSheet(din)};
-    $('#tnew').onclick=()=>eventSheet(k);{const a=$('#ths');if(a)a.onclick=homeScreenSheet;const x=$('#thsx');if(x)x.onclick=()=>{ls.set('sogni_hs_off',true);paint()}}const ti=$('#tinv');if(ti)ti.onclick=shareInvite;bindTake(el);el.querySelectorAll('[data-goc]').forEach(b=>b.onclick=()=>{S.hub='tohjem';S.hchild=b.dataset.goc;setTab('hjem')});el.querySelectorAll('[data-sea]').forEach(b=>b.onclick=()=>useSeason(b.dataset.sea));el.querySelectorAll('[data-hb]').forEach(b=>b.onclick=()=>{S.hub='bursdager';setTab('hjem')});
+    $('#tnew').onclick=()=>eventSheet(k);{const a=$('#ths');if(a)a.onclick=homeScreenSheet;const x=$('#thsx');if(x)x.onclick=()=>{ls.set('sogni_hs_off',true);paint()}}const ti=$('#tinv');if(ti)ti.onclick=shareInvite;bindTake(el);bindReq(el);el.querySelectorAll('[data-goc]').forEach(b=>b.onclick=()=>{S.hub='tohjem';S.hchild=b.dataset.goc;setTab('hjem')});el.querySelectorAll('[data-sea]').forEach(b=>b.onclick=()=>useSeason(b.dataset.sea));el.querySelectorAll('[data-hb]').forEach(b=>b.onclick=()=>{S.hub='bursdager';setTab('hjem')});
     {const a=$('#tsk');if(a)a.onclick=()=>schoolSheet(k)}[$('#thw'),$('#thw2')].forEach(b=>{if(b)b.onclick=()=>{S.hub='lekser';setTab('hjem')}});{const j=$('#tjob');if(j)j.onclick=()=>{S.hub='turnus';setTab('hjem')}}
     el.querySelectorAll('[data-thw]').forEach(c=>c.onchange=()=>{const x=findItem(c.dataset.thw);if(x){safe(saveItem(x.id,Object.assign({},x,{done:true,at:Date.now()})));act(`krysset av leksen «${x.text}»`)}});
     bindTip(el);bindRemind(el);{const a=$('#tsimp');if(a)a.onclick=()=>wizard(3);const x=$('#tsimpx');if(x)x.onclick=()=>{ls.set('sogni_simp_off',true);paint()}}
@@ -823,126 +823,6 @@ async function kidLinkBox(mid){const m=member(mid),box=$('#kab');if(!box)return;
     const x=$('#kax');if(x)x.onclick=async()=>{try{await q(SB.from('kid_links').delete().eq('member_id',mid));tok=null;toast(`${esc(m.name)}s app er stoppet`);draw()}catch(e){toast('Ble ikke stoppet. Prøv igjen.')}};
     if(tok&&$('#kqr')){try{await loadQR();const qq=qrcode(0,'M');qq.addData(link());qq.make();$('#kqr').innerHTML=qq.createSvgTag({cellSize:4,margin:0,scalable:true})}catch(e){}}};
   draw()}
-/* ---------- to hjem: notat kind:'homes' per barn {who, a, b, start: dato barnet flytter til a, len: dager per periode,
-   take:[tekst] «ta med»-liste, tick:{for:byttedato,d:[indekser]}, ex:[{from,to,at,why}] unntak, hand:{a:{who,where,time},b:{…}} henting} ---------- */
-const homesAll=()=>items('note').filter(x=>x.kind==='homes'&&member(x.who));
-const TAKE_TPL=['Gymtøy','Lader','Medisin','Lekser og skolebøker','Kosedyr','Yndlingsleke','Klær som skal tilbake'];
-function baseHome(x,k){const d=Math.floor((parseYmd(k)-parseYmd(x.start))/864e5),len=x.len||7,p=Math.floor(d/len);return ((p%2)+2)%2===0?x.a:x.b}
-const exOn=(x,k)=>(x.ex||[]).find(e=>k>=e.from&&k<=e.to);
-function homeAt(x,k){const e=exOn(x,k);return e?(e.at==='b'?x.b:x.a):baseHome(x,k)}
-function homeOf(x,k){const at=homeAt(x,k);let next=null;for(let i=1;i<=150&&!next;i++){const d=addDays(k,i);if(homeAt(x,d)!==at)next=d}
-  return {at,next:next||addDays(k,150),ex:exOn(x,k),swapToday:homeAt(x,addDays(k,-1))!==at}}
-const homesOn=k=>homesAll().map(x=>({x,h:homeOf(x,k)}));
-const handTo=(x,at)=>(x.hand||{})[at===x.a?'a':'b']||{};
-const handTxt=(x,at)=>{const h=handTo(x,at);return h.who?`${esc(h.who)} henter${h.where?' på '+esc(h.where.toLowerCase()):''}${h.time?' kl. '+esc(h.time):''}`:''};
-const takeList=x=>x.take||TAKE_TPL;
-function takeBox(x,sw){const t=x.tick&&x.tick.for===sw?x.tick.d:[],l=takeList(x);if(!l.length)return '';
-  return `<div class="takel">${l.map((s,i)=>`<label class="tk"><input type="checkbox" data-tk="${x.id}|${sw}|${i}" ${t.includes(i)?'checked':''}><span>${esc(s)}</span></label>`).join('')}</div>
-  <p class="muted small" style="margin:2px 0 0">${t.length} av ${l.length} pakket</p>`}
-function homesToday(k){const l=homesOn(k);if(!l.length)return '';
-  l.forEach(({x})=>{if(!S.cmsgs[x.who]&&!(S.cmsgReq||{})[x.who]){(S.cmsgReq=S.cmsgReq||{})[x.who]=1;setTimeout(()=>loadCmsgs(x.who),0)}});
-  const lm=l.map(({x})=>[x.who,latestCmsg(x.who)]).filter(a=>a[1]);
-  return `<section class="sec"><div class="card" style="gap:8px">${lm.map(([w,c])=>`<button class="plain" data-goc="${w}" style="text-align:left">💬 <b>${esc(c.by_name)} om ${esc(mname(w))}:</b> ${esc(c.text.slice(0,90))}</button>`).join('')}${l.map(({x,h})=>{const n=esc(mname(x.who)),tom=addDays(k,1);
-    if(h.swapToday)return `<div><b>🔁 ${n} flytter til ${esc(h.at)} i dag</b>${handTxt(x,h.at)?`<div class="small">${handTxt(x,h.at)}</div>`:''}${h.ex&&h.ex.why?`<div class="small muted">${esc(h.ex.why)}</div>`:''}${takeBox(x,k)}</div>`;
-    if(h.next===tom){const to=homeAt(x,tom);return `<div><b>🎒 I morgen flytter ${n} til ${esc(to)}</b><div class="small">Pakk i kveld:</div>${takeBox(x,tom)}${handTxt(x,to)?`<div class="small muted">${handTxt(x,to)}</div>`:''}</div>`}
-    return `<span>🏠 <b>${n}</b> er hos ${esc(h.at)}${h.ex&&h.ex.why?` (${esc(h.ex.why)})`:''} · bytter ${dayName(h.next)} ${parseYmd(h.next).getDate()}.</span>`}).join('')}</div></section>`}
-function bindTake(el){el.querySelectorAll('[data-tk]').forEach(c=>c.onchange=()=>{const [id,sw,i]=c.dataset.tk.split('|'),x=findItem(id);if(!x)return;
-  const t=x.tick&&x.tick.for===sw?x.tick.d.slice():[],j=+i,p=t.indexOf(j);if(c.checked&&p<0)t.push(j);if(!c.checked&&p>=0)t.splice(p,1);
-  safe(saveItem(x.id,Object.assign({},x,{tick:{for:sw,d:t},at:Date.now()})))})}
-function homesSheet(x,who){const dflt=x||{a:'Mamma',b:'Pappa',start:ymd(weekDays(0)[4]),len:7,who},H=dflt.hand||{};
-  const hand=(key,lab)=>{const h=H[key]||{};return `<div class="eyebrow" style="margin-top:6px">Når barnet flytter til ${lab}</div><div class="grid2"><div class="field"><label for="hw${key}">Hvem henter</label><input class="input" id="hw${key}" maxlength="20" value="${esc(h.who||'')}" placeholder="F.eks. Pappa"></div>
-    <div class="field"><label for="hp${key}">Hvor</label><select class="select" id="hp${key}">${['','Skolen','Barnehagen','SFO','Hjemme','Trening'].map(v=>`<option${v===(h.where||'')?' selected':''}>${v}</option>`).join('')}</select></div></div>
-    <div class="field"><label for="ht${key}">Klokka</label><input class="input" type="time" id="ht${key}" value="${esc(h.time||'')}"></div>`};
-  sheet(`<h2>To hjem</h2><p class="muted small" style="margin:0 0 10px">Hvor bor barnet hvilken uke? Det vises i kalenderen og på I dag.</p><form class="stack" id="hf">
-  <div class="field"><label for="hw">Barn</label><select class="select" id="hw">${S.fam.members.map(m=>`<option value="${m.id}"${m.id===dflt.who?' selected':''}>${esc(m.name)}</option>`).join('')}</select></div>
-  <div class="grid2"><div class="field"><label for="ha">Hjem 1</label><input class="input" id="ha" maxlength="20" value="${esc(dflt.a)}"></div><div class="field"><label for="hb">Hjem 2</label><input class="input" id="hb" maxlength="20" value="${esc(dflt.b)}"></div></div>
-  <div class="field"><label for="hs">Neste gang barnet flytter til hjem 1</label><input class="input" type="date" id="hs" value="${dflt.start}"></div>
-  <div class="field"><label for="hl">Hvor lenge hvert sted</label><select class="select" id="hl">${[[7,'Annenhver uke'],[14,'To uker hvert sted'],[3,'Tre dager'],[4,'Fire dager'],[5,'Fem dager']].map(([v,t])=>`<option value="${v}"${+dflt.len===v?' selected':''}>${t}</option>`).join('')}</select></div>
-  <div class="field"><label for="htk">«Ta med» på byttedagen (én ting per linje)</label><textarea class="input" id="htk" rows="5">${esc(takeList(dflt).join('\n'))}</textarea></div>
-  ${hand('a','hjem 1')}${hand('b','hjem 2')}
-  <button class="btn block">Lagre</button>${x?'<button type="button" class="btn line block" id="hdel">Slett</button>':''}</form>`,()=>{
-  $('#hf').onsubmit=async e=>{e.preventDefault();const hd=k=>({who:$('#hw'+k).value.trim(),where:$('#hp'+k).value,time:$('#ht'+k).value});
-    const d=Object.assign({},x||{},{type:'note',kind:'homes',text:'To hjem',who:$('#hw').value,a:$('#ha').value.trim()||'Hjem 1',b:$('#hb').value.trim()||'Hjem 2',start:$('#hs').value,len:+$('#hl').value,
-      take:$('#htk').value.split('\n').map(s=>s.trim().slice(0,40)).filter(Boolean).slice(0,20),hand:{a:hd('a'),b:hd('b')},by:S.mid,at:Date.now()});
-    try{await saveItem(x?x.id:'hjem-'+d.who,d);closeSheet()}catch(er){toast('Ble ikke lagret. Prøv igjen.')}};
-  const dl=$('#hdel');if(dl)dl.onclick=()=>{safe(removeItem(x.id));closeSheet()}})}
-function exSheet(x){const k=ymd(new Date());
-  sheet(`<h2>Unntak for ${esc(mname(x.who))}</h2><p class="muted small" style="margin:0 0 10px">For jul, påske, ferier eller når dere bytter en helg. Den faste ordningen fortsetter etterpå.</p><form class="stack" id="xf">
-  <div class="field"><label for="xw">Hva gjelder det?</label><input class="input" id="xw" maxlength="30" placeholder="F.eks. Julaften, Bytter helg" list="xwl"><datalist id="xwl"><option>Julaften</option><option>Nyttår</option><option>Påske</option><option>Vinterferie</option><option>Sommerferie</option><option>Høstferie</option><option>Bytter helg</option></datalist></div>
-  <div class="grid2"><div class="field"><label for="xa">Fra</label><input class="input" type="date" id="xa" value="${k}"></div><div class="field"><label for="xb">Til og med</label><input class="input" type="date" id="xb" value="${k}"></div></div>
-  <div class="field"><label for="xt">Hvor er barnet da?</label><select class="select" id="xt"><option value="a">${esc(x.a)}</option><option value="b">${esc(x.b)}</option></select></div>
-  <button class="btn block">Legg til unntak</button></form>`,()=>{
-  $('#xf').onsubmit=e=>{e.preventDefault();const f=$('#xa').value,t=$('#xb').value;if(!f||!t||t<f){toast('Sjekk datoene.');return}
-    const ex=(x.ex||[]).filter(e=>e.to>=addDays(k,-60)).concat({from:f,to:t,at:$('#xt').value,why:$('#xw').value.trim()}).sort((a,b)=>a.from.localeCompare(b.from)).slice(-40);
-    safe(saveItem(x.id,Object.assign({},x,{ex,by:S.mid,at:Date.now()})));act(`la inn unntak for ${mname(x.who)}: ${$('#xw').value.trim()||'bytte'}`);closeSheet()}})}
-function homesPage(el,back){if(S.hchild){childPage(el,back,S.hchild);return}const l=homesAll(),k=ymd(new Date());l.forEach(x=>{if(!S.cmsgs[x.who]&&!(S.cmsgReq||{})[x.who]){(S.cmsgReq=S.cmsgReq||{})[x.who]=1;loadCmsgs(x.who)}});
-  el.innerHTML=back+`<div class="sechead"><div><div class="eyebrow">Hjem</div><h2>To hjem</h2></div></div>
-  <p class="muted" style="margin:-4px 0 12px">For barn som bor to steder. Kalenderen viser hvor barnet er hver dag.</p>
-  <div class="stack">${l.map(x=>{const h=homeOf(x,k),m=member(x.who),w=[...Array(28)].map((_,i)=>homeAt(x,addDays(k,i))===x.a),nx=homeAt(x,h.next),ex=(x.ex||[]).filter(e=>e.to>=k);
-    return `<div class="card" style="gap:6px"><button class="plain" data-hc="${x.who}" style="text-align:left"><b style="color:var(--head)">${esc(m.name)} er hos ${esc(h.at)} nå</b><br><span class="muted small">Flytter til ${esc(nx)} ${dayName(h.next)} ${parseYmd(h.next).getDate()}. ${MONTHS[parseYmd(h.next).getMonth()]}${handTxt(x,nx)?' · '+handTxt(x,nx):''}</span></button>
-    <span class="hstrip" aria-hidden="true">${w.map((a,i)=>`<i class="${a?'a':'b'}" title="${addDays(k,i)}"></i>`).join('')}</span><span class="small muted"><i class="hkey a"></i> ${esc(x.a)} &nbsp; <i class="hkey b"></i> ${esc(x.b)} · de neste fire ukene</span>
-    ${latestCmsg(x.who)?`<button class="plain small" data-hc="${x.who}" style="text-align:left">💬 <b>${esc(latestCmsg(x.who).by_name)}:</b> ${esc(latestCmsg(x.who).text.slice(0,80))}</button>`:''}
-    ${ex.length?`<div class="small"><b>Unntak</b>${ex.map((e,i)=>`<div class="row between"><span>${esc(e.why||'Bytte')}: ${rangeTxt(e.from,e.to)} hos ${esc(e.at==='b'?x.b:x.a)}</span><button class="x" data-exd="${x.id}|${e.from}|${e.to}" aria-label="Fjern unntak">×</button></div>`).join('')}</div>`:''}
-    <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm" data-hc="${x.who}">💬 Meldinger og plan</button><button class="btn sm ghost" data-hm="${x.id}">Endre</button><button class="btn sm ghost" data-hx="${x.id}">+ Unntak eller bytte</button>${member(x.who)&&!member(x.who).user_id?`<button class="btn sm ghost" data-hsh="${x.who}">Del med den andre forelderen</button>`:''}</div></div>`}).join('')||'<div class="card muted">Ikke satt opp ennå.</div>'}</div>
-  <button class="btn block" id="hadd" style="margin-top:12px">+ Sett opp for et barn</button>`;
-  $('#hadd').onclick=()=>homesSheet(null,(S.fam.members.find(m=>!m.user_id)||S.fam.members[0]).id);
-  el.querySelectorAll('[data-hm]').forEach(b=>b.onclick=()=>homesSheet(findItem(b.dataset.hm)));
-  el.querySelectorAll('[data-hx]').forEach(b=>b.onclick=()=>exSheet(findItem(b.dataset.hx)));
-  el.querySelectorAll('[data-hsh]').forEach(b=>b.onclick=()=>shareChild(b.dataset.hsh));
-  el.querySelectorAll('[data-hc]').forEach(b=>b.onclick=()=>{S.hchild=b.dataset.hc;paint();window.scrollTo(0,0)});
-  el.querySelectorAll('[data-exd]').forEach(b=>b.onclick=()=>{const [id,f,t]=b.dataset.exd.split('|'),x=findItem(id);safe(saveItem(x.id,Object.assign({},x,{ex:(x.ex||[]).filter(e=>!(e.from===f&&e.to===t)),at:Date.now()})))})}
-/* ---------- delte barn: meldinger mellom foreldrene (tabell child_msgs) og barnets egen side under To hjem ---------- */
-S.cmsgs=S.cmsgs||{};
-async function loadCmsgs(mid){try{const r=await q(SB.from('child_msgs').select('id,by_name,by_user,by_link,text,at').eq('member_id',mid).order('at',{ascending:false}).limit(60));
-  S.cmsgs[mid]=(r||[]).slice().reverse();S.cmsgsOk=true}catch(e){S.cmsgsOk=false;S.cmsgs[mid]=S.cmsgs[mid]||[]}if(S.tab==='hjem'||S.tab==='idag')paint()}
-function pingNotify(b){try{fetch('/api/notify',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}).catch(()=>{})}catch(e){}}
-async function postCmsg(mid,text){const me=member(S.mid);
-  try{const r=await q(SB.from('child_msgs').insert({family_id:S.fid,member_id:mid,by_name:(me&&me.name||'Meg').slice(0,40),by_user:USER.id,text:text.slice(0,500)}).select('id'));
-    const id=r&&r[0]&&r[0].id;if(id)pingNotify({kind:'msg',id});await loadCmsgs(mid);return true}
-  catch(e){toast('Meldingen ble ikke sendt. Meldinger må kanskje slås på i lagringen først.');return false}}
-const cwhen=s=>{const d=new Date(s),k=ymd(d),hm=pad(d.getHours())+':'+pad(d.getMinutes()),t=ymd(new Date());return k===t?'i dag '+hm:k===addDays(t,-1)?'i går '+hm:d.getDate()+'. '+MONTHS[d.getMonth()].slice(0,3)+' '+hm};
-function latestCmsg(mid){const l=S.cmsgs[mid]||[],m=l[l.length-1];return m&&Date.now()-Date.parse(m.at)<2*864e5?m:null}
-function childPage(el,back,mid){const x=homesAll().find(h=>h.who===mid),m=member(mid),k=ymd(new Date());if(!m){S.hchild=null;paint();return}
-  if(!S.cmsgs[mid]&&!S.cmsgLoading){S.cmsgLoading=1;loadCmsgs(mid).finally(()=>S.cmsgLoading=0)}
-  const h=x&&homeOf(x,k),nx=h&&homeAt(x,h.next),msgs=S.cmsgs[mid]||[],keep=$('#cmt')&&$('#cmt').value;
-  const evs=[];for(let i=0;i<14&&evs.length<8;i++){const d=addDays(k,i);items('event').filter(e=>e.who===mid&&occurs(e,d)).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99')).forEach(e=>evs.push([d,e]))}
-  el.innerHTML=`<span id="hback" hidden></span><button class="back" id="cback">‹ To hjem</button><div class="sechead"><div><div class="eyebrow">To hjem</div><h2>${esc(m.name)}</h2></div></div>
-  ${x?`<div class="card" style="gap:6px"><b>🏠 Hos ${esc(h.at)} nå</b><span class="small">Flytter til ${esc(nx)} ${dayName(h.next)} ${parseYmd(h.next).getDate()}. ${MONTHS[parseYmd(h.next).getMonth()]}${handTxt(x,nx)?' · '+handTxt(x,nx):''}</span>
-    <span class="hstrip" aria-hidden="true">${[...Array(28)].map((_,i)=>`<i class="${homeAt(x,addDays(k,i))===x.a?'a':'b'}"></i>`).join('')}</span><span class="small muted"><i class="hkey a"></i> ${esc(x.a)} &nbsp; <i class="hkey b"></i> ${esc(x.b)}</span>
-    <div class="small" style="margin-top:4px"><b>Ta med neste bytte</b></div>${takeBox(x,h.next)}
-    <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:6px"><button class="btn sm ghost" data-hm="${x.id}">Endre</button><button class="btn sm ghost" data-hx="${x.id}">+ Unntak eller bytte</button></div></div>`
-    :`<div class="card"><span class="muted">Ikke satt opp hvilke uker ${esc(m.name)} bor hvor.</span><button class="btn sm" id="csetup" style="margin-top:8px">Sett opp</button></div>`}
-  <section class="sec"><div class="row between"><div class="eyebrow">Meldinger om ${esc(m.name)}</div></div>
-    ${S.cmsgsOk===false?`<p class="muted small">Meldinger er ikke slått på i lagringen ennå.</p>`:''}
-    <div class="cmsgs">${msgs.length?msgs.map(c=>`<div class="cmsg ${c.by_user===(USER&&USER.id)?'me':''}"><small>${esc(c.by_name)}${c.by_link?' (via lenken)':''} · ${cwhen(c.at)}</small>${esc(c.text).replace(/\n/g,'<br>')}</div>`).join(''):'<p class="muted small" style="margin:0">Ingen meldinger ennå. Skriv for eksempel «Husk gymtøy i morgen».</p>'}</div>
-    <form id="cmf" class="row" style="gap:8px;align-items:flex-end"><textarea class="input" id="cmt" rows="2" maxlength="500" placeholder="Skriv til den andre forelderen …" style="min-height:48px"></textarea><button class="btn">Send</button></form>
-    <p class="muted small" style="margin:6px 0 0">Den andre forelderen ser meldingene via lenken og får varsel.</p></section>
-  <section class="sec"><div class="row between"><div class="eyebrow">Neste to uker</div><button class="link" id="cnew">+ Ny avtale</button></div>
-    <div class="card" style="padding:4px 14px"><div class="list">${evs.length?evs.map(([d,e])=>`<div class="item"><div class="txt"><div class="main">${esc(e.text)}</div><div class="meta">${dayName(d)} ${parseYmd(d).getDate()}.${e.time?' kl. '+esc(e.time):''}${e.byName?' · lagt inn av '+esc(e.byName):''}</div></div></div>`).join(''):'<p class="empty" style="margin:10px 0">Ingen avtaler.</p>'}</div></div></section>
-  <button class="btn line block" data-hsh="${mid}" style="margin-top:14px">🔗 Del med den andre forelderen</button>`;
-  if(keep)$('#cmt').value=keep;
-  $('#cback').onclick=()=>{S.hchild=null;paint();window.scrollTo(0,0)};
-  const su=$('#csetup');if(su)su.onclick=()=>homesSheet(null,mid);
-  el.querySelectorAll('[data-hm]').forEach(b=>b.onclick=()=>homesSheet(findItem(b.dataset.hm)));
-  el.querySelectorAll('[data-hx]').forEach(b=>b.onclick=()=>exSheet(findItem(b.dataset.hx)));
-  el.querySelectorAll('[data-hsh]').forEach(b=>b.onclick=()=>shareChild(b.dataset.hsh));
-  $('#cnew').onclick=()=>{eventSheet(k);setTimeout(()=>{const w=$('#ew');if(w){w.value=mid;w.dispatchEvent(new Event('change'))}},50)};
-  $('#cmf').onsubmit=async e=>{e.preventDefault();const t=$('#cmt').value.trim();if(!t)return;const b=$('#cmf button');b.disabled=true;if(await postCmsg(mid,t))$('#cmt').value='';b.disabled=false};
-  bindTake(el)}
-setInterval(()=>{if(S.tab==='hjem'&&S.hub==='tohjem'&&S.hchild&&document.visibilityState==='visible'&&!(document.activeElement&&document.activeElement.id==='cmt'))loadCmsgs(S.hchild)},30000);
-/* ---------- del barnets plan med den andre forelderen (tabell child_links, side /barn.html) ---------- */
-async function shareChild(mid){const m=member(mid);if(!m)return;let tok=null;
-  try{const r=await q(SB.from('child_links').select('token').eq('member_id',mid));tok=r&&r[0]&&r[0].token}catch(e){toast('Deling må slås på i lagringen først.');return}
-  const link=()=>location.origin+'/barn.html?t='+tok;
-  sheet(`<h2>Del ${esc(m.name)}s plan</h2><p class="muted small" style="margin:0 0 12px">Den andre forelderen får en lenke som viser <b>bare</b> ${esc(m.name)}s egne avtaler og hvor ${esc(m.name)} bor. Ingenting annet fra familien. De trenger ikke appen.</p>
-    <div id="shb" class="stack"></div>`,()=>{const draw=()=>{$('#shb').innerHTML=tok?`<button class="btn block" id="shs">📨 Send lenken</button><button class="btn line block" id="shc">Kopier lenken</button><button class="btn ghost block" id="shx">Stopp deling</button><p class="muted small" style="margin:0">Stopper du delingen, virker ikke lenken lenger.</p>`
-      :`<button class="btn block" id="shn">Lag lenke</button><p class="muted small" style="margin:0">Avtaler for hele familien («Alle») og private ting vises aldri.</p>`;
-    const n=$('#shn');if(n)n.onclick=async()=>{const a=new Uint8Array(16);crypto.getRandomValues(a);const t=[...a].map(b=>b.toString(16).padStart(2,'0')).join('');
-      try{await q(SB.from('child_links').insert({token:t,family_id:S.fid,member_id:mid}));tok=t;act(`delte planen til ${m.name} med en lenke`);draw()}catch(e){toast('Klarte ikke å lage lenken. Deling må kanskje slås på i lagringen først.')}};
-    const s=$('#shs');if(s)s.onclick=async()=>{const txt=`Her er planen til ${m.name}: avtaler og hvor ${m.name} bor. `;try{if(navigator.share){await navigator.share({title:'Planen til '+m.name,text:txt,url:link()});return}}catch(e){if(e&&e.name==='AbortError')return}
-      try{await navigator.clipboard.writeText(link());toast('Lenken er kopiert. Lim den inn i SMS eller Messenger.')}catch(e){toast(esc(link()))}};
-    const c=$('#shc');if(c)c.onclick=async()=>{try{await navigator.clipboard.writeText(link());toast('Lenken er kopiert')}catch(e){toast(esc(link()))}};
-    const x=$('#shx');if(x)x.onclick=async()=>{try{await q(SB.from('child_links').delete().eq('token',tok));tok=null;toast('Delingen er stoppet');draw()}catch(e){toast('Klarte ikke å stoppe delingen. Prøv igjen.')}}};draw()})}
 /* ---------- ønskelister: notat 'wish-<mid>' kind:'wish' {who, list:[{t,u,got}]}. Den som ønsker ser ikke hvem som kjøper. ---------- */
 const wishOf=who=>findItem('wish-'+who)||{type:'note',kind:'wish',text:'Ønskeliste',who,list:[]};
 async function saveWish(w,list){try{await saveItem('wish-'+w.who,Object.assign({},w,{list,by:S.mid,at:Date.now()}))}catch(e){toast('Ønskelisten ble ikke lagret. Notater og lister må slås på i lagringen først.')}}
@@ -1121,6 +1001,9 @@ function paintMonth(){const [y,m]=S.month,today=ymd(new Date()),hol=holidays(y),
   for(let i=1;i<=n;i++){const k=y+'-'+pad(m+1)+'-'+pad(i),dow=(lead+i-1)%7,e=ev.filter(x=>occurs(x,k)).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99')),c=e.length+td.filter(x=>x.date===k&&!x.done).length,sd=schoolDay(k),bd=bdayOn(k).length;
     cells+=`<button class="mc${k===today?' today':''}${hol[k]||dow===6?' red':''}${sd&&sd.off?' ferie':''}" data-md="${k}" aria-label="${longDate(k)}${hol[k]?', '+hol[k]:''}${c?', '+c+' ting':''}"><span class="n">${i}</span>${bd?'<span class="mb">🎂</span>':''}${e.slice(0,2).map(x=>`<span class="me" style="border-color:${evColor(x)}">${esc(x.text)}</span>`).join('')}${c>2?`<span class="mm">+${c-2}</span>`:''}</button>`}
   $('#mbig').innerHTML=cells;
+  {const hs=featOn('tohjem')?homesAll():[];let lg=$('#mhleg');if(!lg){$('#mbig').insertAdjacentHTML('afterend','<p id="mhleg" class="muted small" style="margin:8px 2px 0"></p>');lg=$('#mhleg')}
+    lg.innerHTML=hs.map(x=>`${esc(mname(x.who))}: <i class="hkey a"></i> ${esc(x.a)} <i class="hkey b"></i> ${esc(x.b)}`).join(' &nbsp; ');
+    if(hs.length)$('#mbig').querySelectorAll('[data-md]').forEach(b=>{const k=b.dataset.md;b.insertAdjacentHTML('beforeend',`<span class="mhs">${hs.map(x=>`<i class="${homeAt(x,k)===x.a?'a':'b'}"></i>`).join('')}</span>`)})}
   $('#mbig').querySelectorAll('[data-md]').forEach(b=>b.onclick=()=>{S.cal='dag';ls.set('sogni_cal','dag');S.selDay=b.dataset.md;setTab('uke');window.scrollTo(0,0)})}
 function paintYear(){const y=S.year,today=ymd(new Date()),hol=holidays(y),ev=items('event');
   const busy={},sk={};const start=new Date(y,0,1);for(let d=new Date(start);d.getFullYear()===y;d.setDate(d.getDate()+1)){const k=ymd(d);if(ev.some(x=>(!x.repeat||x.repeat==='weekly'||x.repeat==='biweekly'?occurs(x,k):false)))busy[k]=1;const sd=schoolDay(k);if(sd&&sd.off)sk[k]=sd.name}

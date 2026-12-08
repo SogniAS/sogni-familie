@@ -394,3 +394,11 @@ a.btn{display:block;text-align:center;text-decoration:none}
 .wrow .wdn{font-size:13px;font-weight:700;color:var(--muted)}
 .wrow .wdn.on{color:var(--accent)}
 .rc.off{background:none;border:1px dashed var(--line)}
+/* To hjem */
+.hreq{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.hneed{border-color:var(--accent);background:var(--accent-soft)}
+.hacts{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.mc{position:relative}
+.mhs{position:absolute;left:3px;right:3px;bottom:2px;display:flex;gap:1px}
+.mhs i{flex:1;height:4px;border-radius:2px}
+.mhs i.a{background:var(--accent)}.mhs i.b{background:var(--soft)}
