@@ -145,7 +145,7 @@ function homesSheet(x,who){const mon=ymd(weekDays(0)[0]);
   <details class="help"><summary>Henting og «ta med» på byttedagen</summary><div class="stack" style="margin-top:8px">
   <div class="field"><label for="htk">Ta med (én ting per linje)</label><textarea class="input" id="htk" rows="5">${esc(takeList(d0).join('\n'))}</textarea></div>
   ${hand('a',d0.a)}${hand('b',d0.b)}</div></details>
-  <button class="btn block">Lagre</button>${x?'<button type="button" class="btn line block" id="hdel">Slett</button>':''}</form>`,()=>{
+  <button class="btn block">Lagre</button>${x?'<button type="button" class="btn line block" id="hdel">Slett to hjem for ${esc(mname(x.who))}</button>':''}</form>`,()=>{
     const cur=()=>({a:$('#ha').value.trim()||'Hjem 1',b:$('#hb').value.trim()||'Hjem 2',start,pat,ex:x?x.ex:[]});
     const prev=()=>{const c=cur(),k=ymd(new Date());$('#hprev').innerHTML=`<span class="hstrip" aria-hidden="true">${[...Array(28)].map((_,i)=>`<i class="${homeAt(c,addDays(k,i))===c.a?'a':'b'}"></i>`).join('')}</span>
       <span class="small"><i class="hkey a"></i> ${esc(c.a)} &nbsp; <i class="hkey b"></i> ${esc(c.b)} · i dag er ${esc(mname($('#hw').value))} hos <b>${esc(homeAt(c,k))}</b></span>`};
@@ -165,11 +165,12 @@ function homesSheet(x,who){const mon=ymd(weekDays(0)[0]);
       try{await saveItem(x?x.id:'hjem-'+d.who,d);closeSheet()}catch(er){toast('Ble ikke lagret. Prøv igjen.')}};
     const dl=$('#hdel');if(dl)dl.onclick=()=>{safe(removeItem(x.id));closeSheet()}})}
 function exSheet(x){const k=ymd(new Date());
-  sheet(`<h2>Endre selv</h2><p class="muted small" style="margin:0 0 10px">Når dere allerede er enige og ikke trenger å spørre. Vil du spørre den andre forelderen først, bruk «Be om bytte».</p><form class="stack" id="xf">
+  sheet(`<h2>Endre selv</h2><p class="muted small" style="margin:0 0 10px">Når dere allerede er enige og ikke trenger å spørre. Vil du spørre den andre forelderen først, bruk «Be om bytte».</p>${(()=>{const l=(x.ex||[]).map((e,i)=>({e,i})).filter(o=>!o.e.hol&&o.e.to>=k);return l.length?`<div class="lab"><span>Endringer som gjelder nå</span></div><div class="card" style="padding:4px 14px;margin-bottom:12px"><div class="list">${l.map(({e,i})=>`<div class="item"><div class="txt"><div class="main">${esc(e.why||'Bytte')}: hos ${esc(e.at==='b'?x.b:x.a)}</div><div class="meta">${rangeTxt(e.from,e.to)}</div></div><button class="btn sm ghost" data-exd="${i}">Slett</button></div>`).join('')}</div></div>`:''})()}<form class="stack" id="xf">
   <div class="field"><label for="xw">Hva gjelder det?</label><input class="input" id="xw" maxlength="30" placeholder="F.eks. Bytter helg" list="xwl"><datalist id="xwl"><option>Bytter helg</option><option>Julaften</option><option>Nyttår</option><option>Bursdag</option><option>Ferie</option></datalist></div>
   <div class="grid2"><div class="field"><label for="xa">Fra</label><input class="input" type="date" id="xa" value="${k}"></div><div class="field"><label for="xb">Til og med</label><input class="input" type="date" id="xb" value="${k}"></div></div>
   <div class="field"><label for="xt">Hvor er barnet da?</label><select class="select" id="xt"><option value="a">${esc(x.a)}</option><option value="b">${esc(x.b)}</option></select></div>
   <button class="btn block">Lagre</button></form>`,()=>{
+  document.querySelectorAll('[data-exd]').forEach(b=>b.onclick=async()=>{const y=findItem(x.id)||x,ex=(y.ex||[]).slice();ex.splice(+b.dataset.exd,1);closeSheet();await safe(saveItem(y.id,Object.assign({},y,{ex,by:S.mid,at:Date.now()})));toast('Endringen er slettet')});
   $('#xf').onsubmit=e=>{e.preventDefault();const f=$('#xa').value,t=$('#xb').value;if(!f||!t||t<f){toast('Sjekk datoene.');return}
     const ex=(x.ex||[]).filter(e=>e.hol||e.to>=addDays(k,-60)).concat({from:f,to:t,at:$('#xt').value,why:$('#xw').value.trim()}).slice(-80);
     safe(saveItem(x.id,Object.assign({},x,{ex,by:S.mid,at:Date.now()})));act(`endret hvor ${mname(x.who)} er: ${$('#xw').value.trim()||'bytte'}`);closeSheet()}})}
@@ -196,7 +197,7 @@ function childPage(el,back,mid){const x=homesAll().find(h=>h.who===mid),m=member
   const h=homeOf(x,k),nx=homeAt(x,h.next),msgs=S.cmsgs[mid]||[],keep=$('#cmt')&&$('#cmt').value,all=S.cmsgAll;
   const shown=all?msgs:msgs.slice(-4),wait=reqsWaiting(x),ny=nights(x,new Date().getFullYear()),info=findItem('info-'+mid);
   const others=homesAll().filter(o=>o.who!==mid);
-  el.innerHTML=back+`<div class="sechead"><div><div class="eyebrow">Barna</div><h2>To hjem</h2></div></div>
+  el.innerHTML=back+`<div class="sechead"><div><div class="eyebrow">${esc(m.name)}</div><h2>To hjem</h2></div><button class="btn sm ghost" data-hm="${x.id}">Endre eller slett</button></div>
   ${others.length?`<div class="chips" style="margin-bottom:10px">${homesAll().map(o=>{const mm=member(o.who);return `<button class="fchip" data-hch="${o.who}" aria-pressed="${o.who===mid}"><span class="dot" style="background:${mm.color}"></span>${esc(mm.name)}${reqsToAnswer(o).length?' •':''}</button>`}).join('')}</div>`:''}
   ${reqBox(x)?`<div class="card hneed" style="gap:8px">${reqBox(x)}</div>`:''}
   <div class="card" style="gap:6px"><b style="color:var(--head)">🏠 ${esc(m.name)} er hos ${esc(h.at)} nå${h.ex&&h.ex.why?` <span class="muted small">(${esc(h.ex.why)})</span>`:''}</b>
