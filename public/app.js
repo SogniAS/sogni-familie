@@ -399,9 +399,9 @@ middag:{
     $('#dlist').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const x=items('dinner').find(y=>y.date===b.dataset.k);const rk=x?keyOf(x):null;if(rk!=null&&rec(rk))recipeSheet(rk,b.dataset.k);else if(x)customDinnerSheet(x);else pickDinner(b.dataset.k)});
     const T=weekTips(),W=weekDays(S.week);
     $('#tips').innerHTML=T.map((t,i)=>{const k=ymd(W[i]),has=dn.find(y=>y.date===k);const r=t.r!=null?R[t.r]:null;
-      return `<div class="tiprow"><span class="d"><b>${DAYS[i].slice(0,3)}</b></span><button class="t" ${r?`data-tr="${t.r}"`:''}><b>${esc(r?r.n:t.n)}</b><span class="muted small">${r?`${r.t} min · oppskrift`:esc(t.h)}</span></button>${has?'<span class="muted small" style="flex:none">Har middag</span>':`<button class="btn sm ghost" data-tadd="${i}">Legg til</button>`}</div>`}).join('');
+      return `<div class="tiprow"><span class="d"><b>${DAYS[i].slice(0,3)}</b></span><button class="t" ${r?`data-tr="${t.r}"`:''}><b>${esc(r?r.n:t.n)}</b><span class="muted small">${r?`${r.t} min · oppskrift`:esc(t.h)}</span></button><button class="btn sm ghost" data-tadd="${i}">Legg til</button></div>`}).join('');
     $('#tips').querySelectorAll('[data-tr]').forEach(b=>b.onclick=()=>recipeSheet(+b.dataset.tr));
-    const addTip=i=>{const t=T[i];setDinner(ymd(W[i]),t.r!=null?{recipe:t.r}:{text:t.n})};
+    const addTip=i=>{const t=T[i];dinDaySheet(t.r!=null?R[t.r].n:t.n,ymd(W[i]),k=>setDinner(k,t.r!=null?{recipe:t.r}:{text:t.n}))};
     $('#tips').querySelectorAll('[data-tadd]').forEach(b=>b.onclick=()=>addTip(+b.dataset.tadd));
     const empty=W.map((d,i)=>i).filter(i=>!dn.find(y=>y.date===ymd(W[i])));const ta=$('#tipsall');ta.hidden=!empty.length;
     ta.onclick=()=>{empty.forEach(addTip);toast(`${empty.length} middager er lagt inn`)};
@@ -1487,3 +1487,10 @@ function editAllPage(el,back){const own=S.fam.owner===(USER&&USER.id),row=(a,mai
     if(t==='fam')famRenameSheet();else if(t==='m')memberSheet(id);else if(t==='b'){const x=babyOf(id);if(x)babyEditSheet(x)}
     else if(t==='h'){const x=findItem(id);if(x)homesSheet(x)}else if(t==='j'){S.tw=id;S.hub='turnus';paint()}
     else if(t==='feats')wizard(3);else if(t==='hub'){S.hub=id;paint();window.scrollTo(0,0)}})}
+
+// Velg hvilken dag en middag skal legges på (tips og oppskrifter)
+function dinDaySheet(name,def,cb){const W=weekDays(S.week),dn=items('dinner');
+  sheet(`<h2>Hvilken dag?</h2><p class="muted" style="margin:0 0 10px">${esc(name)}</p><div class="list">${W.map((d,i)=>{const k=ymd(d),x=dn.find(y=>y.date===k);return `<button class="item infor" data-dd="${k}"${k===def?' aria-current="true"':''}><div class="txt"><div class="main">${DAYS[i]} ${shortDate(d)}${k===def?' <span class="muted small">(foreslått)</span>':''}</div><div class="meta">${x?'Bytter ut: '+esc(dinnerTitle(x)):'Ingen middag ennå'}</div></div><span class="go" aria-hidden="true">›</span></button>`}).join('')}</div>
+  <div class="row" style="gap:8px;margin-top:12px;align-items:flex-end"><div class="field" style="flex:1"><label for="ddo">Annen dato</label><input class="input" type="date" id="ddo"></div><button class="btn" id="ddok">Legg til</button></div>`,()=>{
+    document.querySelectorAll('[data-dd]').forEach(b=>b.onclick=()=>{closeSheet();cb(b.dataset.dd);toast('Lagt til '+dayName(b.dataset.dd))});
+    $('#ddok').onclick=()=>{const k=$('#ddo').value;if(!k){toast('Velg en dato.');return}closeSheet();cb(k);toast('Lagt til '+longDate(k))}})}
