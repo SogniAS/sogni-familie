@@ -26,7 +26,7 @@ function jobPage(el,back){const tab=S.jobTab||'tid';
   if(tab==='turnus')rotaPage(el,back,head);else if(tab==='reise')tripPage(el,back+head);else workPage(el,back+head);
   el.querySelectorAll('[data-jt]').forEach(b=>b.onclick=()=>{S.jobTab=b.dataset.jt;paint()})}
 
-function personChips(who,attr){return `<div class="chips" style="margin-bottom:12px">${S.fam.members.filter(m=>m.user_id).map(k=>`<button class="fchip" data-${attr}="${k.id}" aria-pressed="${k.id===who}"><span class="dot" style="background:${k.color}"></span>${esc(k.name)}</button>`).join('')}</div>`}
+function personChips(who,attr){return `<div class="chips" style="margin-bottom:12px">${S.fam.members.filter(isAdult).map(k=>`<button class="fchip" data-${attr}="${k.id}" aria-pressed="${k.id===who}"><span class="dot" style="background:${k.color}"></span>${esc(k.name)}</button>`).join('')}</div>`}
 
 function workPage(el,top){if(!S.tw||!member(S.tw))S.tw=S.mid;const who=S.tw,cur=workOf(who),wk=S.jw||0;
   const W=weekDays(wk).map(ymd),today=ymd(new Date());
