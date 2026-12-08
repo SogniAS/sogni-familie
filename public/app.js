@@ -415,6 +415,7 @@ idag:{
     if(sc&&SR[sc.kommune]){const sd=schoolDay(k),dow=(now.getDay()+6)%7;skole=sd?sd.name:dow>4?'Helg':'Vanlig skoledag';
       for(let i=1;i<200;i++){const d=addDays(k,i),x=schoolDay(d);if(x&&x.off&&!(sd&&sd.off&&x.name===sd.name)){skoleSub='Neste fri: '+x.name.toLowerCase()+' '+shortDate(parseYmd(d));break}}}
     else{skole='Ikke valgt';skoleSub='Velg kommune'}
+    {const sn=schoolEvOn(k);if(sn.length){skoleSub=sn.map(x=>schoolWho(x)).filter(Boolean).join(', ')||skole;skole=sn.map(x=>'🏫 '+x.text).join(', ')}else if(skole==='Ikke valgt'){skole='Vanlig dag';skoleSub='Trykk for å legge til'}}
     const soon=[];for(let i=1;i<=7&&soon.length<5;i++){const d=addDays(k,i);items('event').filter(x=>occurs(x,d)).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99')).forEach(x=>{if(soon.length<5)soon.push([d,x])})}
     const evRow=(x,d)=>`<button class="card evc evcol" ${evStyle(x)} data-ev="${x.id}" data-k="${d}"><span class="t">${x.time?esc(x.time):'Hele<small>dagen</small>'}</span><span class="b"><b>${evName(x,d)}${cmtBadge(x)}</b><span class="meta">${(x.private?(x.vis==='opptatt'?workChip:privChip):chip(x.who))}${x.src?`<span class="tag">fra ${esc(x.srcName||'kalender')}</span>`:''}${x.place?`<span>${esc(x.place)}</span>`:''}</span></span></button>`;
     $('#idag').innerHTML=`
@@ -446,7 +447,7 @@ idag:{
     el.querySelectorAll('[data-todo]').forEach(c=>c.onchange=()=>toggleTodo(c.dataset.todo,c.checked));
     $('#tdin').onclick=()=>{if(!din)pickDinner(k);else if(rk!=null&&r)recipeSheet(rk,k);else customDinnerSheet(din)};
     $('#tnew').onclick=()=>eventSheet(k);{const a=$('#ths');if(a)a.onclick=homeScreenSheet;const x=$('#thsx');if(x)x.onclick=()=>{ls.set('sogni_hs_off',true);paint()}}const ti=$('#tinv');if(ti)ti.onclick=shareInvite;bindTake(el);el.querySelectorAll('[data-goc]').forEach(b=>b.onclick=()=>{S.hub='tohjem';S.hchild=b.dataset.goc;setTab('hjem')});el.querySelectorAll('[data-sea]').forEach(b=>b.onclick=()=>useSeason(b.dataset.sea));el.querySelectorAll('[data-hb]').forEach(b=>b.onclick=()=>{S.hub='bursdager';setTab('hjem')});
-    {const a=$('#tsk');if(a)a.onclick=()=>{S.hub='skole';setTab('hjem')}}[$('#thw'),$('#thw2')].forEach(b=>{if(b)b.onclick=()=>{S.hub='lekser';setTab('hjem')}});{const j=$('#tjob');if(j)j.onclick=()=>{S.hub='turnus';setTab('hjem')}}
+    {const a=$('#tsk');if(a)a.onclick=()=>schoolSheet(k)}[$('#thw'),$('#thw2')].forEach(b=>{if(b)b.onclick=()=>{S.hub='lekser';setTab('hjem')}});{const j=$('#tjob');if(j)j.onclick=()=>{S.hub='turnus';setTab('hjem')}}
     el.querySelectorAll('[data-thw]').forEach(c=>c.onchange=()=>{const x=findItem(c.dataset.thw);if(x){safe(saveItem(x.id,Object.assign({},x,{done:true,at:Date.now()})));act(`krysset av leksen «${x.text}»`)}});
     bindTip(el);bindRemind(el);{const a=$('#tsimp');if(a)a.onclick=()=>wizard(3);const x=$('#tsimpx');if(x)x.onclick=()=>{ls.set('sogni_simp_off',true);paint()}}
     $('#tshop').onclick=()=>{S.listSeg='handle';setTab('lister')};

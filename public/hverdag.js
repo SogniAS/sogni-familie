@@ -12,7 +12,7 @@ removeItem=function(id){const x=findItem(id),p=Back.delItem(S.fid,id);
 
 /* ---------- avlyst ---------- */
 const isCx=(x,k)=>!!(x&&(x.cancelled||(k&&(x.cx||[]).includes(k))));
-const evName=(x,k)=>isCx(x,k)?`<s>${esc(x.text)}</s> <span class="tag cxtag">Avlyst</span>`:esc(x.text);
+const evName=(x,k)=>(x.school?"🏫 ":"")+(isCx(x,k)?`<s>${esc(x.text)}</s> <span class="tag cxtag">Avlyst</span>`:esc(x.text));
 function toggleCx(id,k){const x=findItem(id);if(!x)return;const d=Object.assign({},x);
   if(x.repeat){const l=(x.cx||[]).slice(),i=l.indexOf(k);if(i<0)l.push(k);else l.splice(i,1);d.cx=l}else d.cancelled=!x.cancelled;
   safe(saveItem(id,d));if(!x.private&&isCx(d,k))act(`avlyste «${x.text}» ${dayName(k)} ${parseYmd(k).getDate()}.`)}
@@ -230,3 +230,27 @@ function screenPage(el,back){const kids=S.fam.members.filter(m=>!m.user_id);if(!
   $('#srf').onsubmit=e=>{e.preventDefault();addR($('#srt').value.trim());$('#srt').value=''};
   el.querySelectorAll('[data-sr]').forEach(b=>b.onclick=()=>addR(b.dataset.sr));
   el.querySelectorAll('[data-srx]').forEach(b=>b.onclick=()=>{const c=screenOf(mid),l=(c.rules||[]).slice();l.splice(+b.dataset.srx,1);save({rules:l})})}
+
+/* ---------- Skolen: egne notater for skoledagen (julegrøt, turdag, gym) ----------
+   Lagres som vanlig avtale med school:true, så det vises i kalenderen, barnas app og morgenvarselet. */
+const SCHOOL_TPL=['Julegrøt','Juleavslutning','Turdag','Utedag','Gym','Ta med matpakke','Aktivitetsdag','Foreldremøte','Fridag','Bibliotek'];
+const schoolEvOn=k=>items('event').filter(x=>(x.school||x.fromLetter)&&occurs(x,k)&&!isCx(x,k));
+function schoolWho(x){return x.who==='alle'||!x.who?'':mname(x.who)}
+function schoolSheet(k){k=k||ymd(new Date());const kids=kidsOf(),sd=schoolCfg()?schoolDay(k):null;
+  const up=[];for(let i=0;i<14;i++){const d=addDays(k,i);schoolEvOn(d).forEach(x=>up.push([d,x]))}
+  const hw=featOn('lekser')?homework().filter(x=>!x.done&&x.due&&x.due<=addDays(k,1)):[];
+  sheet(`<h2>Skolen</h2><p class="muted small" style="margin:2px 0 12px">${sd?esc(sd.name):(parseYmd(k).getDay()%6===0?'Helg':'Vanlig skoledag')} i dag.${hw.length?` 📚 ${hw.length} ${hw.length===1?'lekse':'lekser'} til i morgen.`:''}</p>
+  ${up.length?`<div class="box" style="padding:4px 14px;margin-bottom:12px"><div class="list">${up.map(([d,x])=>`<div class="item"><div class="txt"><div class="main">${esc(x.text)}${x.time?' kl. '+esc(x.time):''}</div><div class="meta">${d===k?'I dag':dayName(d)+' '+shortDate(parseYmd(d))}${schoolWho(x)?' · '+esc(schoolWho(x)):''}</div></div>${x.school?`<button class="x" data-sdx="${x.id}" aria-label="Slett ${esc(x.text)}">×</button>`:''}</div>`).join('')}</div></div>`:''}
+  <form class="stack" id="sdf"><div class="lab" style="margin:0"><span>Legg til for skolen</span></div>
+   <div class="chips">${SCHOOL_TPL.map(t=>`<button type="button" class="fchip" data-sdt="${t}">${t}</button>`).join('')}</div>
+   <div class="field"><label for="sdt">Hva skjer?</label><input class="input" id="sdt" maxlength="60" required placeholder="F.eks. julegrøt på skolen"></div>
+   <div class="grid2"><div class="field"><label for="sdd">Dag</label><input class="input" type="date" id="sdd" required value="${k}"></div><div class="field"><label for="sdh">Klokka (valgfritt)</label><input class="input" type="time" id="sdh"></div></div>
+   ${kids.length?`<div class="field"><label for="sdw">Hvem?</label><select class="select" id="sdw">${kids.map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join('')}${kids.length>1?'<option value="alle">Alle barna</option>':''}</select></div>`:''}
+   <button class="btn block">Legg til</button></form>
+  <button class="btn ghost block" id="sdr" style="margin-top:10px">Skoleruta: kommune, ferier og fridager</button>`,()=>{
+    document.querySelectorAll('[data-sdt]').forEach(b=>b.onclick=()=>{$('#sdt').value=b.dataset.sdt;$('#sdt').focus()});
+    document.querySelectorAll('[data-sdx]').forEach(b=>b.onclick=()=>{closeSheet();safe(removeItem(b.dataset.sdx))});
+    $('#sdr').onclick=()=>{closeSheet();S.hub='skole';setTab('hjem')};
+    $('#sdf').onsubmit=async e=>{e.preventDefault();const t=$('#sdt').value.trim();if(!t)return;const w=$('#sdw')?$('#sdw').value:'alle';
+      const d={type:'event',text:t.slice(0,60),date:$('#sdd').value,time:$('#sdh').value,who:w,by:S.mid,at:Date.now(),done:false,private:false,owner:S.mid,repeat:'',remind:0,skip:[],school:true};
+      try{await saveItem(uid(),d);act(`la inn «${d.text}» på skolen ${longDate(d.date)}${w!=='alle'?' for '+mname(w):''}`);toast('Lagt til');closeSheet();schoolSheet(k)}catch(er){toast('Ble ikke lagret. Prøv igjen.')}}})}

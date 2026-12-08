@@ -90,7 +90,8 @@ export function morningText(data, mid, today, recipes = [], names = {}) {
   bd.forEach(b => lines.push(`🎂 ${b.text} har bursdag i dag!`));
   reminderLines(data, mid, today, names).forEach(l => lines.push(l));
   swapLines(data, today, names).forEach(l => lines.push(l));
-  ev.slice(0, 4).forEach(x => lines.push(`${x.time ? x.time + ' ' : ''}${x.text}`));
+  data.filter(x => x.type === 'event' && x.school && !mine(x, mid) && occurs(x, today)).forEach(x => lines.push(`🏫 ${names[x.who] ? names[x.who] + ': ' : ''}${x.text}`));
+  ev.slice(0, 4).forEach(x => lines.push(`${x.school ? '🏫 ' : ''}${x.time ? x.time + ' ' : ''}${x.text}`));
   if (ev.length > 4) lines.push(`… og ${ev.length - 4} til`);
   if (td.length) lines.push(`☐ ${td.length} ${td.length === 1 ? 'gjøremål' : 'gjøremål'} i dag`);
   if (dinName) lines.push(`🍽️ Middag: ${dinName}`);
