@@ -135,7 +135,7 @@ async function brevSend(body){sheet(`<h2>Leser …</h2><p class="muted">Det tar 
   brevPick(d.events)}
 
 /* ---------- bursdagsinvitasjoner: avtale med party {name, rsvp, svar:'ja'|'nei'|'', gift, amount, bought} ---------- */
-function inviteSheet(){const kids=S.fam.members.filter(m=>!m.user_id),today=ymd(new Date());
+function inviteSheet(){const kids=S.fam.members.filter(isKid),today=ymd(new Date());
   sheet(`<h2>Bursdagsinvitasjon</h2><form class="stack" id="ivf" style="margin-top:10px">
   <div class="grid2"><div class="field"><label for="ivn">Hvem har bursdag?</label><input class="input" id="ivn" required maxlength="30" placeholder="F.eks. Nora"></div>
   <div class="field"><label for="ivw">Hvem er invitert?</label><select class="select" id="ivw">${(kids.length?kids:S.fam.members).map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join('')}</select></div></div>
@@ -210,7 +210,7 @@ async function toggleStaple(t){const n=findItem('staples')||{type:'note',kind:'s
 const SCREEN_RULES=['Lekser før skjerm','Ingen skjerm ved middagsbordet','Mobilen ligger i stua om natten','Skjermen av en time før leggetid','Spør før du laster ned spill'];
 const screenOf=mid=>findItem('screen-'+mid)||{type:'note',kind:'screen',text:'Skjermtid',who:mid,limit:60,wlimit:120,rules:[],log:{}};
 const screenLimit=(x,k)=>{const d=parseYmd(k).getDay();return d===0||d===6?(x.wlimit??120):(x.limit??60)};
-function screenPage(el,back){const kids=S.fam.members.filter(m=>!m.user_id);if(!kids.length){el.innerHTML=back+`<div class="sechead"><div><div class="eyebrow">Hjem</div><h2>Skjermtid</h2></div></div><div class="card muted">Legg til barna under Familien først.</div>`;return}
+function screenPage(el,back){const kids=S.fam.members.filter(isKid);if(!kids.length){el.innerHTML=back+`<div class="sechead"><div><div class="eyebrow">Hjem</div><h2>Skjermtid</h2></div></div><div class="card muted">Legg til barna under Familien først.</div>`;return}
   if(!S.rwho||!kids.some(k=>k.id===S.rwho))S.rwho=kids[0].id;const mid=S.rwho,x=screenOf(mid),k=ymd(new Date()),used=(x.log||{})[k]||0,lim=screenLimit(x,k);
   const opt=(v,sel)=>[0,30,45,60,90,120,150,180,240].map(n=>`<option value="${n}"${n===sel?' selected':''}>${n?n+' min':'Ingen grense'}</option>`).join('');
   el.innerHTML=back+`<div class="sechead"><div><div class="eyebrow">Hjem</div><h2>Skjermtid</h2></div></div>
