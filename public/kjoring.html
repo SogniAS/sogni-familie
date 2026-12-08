@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kjøreliste · SOGNI</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#f8f5f0">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&display=swap">
+<link rel="stylesheet" href="/styles.css">
+<style>body{margin:0}.wrap{padding-top:20px;padding-bottom:40px}.slot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.slot:first-child{border-top:0}.slot .d{min-width:120px;font-weight:700;text-transform:capitalize}</style>
+</head>
+<body>
+<main class="wrap" id="v"><p class="muted">Henter kjørelisten …</p></main>
+<div id="toast" class="toast" hidden></div>
+<script src="/config.js"></script>
+<script>
+(()=>{
+const v=document.getElementById('v'),C=window.SOGNI_CONFIG||{},t=new URLSearchParams(location.search).get('t')||'',$=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DAYS=['søndag','mandag','tirsdag','onsdag','torsdag','fredag','lørdag'],MON=['jan','feb','mar','apr','mai','jun','jul','aug','sep','okt','nov','des'];
+const pad=n=>String(n).padStart(2,'0'),ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),P=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
+const store={get(k){try{return localStorage.getItem(k)||''}catch(e){return ''}},set(k,x){try{localStorage.setItem(k,x)}catch(e){}}};
+const toast=m=>{const e=$('#toast');e.textContent=m;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,3500)};
+const rpc=async(fn,body)=>{const r=await fetch(C.supabaseUrl+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:C.supabaseAnonKey,'content-type':'application/json'},body:JSON.stringify(body)});if(!r.ok){const e=new Error(await r.text());e.status=r.status;throw e}const x=await r.text();return x?JSON.parse(x):null};
+let R=null;
+async function load(){try{R=await rpc('carpool_get',{t})}catch(e){v.innerHTML='<h2>Fant ikke listen</h2><p class="muted">Fikk ikke kontakt. Prøv igjen om litt.</p>';return}
+  if(!R){v.innerHTML='<h2>Fant ikke listen</h2><p class="muted">Lenken er slettet eller ikke riktig.</p>';return}draw()}
+function draw(){const me=store.get('sogni_kj_navn'),today=ymd(new Date());const l=R.slots.map((s,i)=>[s,i]).filter(([s])=>s.d>=today);
+  v.innerHTML=`<div class="eyebrow">SOGNI · kjøreliste</div><h2 style="margin:4px 0 0">🚗 ${esc(R.title)}</h2>
+  <p class="muted small" style="margin:6px 0 12px">Trykk på en ledig plass for å skrive deg på. Trykk på navnet ditt for å stryke det.</p>
+  <div class="field" style="margin-bottom:12px"><label for="nm">Ditt navn</label><input class="input" id="nm" maxlength="30" value="${esc(me)}" placeholder="F.eks. Kari (Noras mamma)"></div>
+  <div class="card" style="padding:4px 14px">${l.map(([s,i])=>`<div class="slot"><span class="d">${DAYS[P(s.d).getDay()]} ${P(s.d).getDate()}. ${MON[P(s.d).getMonth()]}${s.t?` <span class="muted small">kl. ${esc(s.t)}</span>`:''}</span>
+    ${['dit','hjem'].map(w=>`<button class="fchip" data-i="${i}" data-w="${w}" aria-pressed="${!!s[w]}">${w==='dit'?'Dit':'Hjem'}: ${s[w]?esc(s[w]):'ledig'}</button>`).join('')}</div>`).join('')||'<p class="muted">Ingen flere ganger på listen.</p>'}</div>
+  <p class="muted small" style="margin-top:28px">Laget med SOGNI familieplanlegger</p>`;
+  $('#nm').onchange=()=>store.set('sogni_kj_navn',$('#nm').value.trim());
+  v.querySelectorAll('[data-i]').forEach(b=>b.onclick=async()=>{const n=$('#nm').value.trim();if(!n){toast('Skriv navnet ditt først.');$('#nm').focus();return}store.set('sogni_kj_navn',n);
+    const s=R.slots[+b.dataset.i],w=b.dataset.w;if(s[w]&&s[w]!==n){toast(s[w]+' har tatt denne.');return}
+    try{await rpc('carpool_take',{t,i:+b.dataset.i,role:w,who:s[w]===n?'':n});toast(s[w]===n?'Du er strøket':'Takk! Du er skrevet på.')}catch(e){toast(/taken/.test(e.message)?'Noen andre tok den akkurat.':'Ble ikke lagret. Prøv igjen.')}load()})}
+if(!/^[a-f0-9]{24,64}$/.test(t)){v.innerHTML='<h2>Fant ikke listen</h2><p class="muted">Lenken er ikke riktig.</p>';return}
+load();setInterval(()=>{if(document.visibilityState==='visible'&&document.activeElement&&document.activeElement.id!=='nm')load()},30000);
+})();
+</script>
+</body>
+</html>

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Barnets plan · SOGNI</title>
+<title>Barnets side · SOGNI</title>
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#f8f5f0">
@@ -23,6 +23,8 @@ body{margin:0}.wrap{padding-top:20px;padding-bottom:40px}
 .msg.me{margin-left:auto;background:var(--accent-soft)}
 .msg small{display:block;color:var(--muted,#8a7f78);font-size:12px;margin-bottom:2px}
 .msgs{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.need{border-color:var(--accent);background:var(--accent-soft)}
+.tabs2 button{font-size:14px;padding:8px 2px}
 </style>
 </head>
 <body>
@@ -46,43 +48,84 @@ const occ=(x,k)=>{if(x.skip&&x.skip.includes(k))return false;if(!x.repeat)return
 const nice=k=>{const d=P(k);return DAYS[d.getDay()]+' '+d.getDate()+'. '+MON[d.getMonth()]};
 const when=s=>{const d=new Date(s),k=ymd(d),hm=pad(d.getHours())+':'+pad(d.getMinutes()),today=ymd(new Date());return k===today?'i dag '+hm:k===add(today,-1)?'i går '+hm:d.getDate()+'. '+MON[d.getMonth()]+' '+hm};
 const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent),standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
-let R=null,tab=store.get('sogni_barn_tab')||'plan',myEp=null,mine=JSON.parse(store.get('sogni_barn_mine')||'[]');
+let R=null,tab=store.get('sogni_barn_tab')||'chat',myEp=null,mine=JSON.parse(store.get('sogni_barn_mine')||'[]');
 const myName=()=>store.get('sogni_barn_navn')||'';
 
 async function load(){try{R=await rpc('child_plan',{t})}catch(e){if(!R)fail('Fikk ikke kontakt. Prøv igjen om litt.');return}
   if(!R||!R.name){fail('Lenken er stoppet eller finnes ikke lenger. Be om en ny lenke.');return}draw()}
 
-function draw(){const keep=$('#mt')&&$('#mt').value;const today=ymd(new Date()),H=R.items.find(x=>x.kind==='homes'),ev=R.items.filter(x=>x.type==='event'&&!x.done);
-  const base=k=>{const d=Math.floor((P(k)-P(H.start))/864e5),p=Math.floor(d/(H.len||7));return((p%2)+2)%2===0?H.a:H.b};
-  const at=k=>{const e=(H.ex||[]).find(e=>k>=e.from&&k<=e.to);return e?(e.at==='b'?H.b:H.a):base(k)};
-  let home='';if(H){const now=at(today);let nx=null;for(let i=1;i<=150&&!nx;i++){const d=add(today,i);if(at(d)!==now)nx=d}
+const INFO=[['lege','Fastlege'],['tann','Tannlege'],['allergi','Allergier'],['med','Medisiner'],['blod','Blodtype'],['sko','Skostørrelse'],['klaer','Klesstørrelse'],['skole','Skole / barnehage']];
+const dm=k=>{const d=P(k);return d.getDate()+'.'+(d.getMonth()+1)},rng=(f,t)=>f===t?DAYS[P(f).getDay()]+' '+dm(f):dm(f)+'–'+dm(t);
+let form='';
+function shrink(file){return new Promise((ok,no)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const s=Math.min(1,720/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',0.6))};img.onerror=no;img.src=u})}
+async function act(a,arg,okMsg){let n=myName();if(!n){n=(prompt('Ditt navn, f.eks. Pappa')||'').trim().slice(0,40);if(!n)return false;store.set('sogni_barn_navn',n)}
+  try{const r=await rpc('child_homes',{t,who:n,act:a,arg});if(r&&r.msg){mine.push(r.msg);store.set('sogni_barn_mine',JSON.stringify(mine.slice(-200)));ping({kind:'msg',id:r.msg})}toast(okMsg);form='';await load();return true}
+  catch(e){toast(/too_many/.test(e.message)?'For mange på kort tid. Prøv igjen om litt.':'Klarte ikke å lagre. Prøv igjen.');return false}}
+
+function draw(){const keep=$('#mt')&&$('#mt').value;const today=ymd(new Date()),H=R.items.find(x=>x.kind==='homes'),ev=R.items.filter(x=>x.type==='event'&&!x.done&&!x.cancelled);
+  const ex=R.items.filter(x=>x.kind==='cexp').sort((a,b)=>(b.date||'').localeCompare(a.date||'')),open=ex.filter(e=>!e.settled),info=R.items.find(x=>x.kind==='info');
+  const base=k=>{const d=Math.floor((P(k)-P(H.start))/864e5);if(H.pat){const n=H.pat.length;return H.pat[((d%n)+n)%n]==='b'?H.b:H.a}const p=Math.floor(d/(H.len||7));return((p%2)+2)%2===0?H.a:H.b};
+  const at=k=>{const l=(H.ex||[]).filter(e=>k>=e.from&&k<=e.to),e=l.find(e=>!e.hol)||l[0];return e?(e.at==='b'?H.b:H.a):base(k)};
+  const hn=s=>s==='b'?H.b:H.a;
+  let home='',need='';if(H){const now=at(today);let nx=null;for(let i=1;i<=150&&!nx;i++){const d=add(today,i);if(at(d)!==now)nx=d}
     const to=nx&&at(nx),h=nx&&((H.hand||{})[to===H.a?'a':'b']||{});
+    const ask=(H.req||[]).filter(r=>r.st==='wait'&&!r.byLink),wait=(H.req||[]).filter(r=>r.st==='wait'&&r.byLink);
+    need=ask.map(r=>`<div class="card need" style="gap:8px;margin-top:12px"><b>🔁 ${esc(r.byName||'Den andre forelderen')} ber om bytte</b><span class="small">${esc(r.why||'Bytte')} ${rng(r.from,r.to)} · ${esc(R.name)} hos ${esc(hn(r.at))}</span>
+      <div class="row" style="gap:8px"><button class="btn sm" data-ans="${r.id}|1">Ja</button><button class="btn sm ghost" data-ans="${r.id}|0">Nei</button></div></div>`).join('');
     home=`<div class="card" style="gap:4px;margin-top:12px"><b>🏠 ${esc(R.name)} er hos ${esc(now)} nå</b>${nx?`<span class="small">Flytter til ${esc(to)} ${nice(nx)}${h.who?`. ${esc(h.who)} henter${h.where?' på '+esc(h.where.toLowerCase()):''}${h.time?' kl. '+esc(h.time):''}`:''}.</span>`:''}
-      ${(H.ex||[]).filter(e=>e.to>=today).map(e=>`<span class="small muted">${esc(e.why||'Bytte')}: ${nice(e.from)}${e.to!==e.from?' – '+nice(e.to):''} hos ${esc(e.at==='b'?H.b:H.a)}</span>`).join('')}</div>`}
+      <span class="hstrip" aria-hidden="true">${[...Array(28)].map((_,i)=>`<i class="${at(add(today,i))===H.a?'a':'b'}"></i>`).join('')}</span><span class="small muted"><i class="hkey a"></i> ${esc(H.a)} &nbsp; <i class="hkey b"></i> ${esc(H.b)}</span>
+      ${(H.ex||[]).filter(e=>e.to>=today).slice(0,6).map(e=>`<span class="small muted">${esc(e.why||'Bytte')}: ${rng(e.from,e.to)} hos ${esc(e.at==='b'?H.b:H.a)}</span>`).join('')}
+      ${wait.map(r=>`<span class="small muted">⏳ Venter på svar: ${esc(r.why||'Bytte')} ${rng(r.from,r.to)}</span>`).join('')}
+      <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:6px"><button class="btn sm" data-f="req">🔁 Be om bytte</button><button class="btn sm ghost" data-f="exp">🧾 Ny utgift</button></div></div>`;
+    if(form==='req')home+=`<form id="rqf" class="card stack" style="margin-top:10px"><b>Be om bytte</b><p class="small muted" style="margin:0">Den andre forelderen får varsel og svarer Ja eller Nei.</p>
+      <input class="input" id="rqw" maxlength="40" placeholder="Hvorfor? F.eks. Bytte helg">
+      <div class="grid2"><label class="small">Fra<input class="input" type="date" id="rqa" value="${add(today,1)}" required></label><label class="small">Til og med<input class="input" type="date" id="rqb" value="${add(today,2)}" required></label></div>
+      <label class="small">Hvor skal ${esc(R.name)} være?<select class="select" id="rqt"><option value="a">${esc(H.a)}</option><option value="b">${esc(H.b)}</option></select></label>
+      <button class="btn block">Send forespørsel</button></form>`}
+  if(form==='exp')home+=`<form id="cxf" class="card stack" style="margin-top:10px"><b>Ny utgift</b>
+      <input class="input" id="cxt" maxlength="60" required placeholder="Hva? F.eks. Vinterdress">
+      <div class="grid2"><input class="input" id="cxa" inputmode="numeric" maxlength="7" required placeholder="Beløp (kr)"><input class="input" type="date" id="cxd" value="${today}"></div>
+      ${H?`<div class="grid2"><label class="small">Hvem betalte?<select class="select" id="cxp"><option value="a">${esc(H.a)}</option><option value="b">${esc(H.b)}</option></select></label>
+      <label class="small">Deling<select class="select" id="cxs"><option value="50">Halvparten hver</option><option value="100">Bare ${esc(H.a)}</option><option value="0">Bare ${esc(H.b)}</option><option value="60">60/40</option><option value="40">40/60</option></select></label></div>`:''}
+      <label class="btn line block" style="text-align:center">📷 Bilde av kvitteringen<input type="file" accept="image/*" id="cxi" hidden></label><span id="cxim" class="small muted"></span>
+      <button class="btn block">Legg til</button></form>`;
+  let bal=0;open.forEach(e=>{const s=(e.share==null?50:+e.share)/100,a=+e.amount||0;if(e.paid==='a')bal+=a*(1-s);else bal-=a*s});bal=Math.round(bal);
+  const money=H?`<div class="card" style="gap:6px;margin-top:12px"><b>🧾 Utgifter</b><span>${!open.length?'Ingen utgifter som ikke er gjort opp.':bal===0?'Dere er skuls':bal>0?`${esc(H.b)} skylder ${esc(H.a)} <b>${bal} kr</b>`:`${esc(H.a)} skylder ${esc(H.b)} <b>${-bal} kr</b>`}</span>
+    ${open.map(e=>`<div class="row between small"><span>${e.img?`<a href="${e.img}" target="_blank" rel="noopener">📎</a> `:''}${esc(e.text)} · ${dm(e.date)} · betalt av ${esc(hn(e.paid))}</span><b>${e.amount} kr</b></div>`).join('')}
+    ${open.length?'<button class="btn sm ghost" id="cxs2">🤝 Vi har gjort opp</button>':''}<button class="btn sm" data-f="exp">+ Ny utgift</button></div>`:'';
   let days='';for(let i=0;i<28;i++){const k=add(today,i),l=ev.filter(x=>occ(x,k)).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));
-    if(l.length)days+=`<section class="day"><h3>${i===0?'I dag':i===1?'I morgen':nice(k)}${H?` <span class="muted small">· hos ${esc(at(k))}</span>`:''}</h3>${l.map(x=>`<div class="ev"><b>${esc(x.time||'')}</b><span>${esc(x.text)}${x.byName?`<br><small class="muted">Lagt inn av ${esc(x.byName)}</small>`:''}</span></div>`).join('')}</section>`}
+    if(l.length)days+=`<section class="day"><h3>${i===0?'I dag':i===1?'I morgen':nice(k)}${H?` <span class="muted small">· hos ${esc(at(k))}</span>`:''}</h3>${l.map(x=>`<div class="ev"><b>${esc(x.time||'')}</b><span>${x.school?'🏫 ':''}${esc(x.text)}${x.byName?`<br><small class="muted">Lagt inn av ${esc(x.byName)}</small>`:''}</span></div>`).join('')}</section>`}
   const msgs=R.msgs||[];
-  const plan=`${home}${days||'<p class="muted" style="margin-top:16px">Ingen avtaler de neste fire ukene.</p>'}
+  const plan=`${days||'<p class="muted" style="margin-top:16px">Ingen avtaler de neste fire ukene.</p>'}
     <details class="card" style="margin-top:16px"><summary><b>+ Legg inn en avtale for ${esc(R.name)}</b></summary><form id="ef" class="stack" style="margin-top:10px">
       <input class="input" id="et" maxlength="80" placeholder="Hva skjer? F.eks. Tannlege" required>
       <div class="grid2"><input class="input" type="date" id="ed" value="${today}" required><input class="input" type="time" id="eh"></div>
       <button class="btn block">Legg inn</button></form></details>`;
-  const chat=`<p class="muted small" style="margin:8px 0 0">Skriv til den andre forelderen om ${esc(R.name)}. De får varsel på telefonen.</p>
-    <div class="msgs">${msgs.length?msgs.map(m=>`<div class="msg ${mine.includes(m.id)?'me':''}"><small>${esc(m.by_name)} · ${when(m.at)}</small>${esc(m.text).replace(/\n/g,'<br>')}</div>`).join(''):'<p class="muted">Ingen meldinger ennå. Skriv for eksempel «Husk gymtøy i morgen».</p>'}</div>
+  const chat=`<div class="msgs">${msgs.length?msgs.map(m=>`<div class="msg ${mine.includes(m.id)?'me':''}"><small>${esc(m.by_name)} · ${when(m.at)}</small>${esc(m.text).replace(/\n/g,'<br>')}</div>`).join(''):'<p class="muted">Ingen meldinger ennå.</p>'}</div>
+    <div class="chips" style="margin-bottom:6px">${['Husk gymtøy 👟','Henter i dag ✔️','Blir litt sen ⏰','Takk! 🙏'].map(q=>`<button type="button" class="fchip" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>
     <form id="mf" class="stack">${myName()?'':'<input class="input" id="mn" maxlength="40" placeholder="Ditt navn, f.eks. Pappa" required>'}
-      <textarea class="input" id="mt" maxlength="500" rows="3" placeholder="Skriv en melding …" required></textarea><button class="btn block">Send</button></form>`;
-  const notif=`<div class="card" style="gap:6px;margin-top:16px" id="nbox">${pushBox()}</div>`;
-  v.innerHTML=`<div class="eyebrow">SOGNI · familieplanlegger</div><h2 style="margin:4px 0 0">Planen til ${esc(R.name)}</h2>
-    <p class="muted small" style="margin:6px 0 0">Du ser bare ${esc(R.name)}s avtaler og hvor ${esc(R.name)} bor.</p>
-    <div class="seg tabs2"><button type="button" data-tb="plan" aria-pressed="${tab==='plan'}">Plan</button><button type="button" data-tb="chat" aria-pressed="${tab==='chat'}">Meldinger${msgs.length?' ('+msgs.length+')':''}</button></div>
-    ${tab==='plan'?plan:chat}${notif}<p class="muted small" style="margin-top:28px">Laget med SOGNI familieplanlegger</p>`;
+      <textarea class="input" id="mt" maxlength="500" rows="3" placeholder="Skriv til den andre forelderen …" required></textarea><button class="btn block">Send</button></form>`;
+  const om=info&&INFO.some(([k])=>info[k])?`<div class="card" style="padding:4px 14px;margin-top:12px">${INFO.filter(([k])=>info[k]).map(([k,l])=>`<div class="ev" style="flex-direction:column;gap:0"><small class="muted">${l}</small><span>${esc(info[k])}</span></div>`).join('')}</div>`:`<p class="muted" style="margin-top:16px">Ingenting lagt inn ennå.</p>`;
+  const unread=msgs.filter(m=>!mine.includes(m.id)).length;
+  v.innerHTML=`<div class="eyebrow">SOGNI · familieplanlegger</div><h2 style="margin:4px 0 0">${esc(R.name)}</h2>
+    ${need}${home}
+    <div class="seg tabs2"><button type="button" data-tb="chat" aria-pressed="${tab==='chat'}">Meldinger</button><button type="button" data-tb="plan" aria-pressed="${tab==='plan'}">Plan</button>${H?`<button type="button" data-tb="penger" aria-pressed="${tab==='penger'}">Utgifter</button>`:''}<button type="button" data-tb="om" aria-pressed="${tab==='om'}">Om ${esc(R.name)}</button></div>
+    ${tab==='plan'?plan:tab==='penger'?money:tab==='om'?om:chat}<div class="card" style="gap:6px;margin-top:16px" id="nbox">${pushBox()}</div><p class="muted small" style="margin-top:28px">Du ser bare det som gjelder ${esc(R.name)}. Laget med SOGNI familieplanlegger.</p>`;
   if(keep&&$('#mt'))$('#mt').value=keep;
-  v.querySelectorAll('[data-tb]').forEach(b=>b.onclick=()=>{tab=b.dataset.tb;store.set('sogni_barn_tab',tab);draw();if(tab==='chat')scrollTo(0,document.body.scrollHeight)});
+  v.querySelectorAll('[data-tb]').forEach(b=>b.onclick=()=>{tab=b.dataset.tb;store.set('sogni_barn_tab',tab);draw()});
+  v.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{form=form===b.dataset.f?'':b.dataset.f;draw();const f=$(form==='req'?'#rqf':'#cxf');if(f)f.scrollIntoView({block:'center'})});
+  v.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{$('#mt').value=b.dataset.q;$('#mt').focus()});
+  v.querySelectorAll('[data-ans]').forEach(b=>b.onclick=()=>{const [id,y]=b.dataset.ans.split('|');b.disabled=true;act('ans',{id,yes:y==='1'},y==='1'?'Byttet er lagt inn':'Du sa nei')});
+  const rq=$('#rqf');if(rq)rq.onsubmit=e=>{e.preventDefault();const f=$('#rqa').value,tt=$('#rqb').value;if(!f||!tt||tt<f){toast('Sjekk datoene.');return}act('req',{from:f,to:tt,at:$('#rqt').value,why:$('#rqw').value.trim()},'Forespørselen er sendt')};
+  let img='';const ci=$('#cxi');if(ci)ci.onchange=async()=>{const f=ci.files&&ci.files[0];if(!f)return;try{img=await shrink(f);$('#cxim').textContent='📎 Bilde lagt ved'}catch(e){toast('Bildet kunne ikke åpnes.')}};
+  const cx=$('#cxf');if(cx)cx.onsubmit=e=>{e.preventDefault();const a=parseInt(String($('#cxa').value).replace(/\D/g,''),10);if(!(a>0)){toast('Skriv beløpet.');return}
+    act('exp',{text:$('#cxt').value.trim(),amount:a,date:$('#cxd').value||today,paid:$('#cxp')?$('#cxp').value:'a',share:$('#cxs')?+$('#cxs').value:50,img},'Utgiften er lagt inn')};
+  const st=$('#cxs2');if(st)st.onclick=()=>act('settle',{},'Gjort opp');
   const ef=$('#ef');if(ef)ef.onsubmit=async e=>{e.preventDefault();let n=myName();if(!n){n=(prompt('Ditt navn, f.eks. Pappa')||'').trim().slice(0,40);if(!n)return;store.set('sogni_barn_navn',n)}
     try{const id=await rpc('child_add_event',{t,who:n,txt:$('#et').value.trim(),d:$('#ed').value,tm:$('#eh').value});ping({kind:'event',id,t});toast('Avtalen er lagt inn');await load()}catch(er){toast('Klarte ikke å lagre. Prøv igjen.')}};
   const mf=$('#mf');if(mf)mf.onsubmit=async e=>{e.preventDefault();if($('#mn')){const n=$('#mn').value.trim();if(!n)return;store.set('sogni_barn_navn',n.slice(0,40))}
     const txt=$('#mt').value.trim();if(!txt)return;mf.querySelector('button').disabled=true;
-    try{const id=await rpc('child_post',{t,who:myName(),msg:txt});mine.push(id);store.set('sogni_barn_mine',JSON.stringify(mine.slice(-200)));$('#mt').value='';ping({kind:'msg',id});await load();scrollTo(0,document.body.scrollHeight)}
+    try{const id=await rpc('child_post',{t,who:myName(),msg:txt});mine.push(id);store.set('sogni_barn_mine',JSON.stringify(mine.slice(-200)));$('#mt').value='';ping({kind:'msg',id});await load()}
     catch(er){toast('Meldingen ble ikke sendt. Prøv igjen.');mf.querySelector('button').disabled=false}};
   bindPush()}
 

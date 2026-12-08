@@ -63,9 +63,9 @@ function draw(){const keep={};document.querySelectorAll('input[id]').forEach(i=>
   const today=ymd(new Date()),I=R.items,mid=R.mid,secs=[];
   // hvor bor jeg
   const H=on('tohjem')&&I.find(x=>x.kind==='homes');let at=null;
-  if(H){const base=k=>{const d=Math.floor((P(k)-P(H.start))/864e5),p=Math.floor(d/(H.len||7));return((p%2)+2)%2===0?H.a:H.b};at=k=>{const e=(H.ex||[]).find(e=>k>=e.from&&k<=e.to);return e?(e.at==='b'?H.b:H.a):base(k)}}
+  if(H){const base=k=>{const d=Math.floor((P(k)-P(H.start))/864e5);if(H.pat){const n=H.pat.length;return H.pat[((d%n)+n)%n]==='b'?H.b:H.a}const p=Math.floor(d/(H.len||7));return((p%2)+2)%2===0?H.a:H.b};at=k=>{const l=(H.ex||[]).filter(e=>k>=e.from&&k<=e.to),e=l.find(e=>!e.hol)||l[0];return e?(e.at==='b'?H.b:H.a):base(k)}}
   const ev=on('plan')?I.filter(x=>x.type==='event'&&!x.done):[];
-  const evOn=k=>ev.filter(x=>occ(x,k)).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));
+  const evOn=k=>ev.filter(x=>occ(x,k)&&!x.cancelled&&!(x.cx||[]).includes(k)).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));
   const evRow=x=>`<div class="ev"><b>${esc(x.time||'')}</b><span>${esc(x.text)}${x.who==='alle'?' <span class="muted small">· hele familien</span>':''}${x.place?`<br><small class="muted">📍 ${esc(x.place)}</small>`:''}</span></div>`;
   // i dag
   const td=evOn(today),hwDue=on('lekser')?I.filter(x=>x.kind==='homework'&&!x.done&&x.due&&x.due<=add(today,1)):[];
@@ -101,6 +101,16 @@ function draw(){const keep={};document.querySelectorAll('input[id]').forEach(i=>
   if(on('bursdager')){const nb=x=>{const y=+today.slice(0,4);let k=y+'-'+x.md;if(k<today)k=(y+1)+'-'+x.md;return {k,d:Math.round((P(k)-P(today))/864e5),age:x.y?(+k.slice(0,4))-x.y:null}};
     const l=I.filter(x=>x.kind==='bday'&&/^\d\d-\d\d$/.test(x.md||'')).map(x=>[x,nb(x)]).filter(([,n])=>n.d<=60).sort((a,b)=>a[1].d-b[1].d).slice(0,5);
     if(l.length)secs.push(['bursdager','Bursdager',`<div class="card" style="gap:0">${l.map(([x,n])=>`<div class="ev"><b style="min-width:70px">${n.d===0?'🎉 I dag':n.d===1?'I morgen':n.d+' dager'}</b><span>${esc(x.text)}${n.age!=null?` fyller ${n.age}`:''}</span></div>`).join('')}</div>`])}
+  // utstyr til i morgen / i dag
+  {const G=on('utstyr')&&I.find(x=>x.kind==='gear');if(G){const eve=new Date().getHours()>=14,k=eve?add(today,1):today;
+    const l=evOn(k).map(e=>{const lt=e.text.toLowerCase();return [e,(G.list||[]).find(r=>r.t&&lt.includes(r.t.toLowerCase()))]}).filter(o=>o[1]&&(o[1].items||[]).length);
+    if(l.length){const tk=JSON.parse(localStorage.getItem('sogni_kgear_'+k)||'[]');
+      secs.splice(1,0,['utstyr',eve?'Pakk til i morgen':'Husk i dag',`<div class="card" style="gap:10px">${l.map(([e,r],j)=>`<div><b>${esc(e.text)}</b>${e.time?` <span class="muted small">kl. ${esc(e.time)}</span>`:''}<div class="chips" style="margin-top:6px">${r.items.map((it,i)=>{const key=j+':'+i,o=tk.includes(key);return `<button class="fchip" data-kg="${key}" data-kk="${k}" aria-pressed="${o}">${o?'✓ ':''}${esc(it)}</button>`}).join('')}</div></div>`).join('')}</div>`])}}}
+  // skjermtid
+  if(on('skjerm')){const x=I.find(y=>y.kind==='screen');if(x){const d=P(today).getDay(),lim=d===0||d===6?(x.wlimit??120):(x.limit??60),used=(x.log||{})[today]||0;
+    secs.push(['skjerm','Skjermtid',`<div class="card hero" style="cursor:default"><span class="eyebrow">I dag</span><span class="ttl">${lim?Math.max(0,lim-used)+' min igjen':used+' min'}</span><span class="small">${used} min brukt${lim?' av '+lim:''}</span></div>
+      <div class="row" style="gap:8px;margin-top:10px"><button class="btn line" data-scr="-15" style="flex:1">−15</button><button class="btn" data-scr="15" style="flex:1">+15 min</button><button class="btn line" data-scr="30" style="flex:1">+30</button></div>
+      ${(x.rules||[]).length?`<div class="card" style="gap:6px;margin-top:10px"><b>Våre regler</b>${x.rules.map(r=>`<span>• ${esc(r)}</span>`).join('')}</div>`:''}`])}}
   // ønsker
   if(on('onsker')){const w=I.find(x=>x.kind==='wish'),l=w&&w.list||[];
     secs.push(['onsker','Ønskelisten min',`<div class="card" style="gap:0">${l.length?l.map(x=>`<div class="ev"><span>🎁 ${esc(x.t)}</span></div>`).join(''):'<p class="muted" style="margin:0">Ingen ønsker ennå.</p>'}</div>
@@ -117,6 +127,8 @@ function draw(){const keep={};document.querySelectorAll('input[id]').forEach(i=>
   v.querySelectorAll('[data-td]').forEach(c=>c.onchange=()=>doIt('todo',c.dataset.td,{on:c.checked},c.checked?'Bra! 👏':''));
   v.querySelectorAll('[data-hw]').forEach(c=>c.onchange=()=>doIt('hw',c.dataset.hw,{on:c.checked},c.checked?'Leksen er ferdig! 📚':''));
   v.querySelectorAll('[data-big]').forEach(b=>b.onclick=()=>{const x=I.find(y=>y.id===b.dataset.big);if(!x||!imgOk(x.img))return;const o=document.createElement('div');o.className='fullimg';o.innerHTML=`<img src="${x.img}" alt="Bilde til ${esc(x.text)}">`;o.onclick=()=>o.remove();document.body.appendChild(o)});
+  v.querySelectorAll('[data-kg]').forEach(b=>b.onclick=()=>{const k='sogni_kgear_'+b.dataset.kk,l=JSON.parse(localStorage.getItem(k)||'[]'),i=l.indexOf(b.dataset.kg);if(i<0)l.push(b.dataset.kg);else l.splice(i,1);localStorage.setItem(k,JSON.stringify(l));draw()});
+  v.querySelectorAll('[data-scr]').forEach(b=>b.onclick=()=>doIt('screen','',{min:+b.dataset.scr},''));
   const hf=$('#hwf');if(hf)hf.onsubmit=e=>{e.preventDefault();const text=$('#hwt').value.trim();if(!text)return;const a={text,subj:$('#hws').value.trim(),due:$('#hwd').value};$('#hwt').value='';$('#hws').value='';doIt('hwadd','',a,'Leksen er lagt inn')};
   const wf=$('#wf');if(wf)wf.onsubmit=e=>{e.preventDefault();const text=$('#wt').value.trim();if(!text)return;$('#wt').value='';doIt('wishadd','',{text},'Ønsket er lagt til 🎁')}}
 

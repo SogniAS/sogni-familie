@@ -372,3 +372,33 @@ a.btn{display:block;text-align:center;text-decoration:none}
 .thumb{flex:none;width:52px;height:52px;padding:0;border:0;border-radius:10px;overflow:hidden;background:var(--line);cursor:pointer}
 .thumb img,.thumbsm{width:100%;height:100%;object-fit:cover;display:block}
 .thumbsm{width:44px;height:44px;border-radius:8px}
+.toast .undo{margin-left:auto;background:transparent;border:1.5px solid currentColor;color:inherit;border-radius:10px;padding:5px 12px;font-weight:700;font:inherit;cursor:pointer}
+.tag.cxtag{background:var(--accent);color:var(--on-accent);border-radius:6px;padding:1px 6px;font-size:11px;font-weight:700;text-decoration:none}
+/* Hjem i grupper */
+.hfam{display:flex;gap:12px;overflow-x:auto;padding:2px 0 14px;margin:0 0 4px;scrollbar-width:none;width:100%;text-align:left}
+.hfam .hm{display:flex;flex-direction:column;align-items:center;gap:4px;flex:none;width:56px}
+.hfam .avatar{width:46px;height:46px;font-size:16px}.hfam .avatar.add{background:var(--fill);color:var(--muted);border:1.5px dashed var(--soft)}
+.hfam small{font-size:12px;color:var(--muted);max-width:56px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hgrp{align-items:flex-start;text-align:left;gap:6px;min-height:136px;padding:14px}
+.hgrp .gi{font-size:30px;line-height:1;width:48px;height:48px;border-radius:14px;background:var(--accent-soft);display:grid;place-items:center}
+.hgrp b{font-family:var(--display);font-size:21px;color:var(--head);line-height:1.1}
+.hgrp small{font-size:13px;color:var(--muted);line-height:1.35}
+.hgrp .gs{display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--ink)}
+.kidrow{display:flex;gap:10px;overflow-x:auto;margin:0 0 14px;padding-bottom:2px;scrollbar-width:none}
+.kidc{flex:none;min-width:112px;align-items:center;text-align:center;gap:4px;padding:12px 10px}
+.kidc .avatar{width:42px;height:42px}.kidc b{color:var(--head)}.kidc small{font-size:12px;color:var(--muted)}
+/* Jobb og reiser */
+.wrow{display:grid;grid-template-columns:52px 1fr 10px 1fr 34px;gap:6px;align-items:center;margin:4px 0}
+.wrow .input{padding:8px 6px;min-width:0;font-size:15px}
+.wrow .wdn{font-size:13px;font-weight:700;color:var(--muted)}
+.wrow .wdn.on{color:var(--accent)}
+.rc.off{background:none;border:1px dashed var(--line)}
+/* To hjem */
+.hreq{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.hneed{border-color:var(--accent);background:var(--accent-soft)}
+.hacts{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.mc{position:relative}
+.mhs{position:absolute;left:3px;right:3px;bottom:2px;display:flex;gap:1px}
+.mhs i{flex:1;height:4px;border-radius:2px}
+.mhs i.a{background:var(--accent)}.mhs i.b{background:var(--soft)}

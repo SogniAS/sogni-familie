@@ -51,6 +51,8 @@ begin
         or (i.type = 'note' and i.data->>'kind' = 'bday' and kid_feat(f, 'bursdager'))
         or (i.type = 'note' and i.data->>'kind' = 'homes' and i.data->>'who' = m.id::text and kid_feat(f, 'tohjem'))
         or (i.type = 'note' and i.id = 'wish-' || m.id::text and kid_feat(f, 'onsker'))
+        or (i.type = 'note' and i.id = 'screen-' || m.id::text and kid_feat(f, 'skjerm'))
+        or (i.type = 'note' and i.id = 'gear' and kid_feat(f, 'utstyr'))
       )), '[]'::json)) into res;
   return res;
 end $$;
@@ -113,6 +115,18 @@ begin
     insert into public.items (family_id, id, type, private, data) values (l.family_id, 'hw-' || substr(md5(random()::text || clock_timestamp()::text), 1, 12), 'note', false,
       jsonb_build_object('type', 'note', 'kind', 'homework', 'text', txt, 'due', arg->>'due', 'subj', left(coalesce(arg->>'subj', ''), 30), 'who', m::text, 'done', false, 'by', m::text, 'byKid', true, 'at', ms));
     msg := 'la inn leksen «' || txt || '»';
+
+  elsif act = 'screen' and kid_feat(f, 'skjerm') then
+    n := coalesce((arg->>'min')::int, 0);
+    if n not in (-15, 15, 30) then raise exception 'bad'; end if;
+    select * into it from public.items where family_id = l.family_id and id = 'screen-' || m::text;
+    if it is null then
+      insert into public.items (family_id, id, type, private, data) values (l.family_id, 'screen-' || m::text, 'note', false,
+        jsonb_build_object('type', 'note', 'kind', 'screen', 'text', 'Skjermtid', 'who', m::text, 'limit', 60, 'wlimit', 120, 'rules', '[]'::jsonb, 'log', jsonb_build_object(today, greatest(0, n)), 'at', ms));
+    else
+      update public.items set data = jsonb_set(data, '{log}', coalesce(data->'log', '{}'::jsonb) || jsonb_build_object(today, greatest(0, coalesce((data->'log'->>today)::int, 0) + n))) || jsonb_build_object('at', ms), updated_at = now()
+        where family_id = l.family_id and id = it.id;
+    end if;
 
   elsif act = 'wishadd' and kid_feat(f, 'onsker') then
     txt := left(trim(coalesce(arg->>'text', '')), 80);
