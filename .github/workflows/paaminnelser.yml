@@ -1,0 +1,39 @@
+# Påminnelser før avtaler («30 min før» osv.) som varsel på mobilen, også når appen er lukket.
+# Kjøres hvert 5. minutt. Bruker de samme hemmelighetene som «Varsler».
+# Hva som er sendt huskes i en cache, så ingen påminnelse sendes to ganger.
+name: Påminnelser
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: paaminnelser
+  cancel-in-progress: false
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/cache/restore@v4
+        with:
+          path: remsent.json
+          key: remsent-${{ github.run_id }}
+          restore-keys: remsent-
+      - run: node scripts/push.mjs remind
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+      - run: test -f remsent.json || echo '{}' > remsent.json
+        if: always()
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: remsent.json
+          key: remsent-${{ github.run_id }}

@@ -435,12 +435,12 @@ idag:{
       ${featOn('skole')||!featOn('lekser')?`<button class="card" id="tsk"><span class="k">Skolen</span><span class="v">${esc(skole)}</span><span class="muted small">${esc(skoleSub)}</span></button>`:`<button class="card" id="thw"><span class="k">Lekser</span><span class="v">${hwOpen.length?hwOpen.length+(hwOpen.length===1?' lekse':' lekser'):'Ingen'}</span><span class="muted small">${hwOpen.length?'Trykk for å se':'Alt er gjort'}</span></button>`}
       <button class="card" id="tshop"><span class="k">Handleliste</span><span class="v">${shop?shop+(shop===1?' vare':' varer'):'Tom'}</span><span class="muted small">${shop?'Trykk for å se listen':'Ingenting å kjøpe'}</span></button>
     </section>
+    ${soon.length?`<section class="sec"><div class="lab"><span>Kommende dager</span><button class="lnk" id="tcal">Kalender</button></div><div class="stack">${soon.map(([d,x])=>`<button class="card evc evcol" ${evStyle(x)} data-ev="${x.id}" data-k="${d}"><span class="t">${dayName(d).slice(0,3)}<small>${parseYmd(d).getDate()}.</small></span><span class="b"><b>${evName(x,d)}${cmtBadge(x)}</b><span class="meta">${x.time?esc(x.time)+' · ':''}${(x.private?(x.vis==='opptatt'?workChip:privChip):chip(x.who))}</span></span></button>`).join('')}</div></section>`:''}
     <section class="sec"><div class="lab"><span>Dine gjøremål</span><button class="lnk" id="tall">Alle</button></div>
       <div class="card" style="padding:4px 14px"><div class="list">${mine.length?mine.map(x=>`<div class="item"><input type="checkbox" class="check" data-todo="${x.id}" aria-label="${esc(x.text)}"><div class="txt"><div class="main">${esc(x.text)}</div>${x.date?`<div class="meta">${dayName(x.date)} ${parseYmd(x.date).getDate()}.</div>`:''}</div></div>`).join(''):'<p class="empty" style="padding:10px 0;margin:0">Ingen gjøremål på deg nå.</p>'}</div></div></section>
     ${!appCfg()&&!ls.get('sogni_simp_off',false)?`<div class="card hub" style="margin-top:12px"><button class="plain row" id="tsimp" style="gap:12px;align-items:center;flex:1;text-align:left"><span class="hi emo">✨</span><span class="tx"><b>Gjør appen enklere</b><small>Velg hva dere bruker, så skjules resten</small></span></button><button class="x" id="tsimpx" aria-label="Skjul">×</button></div>`:''}
     ${!isStandalone()&&!ls.get('sogni_hs_off',false)?`<div class="card hub" style="margin-top:12px"><button class="plain row" id="ths" style="gap:12px;align-items:center;flex:1;text-align:left"><span class="hi emo">📱</span><span class="tx"><b>Legg SOGNI på hjemskjermen</b><small>Så åpner du appen med ett trykk</small></span></button><button class="x" id="thsx" aria-label="Skjul">×</button></div>`:''}
-    ${S.fam.members.filter(x=>x.user_id).length<2?`<button class="card hub" id="tinv" style="margin-top:12px"><span class="hi">${HI.people}</span><span class="tx"><b>Få med familien</b><small>Send en invitasjon på SMS eller Messenger</small></span><span class="go" aria-hidden="true">›</span></button>`:''}
-    ${soon.length?`<section class="sec"><div class="lab"><span>Kommende dager</span><button class="lnk" id="tcal">Kalender</button></div><div class="stack">${soon.map(([d,x])=>`<button class="card evc evcol" ${evStyle(x)} data-ev="${x.id}" data-k="${d}"><span class="t">${dayName(d).slice(0,3)}<small>${parseYmd(d).getDate()}.</small></span><span class="b"><b>${evName(x,d)}${cmtBadge(x)}</b><span class="meta">${x.time?esc(x.time)+' · ':''}${(x.private?(x.vis==='opptatt'?workChip:privChip):chip(x.who))}</span></span></button>`).join('')}</div></section>`:''}`;
+    ${S.fam.members.filter(x=>x.user_id).length<2?`<button class="card hub" id="tinv" style="margin-top:12px"><span class="hi">${HI.people}</span><span class="tx"><b>Få med familien</b><small>Send en invitasjon på SMS eller Messenger</small></span><span class="go" aria-hidden="true">›</span></button>`:''}`;
     const el=$('#idag');
     el.querySelectorAll('[data-ev]').forEach(b=>b.onclick=()=>eventActions(b.dataset.ev,b.dataset.k));
     el.querySelectorAll('[data-todo]').forEach(c=>c.onchange=()=>toggleTodo(c.dataset.todo,c.checked));
@@ -1042,12 +1042,12 @@ const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent);
 const pushId=()=>'push-'+(ls.get('sogni_push_dev',null)||(()=>{const v=uid().slice(0,12);ls.set('sogni_push_dev',v);return v})());
 const myPush=()=>items('note').find(x=>x.kind==='push'&&x.id===pushId());
 function b64key(s){const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))}
-async function setPush(morning,sunday,msgs,evening){const old=myPush();
-  if(!morning&&!sunday&&!msgs&&!evening){if(old){try{await Back.delItem(S.fid,old.id)}catch(e){}}try{const r=await navigator.serviceWorker.ready,s=await r.pushManager.getSubscription();if(s)await s.unsubscribe()}catch(e){}toast('Varslene er slått av');return true}
+async function setPush(morning,sunday,msgs,evening,remind){const old=myPush();
+  if(!morning&&!sunday&&!msgs&&!evening&&!remind){if(old){try{await Back.delItem(S.fid,old.id)}catch(e){}}try{const r=await navigator.serviceWorker.ready,s=await r.pushManager.getSubscription();if(s)await s.unsubscribe()}catch(e){}toast('Varslene er slått av');return true}
   if(Notification.permission!=='granted'){const p=await Notification.requestPermission();if(p!=='granted'){toast('Du må tillate varsler for SOGNI for å få dem.');return false}}
   let sub;try{const r=await navigator.serviceWorker.ready;sub=await r.pushManager.getSubscription()||await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64key(VAPID_PUBLIC)})}
   catch(e){toast('Klarte ikke å slå på varsler på denne telefonen.');return false}
-  try{await saveItem(pushId(),{type:'note',kind:'push',private:true,owner:S.mid,mid:S.mid,morning,sunday,msgs:!!msgs,evening:!!evening,sub:sub.toJSON(),dev:navigator.userAgent.slice(0,80),at:Date.now()})}
+  try{await saveItem(pushId(),{type:'note',kind:'push',private:true,owner:S.mid,mid:S.mid,morning,sunday,msgs:!!msgs,evening:!!evening,remind:!!remind,sub:sub.toJSON(),dev:navigator.userAgent.slice(0,80),at:Date.now()})}
   catch(e){toast('Varselet ble ikke lagret. Prøv igjen.');return false}
   toast('Fint! Varslene er lagret.');return true}
 function pushPage(el,back){const p=myPush()||{},head=`<div class="sechead"><div><div class="eyebrow">Hjem</div><h2>Varsler</h2></div></div>`;
@@ -1057,14 +1057,15 @@ function pushPage(el,back){const p=myPush()||{},head=`<div class="sechead"><div>
     :`<b>Denne nettleseren kan ikke vise varsler</b><p class="small" style="margin:0">Åpne appen i Chrome eller Samsung Internett, så går det.</p>`}</div>`;return}
   const row=(k,t,s,on)=>`<label class="box row between" style="gap:12px;align-items:center"><span><b>${t}</b><br><small class="muted">${s}</small></span><input type="checkbox" id="${k}" ${on?'checked':''} style="width:24px;height:24px;accent-color:var(--accent)"></label>`;
   el.innerHTML=back+head+`<p class="muted" style="margin:-4px 0 12px">Varslene kommer bare på denne telefonen. Hver i familien slår dem på hos seg.</p><div class="stack">
+    ${row('prem','🔔 Påminnelser før avtaler','Når en avtale har «påminn meg», for eksempel 30 min før. Kommer selv om appen er lukket',p.sub&&p.remind!==false)}
     ${row('pmorn','☀️ God morgen','Rundt kl. 7: dagens avtaler, frister, bursdager og middag',p.morning)}
     ${row('peve','🎒 Husk til i morgen','Kl. 20: utstyr barna trenger til trening og svømming i morgen',p.evening)}
     ${row('psun','🗓️ Uka som kommer','Søndag rundt kl. 18: hvor travel uka blir',p.sunday)}
     ${row('pmsg','💬 Meldinger om barna','Med en gang når den andre forelderen skriver eller legger inn en avtale',p.msgs)}
     ${Notification.permission==='denied'?`<p class="small" style="margin:0;color:var(--accent)">Varsler er blokkert for SOGNI. Gå til Innstillinger på telefonen → Apper → SOGNI (eller nettleseren) → Varsler, og slå dem på.</p>`:''}</div>`;
-  const ids=['#pmorn','#psun','#pmsg','#peve'],dis=v=>ids.forEach(i=>$(i).disabled=v);
-  const go=async()=>{dis(true);const ok=await setPush($('#pmorn').checked,$('#psun').checked,$('#pmsg').checked,$('#peve').checked);
-    if(!ok){const q=myPush()||{};$('#pmorn').checked=!!q.morning;$('#psun').checked=!!q.sunday;$('#pmsg').checked=!!q.msgs;$('#peve').checked=!!q.evening}dis(false)};
+  const ids=['#prem','#pmorn','#psun','#pmsg','#peve'],dis=v=>ids.forEach(i=>$(i).disabled=v);
+  const go=async()=>{dis(true);const ok=await setPush($('#pmorn').checked,$('#psun').checked,$('#pmsg').checked,$('#peve').checked,$('#prem').checked);
+    if(!ok){const q=myPush()||{};$('#pmorn').checked=!!q.morning;$('#psun').checked=!!q.sunday;$('#pmsg').checked=!!q.msgs;$('#peve').checked=!!q.evening;$('#prem').checked=!!(q.sub&&q.remind!==false)}dis(false)};
   ids.forEach(i=>$(i).onchange=go)}
 /* ---------- det norske årshjulet: ferdige lister til riktig tid ---------- */
 const AARSHJUL=[
@@ -1256,7 +1257,7 @@ function eventActions(id,k){const x=findItem(id);if(!x)return;
   <div class="stack" style="gap:8px;margin-bottom:8px">${featOn('utstyr')?`<button class="btn ghost block" id="dgear">🎒 ${gearRule(x.text)?'Utstyr: '+esc(gearRule(x.text).items.slice(0,3).join(', '))+(gearRule(x.text).items.length>3?' …':''):'Legg til utstyr barnet trenger'}</button>`:''}${featOn('kjoring')?'<button class="btn ghost block" id="dcar">🚗 Lag kjøreliste med andre familier</button>':''}
     ${x.src?'':`<button class="btn line block" id="dcx">${isCx(x,k)?'Ikke avlyst likevel':'Merk som avlyst'+(x.repeat?' (denne gangen)':'')}</button>`}</div>
   <div class="stack" style="gap:8px">${x.src?`<button class="btn line block" id="d1">Skjul denne gangen</button>`:x.repeat?`<button class="btn line block" id="d1">Fjern bare denne gangen</button><button class="btn line block" id="da">Fjern alle gangene</button>`:`<button class="btn line block" id="da">Fjern avtalen</button>`}</div>`,()=>{
-    $('#am').onchange=()=>{safe(saveItem(id,Object.assign({},x,{remind:+$('#am').value})));toast('Påminnelsen er endret')};
+    $('#am').onchange=()=>{safe(saveItem(id,Object.assign({},x,{remind:+$('#am').value})));toast(+$('#am').value&&!(myPush()||{}).sub?'Påminnelsen er endret. Slå på varsler under Hjem → Innstillinger → Varsler for å få den når appen er lukket.':'Påminnelsen er endret')};
     bindComments(id,x,k);bindSrcWho(id,x);if(x.party)bindParty(x,()=>setTimeout(()=>eventActions(id,k),300));
     {const g=$('#dgear');if(g)g.onclick=()=>{const g2=gearNote(),r=gearRule(x.text),i=r?g2.list.indexOf(r):null;gearSheet(x.text,i)}}
     {const c=$('#dcar');if(c)c.onclick=()=>carpoolSheet(Object.assign({},x,{date:x.repeat?k:x.date}))}
