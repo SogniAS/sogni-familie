@@ -116,7 +116,7 @@ function babyLeave(el,x){const k=ymd(new Date()),l=(x.leave||[]).slice().sort((a
   <p class="muted small" style="margin:10px 0 0">Periodene vises i kalenderen, så alle ser hvem som er hjemme. Sjekk alltid din egen plan på nav.no.</p>`;
   $('#lvadd').onclick=()=>leaveSheet(x);el.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>leaveSheet(x,(x.leave||[]).find(p=>p.id===b.dataset.lv)));
   const g=$('#lvgen');if(g)g.onclick=()=>leaveGen(x)}
-function leaveSheet(x,p){const adults=S.fam.members.filter(m=>m.user_id),k=ymd(new Date());
+function leaveSheet(x,p){const adults=S.fam.members.filter(isAdult),k=ymd(new Date());
   sheet(`<h2>${p?'Endre periode':'Ny periode'}</h2><form class="stack" id="lvf" style="margin-top:10px">
   <div class="field"><label for="lvk">Hva slags</label><select class="select" id="lvk">${LEAVE_K.map(([v,t])=>`<option value="${v}"${p&&p.kind===v?' selected':''}>${t}</option>`).join('')}</select></div>
   <div class="field"><label for="lvw">Hvem er hjemme</label><select class="select" id="lvw">${adults.map(m=>`<option value="${m.id}"${p&&p.who===m.id?' selected':''}>${esc(m.name)}</option>`).join('')}<option value="begge"${p&&p.who==='begge'?' selected':''}>Begge</option></select></div>
@@ -126,7 +126,7 @@ function leaveSheet(x,p){const adults=S.fam.members.filter(m=>m.user_id),k=ymd(n
       const n={id:p?p.id:uid(),kind:$('#lvk').value,who:$('#lvw').value,from:f,to:t};const leave=(x.leave||[]).filter(q=>!p||q.id!==p.id).concat(n);
       await safe(saveItem(x.id,Object.assign({},x,{leave,at:Date.now()})));closeSheet()};
     const dx=$('#lvx');if(dx)dx.onclick=async()=>{await safe(saveItem(x.id,Object.assign({},x,{leave:(x.leave||[]).filter(q=>q.id!==p.id),at:Date.now()})));closeSheet()}})}
-function leaveGen(x){const adults=S.fam.members.filter(m=>m.user_id);
+function leaveGen(x){const adults=S.fam.members.filter(isAdult);
   sheet(`<h2>Forslag til permisjon</h2><p class="muted small" style="margin:0 0 10px">Lager et forslag ut fra vanlige NAV-regler. Du kan endre alt etterpå. Sjekk alltid med nav.no.</p><form class="stack" id="lgf">
   <div class="field"><label for="lgd">Fødselsdato (eller termin)</label><input class="input" type="date" id="lgd" value="${x.birth||ymd(new Date())}"></div>
   <div class="field"><label for="lgp">Dekning</label><select class="select" id="lgp"><option value="100">100 % (15 + 15 uker + 16 uker felles)</option><option value="80">80 % (19 + 19 uker + 20 uker felles)</option></select></div>
@@ -235,7 +235,7 @@ function growSheet(x,m){const num=v=>v!=null&&v!==''?String(v).replace('.',','):
     $('#grf').onsubmit=async e=>{e.preventDefault();const f=id=>{const v=parseFloat($(id).value.replace(',','.'));return v>0&&v<200?v:null};const n={id:m?m.id:uid(),d:$('#grd').value,kg:f('#grk'),cm:f('#grc'),hc:f('#grh')};
       if(!n.kg&&!n.cm&&!n.hc){toast('Skriv minst én måling.');return}closeSheet();await bset(x.who,y=>({grow:(y.grow||[]).filter(q=>!m||q.id!==m.id).concat(n)}))};
     const dx=$('#grx');if(dx)dx.onclick=()=>{closeSheet();bset(x.who,y=>({grow:(y.grow||[]).filter(q=>q.id!==m.id)}))}})}
-function hsTimeSheet(x){const nx=HSK.find(h=>!(x.hs||{})[h[0]]&&ageDue(x.birth,h[2])>=addDays(ymd(new Date()),-14)),due=nx?ageDue(x.birth,nx[2]):ymd(new Date()),adults=S.fam.members.filter(m=>m.user_id);
+function hsTimeSheet(x){const nx=HSK.find(h=>!(x.hs||{})[h[0]]&&ageDue(x.birth,h[2])>=addDays(ymd(new Date()),-14)),due=nx?ageDue(x.birth,nx[2]):ymd(new Date()),adults=S.fam.members.filter(isAdult);
   sheet(`<h2>🩺 Time på helsestasjonen</h2><p class="muted small" style="margin:0 0 10px">Timen legges i kalenderen med påminnelse, så begge ser den.</p><form class="stack" id="hsf">
   <div class="field"><label for="hst">Hva</label><input class="input" id="hst" maxlength="60" value="Helsestasjonen – ${esc(mname(x.who))}${nx?' '+nx[1]:''}${nx&&VAX.some(v=>v[1]===nx[1]||(v[2].m&&v[2].m===nx[2].m)||(v[2].w&&v[2].w===nx[2].w))?' + vaksine':''}"></div>
   <div class="grid2"><div class="field"><label for="hsd">Dato</label><input class="input" type="date" id="hsd" value="${due<ymd(new Date())?ymd(new Date()):due}" required></div><div class="field"><label for="hsh">Klokka</label><input class="input" type="time" id="hsh" value="10:00"></div></div>

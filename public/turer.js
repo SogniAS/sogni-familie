@@ -5,7 +5,7 @@ HI.mount='<svg viewBox="0 0 24 24"><path d="M3 20 9.5 8l4 7 2.5-4L21 20z"/><path
 const turer=()=>items('note').filter(x=>x.kind==='tur').sort((a,b)=>(a.from||'9999').localeCompare(b.from||'9999')||b.at-a.at);
 const TVIS=[['alle','👨‍👩‍👧 Hele familien'],['voksne','👫 Bare de voksne'],['meg','🔒 Bare meg']];
 const tvisOf=x=>x.private?'meg':x.vis==='voksne'?'voksne':'alle';
-const turPeople=x=>{const v=tvisOf(x);return v==='meg'?S.fam.members.filter(m=>m.id===S.mid):v==='voksne'?S.fam.members.filter(m=>m.user_id):S.fam.members};
+const turPeople=x=>{const v=tvisOf(x);return v==='meg'?S.fam.members.filter(m=>m.id===S.mid):v==='voksne'?S.fam.members.filter(isAdult):S.fam.members};
 const GOING={ja:['✓','Blir med'],kanskje:['?','Kanskje'],nei:['✕','Blir ikke med']};
 const safeUrl=u=>{u=String(u||'').trim();if(!u)return '';if(!/^https?:\/\//i.test(u))u='https://'+u;try{const p=new URL(u);return /^https?:$/.test(p.protocol)&&p.hostname.includes('.')?p.href:''}catch(e){return ''}};
 const turWhen=x=>x.from?(x.to&&x.to!==x.from?rangeTxt(x.from,x.to):longDate(x.from)):(x.when||'');

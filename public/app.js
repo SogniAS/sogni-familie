@@ -5,7 +5,12 @@ const COLORS=['#9c8775','#c4877f','#8a9a7b','#c9a46a','#7d8fa3','#a8879b','#6f8f
 /* Pricing (example): base price covers 2 people, each extra person costs a little more per month. */
 // Pris: 49 kr dekker 2 voksne (full app, egen innlogging) og 3 barn (barnas app / uten egen innlogging). Ekstra voksen 10 kr, ekstra barn 5 kr.
 const PRICE={base:49,adults:2,kids:3,extraAdult:10,extraKid:5,max:10};
-const famCount=(ms=S.fam.members)=>{const a=ms.filter(m=>m.user_id).length;return {a,k:ms.length-a}};
+// Voksen eller barn: valgt i «Endre person» (notat 'roles' {map:{mid:'voksen'|'barn'}}), ellers: egen innlogging = voksen
+const roleOf=m=>{const r=typeof findItem==='function'&&S.fid?findItem('roles'):null;return r&&r.map&&r.map[m.id]||(m.user_id?'voksen':'barn')};
+const isAdult=m=>roleOf(m)==='voksen',isKid=m=>!isAdult(m);
+const bornOf=m=>{const r=typeof findItem==='function'&&S.fid?findItem('roles'):null;if(r&&r.born&&r.born[m.id])return r.born[m.id];const b=typeof findItem==='function'&&S.fid?findItem('baby-'+m.id):null;return b&&b.birth||''};
+const ageOf=m=>{const b=bornOf(m);if(!b)return '';const d=parseYmd(b),n=new Date();let y=n.getFullYear()-d.getFullYear();if(n.getMonth()<d.getMonth()||(n.getMonth()===d.getMonth()&&n.getDate()<d.getDate()))y--;return y<2&&typeof ageTxt==='function'?ageTxt(b):y+' år'};
+const famCount=(ms=S.fam.members)=>{const a=ms.filter(isAdult).length;return {a,k:ms.length-a}};
 const priceAK=(a,k)=>PRICE.base+Math.max(0,a-PRICE.adults)*PRICE.extraAdult+Math.max(0,k-PRICE.kids)*PRICE.extraKid;
 const priceFor=()=>{const c=famCount();return priceAK(c.a,c.k)};
 const priceText=`${PRICE.base} kr i måneden dekker ${PRICE.adults} voksne med full app og ${PRICE.kids} barn med barnas app. Ekstra barn koster ${PRICE.extraKid} kr og ekstra voksen ${PRICE.extraAdult} kr i måneden.`;
@@ -502,7 +507,7 @@ hjem:{
     if(S.hub==='familie'){const own=S.fam.owner===(USER&&USER.id);el.innerHTML=back+`<div class="sechead"><div><div class="eyebrow">Hjem</div><h2>${esc(S.fam.name||'Familien')}</h2></div>${own?'<button class="btn sm ghost" id="fren">Endre navn</button>':''}</div><div class="stack">
       <div class="box stack" style="gap:8px"><div class="eyebrow">Familiekode</div><div class="row between"><span class="code">${esc(S.fam.code)}</span><button class="btn sm ghost" id="cp">Kopier</button></div>
         <p class="muted small" style="margin:0">Trykk på knappen og velg SMS, Messenger eller WhatsApp. De andre trykker på lenken, logger inn med e-posten sin og er med i familien.</p><button class="btn block" id="inv">📨 Send invitasjon til familien</button></div>
-      <div class="box" style="padding:4px 14px"><div class="list">${S.fam.members.map(m=>`<div class="item" data-me="${m.id}" style="cursor:pointer"><span class="avatar" style="background:${m.color};width:36px;height:36px">${esc(initials(m.name))}</span><div class="txt"><div><b>${esc(m.name)}</b>${m.id===S.mid?' <span class="muted small">(deg)</span>':''}${m.user_id?'':' <span class="muted small">· uten egen innlogging</span>'}</div><div class="meta">${items('todo').filter(t=>t.who===m.id&&!t.done).length} åpne gjøremål</div></div><button class="btn sm ghost" data-me="${m.id}" aria-label="Endre ${esc(m.name)}">Endre</button></div>`).join('')}</div></div>
+      <div class="box" style="padding:4px 14px"><div class="list">${S.fam.members.map(m=>`<div class="item" data-me="${m.id}" style="cursor:pointer"><span class="avatar" style="background:${m.color};width:36px;height:36px">${esc(initials(m.name))}</span><div class="txt"><div><b>${esc(m.name)}</b>${m.id===S.mid?' <span class="muted small">(deg)</span>':''}${m.user_id?'':' <span class="muted small">· uten egen innlogging</span>'}</div><div class="meta">${isAdult(m)?'Voksen':'Barn'}${ageOf(m)?', '+ageOf(m):''} · ${items('todo').filter(t=>t.who===m.id&&!t.done).length} åpne gjøremål</div></div><button class="btn sm ghost" data-me="${m.id}" aria-label="Endre ${esc(m.name)}">Endre</button></div>`).join('')}</div></div>
       <button class="btn ghost block" id="addm">+ Legg til barn eller person uten mobil</button></div>`;
       $('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(S.fam.code);toast('Koden er kopiert')}catch(e){toast('Koden er '+esc(S.fam.code))}};
       $('#inv').onclick=shareInvite;
@@ -605,7 +610,7 @@ function routEditSheet(x,who){const steps=(x?x.steps:[]).map(s=>Object.assign({}
       try{await saveItem(x?x.id:uid(),d);closeSheet()}catch(er){toast('Rutinen ble ikke lagret. Notater og lister må slås på i lagringen først.')}};
     const dl=$('#rdel');if(dl)dl.onclick=()=>{safe(removeItem(x.id));closeSheet()}})}
 async function addRoutTpl(name,who){try{await saveItem(uid(),{type:'note',kind:'routine',text:name,who,steps:ROUT_TPL[name].map(([i,t])=>({i,t})),day:'',done:[],by:S.mid,at:Date.now()})}catch(e){toast('Rutinen ble ikke lagret. Notater og lister må slås på i lagringen først.')}}
-function routPage(el,back){const kids=S.fam.members;if(!S.rwho||!member(S.rwho))S.rwho=(kids.find(m=>!m.user_id)||kids[0]).id;const who=S.rwho,list=routines(who);
+function routPage(el,back){const kids=S.fam.members;if(!S.rwho||!member(S.rwho))S.rwho=(kids.find(isKid)||kids[0]).id;const who=S.rwho,list=routines(who);
   const sugg=Object.keys(ROUT_TPL).filter(n=>!list.some(r=>r.text===n));
   el.innerHTML=back+`<div class="sechead"><div><div class="eyebrow">Hjem</div><h2>Rutiner</h2></div></div>
   <p class="muted" style="margin:-4px 0 12px">Barna trykker på bildene når de er ferdige. Alt starter på nytt hver dag.</p>
@@ -639,7 +644,7 @@ function choreSheet(who,x){sheet(`<h2>${x?'Endre oppgave':'Ny oppgave'}</h2><for
   $('#chf').onsubmit=async e=>{e.preventDefault();const t=$('#cht').value.trim();if(!t)return;
     if(x){const v={text:t.slice(0,40),n:+$('#chn').value,who:$('#chw').value,at:Date.now()};closeSheet();await safe(saveItem(x.id,Object.assign({},findItem(x.id)||x,v)));return}
     try{const d={type:'note',kind:'chore',text:t.slice(0,40),n:+$('#chn').value,who:$('#chw').value,day:'',doneBy:[],by:S.mid,at:Date.now()};if(cImg)d.img=cImg;await saveItem(uid(),d);closeSheet()}catch(er){toast('Oppgaven ble ikke lagret. Notater og lister må slås på i lagringen først.')}}})}
-function chorePage(el,back){const kids=S.fam.members;if(!S.rwho||!member(S.rwho))S.rwho=(kids.find(m=>!m.user_id)||kids[0]).id;const who=S.rwho,m=member(who),w=wallet(who),sum=starSum(w),today=ymd(new Date());
+function chorePage(el,back){const kids=S.fam.members;if(!S.rwho||!member(S.rwho))S.rwho=(kids.find(isKid)||kids[0]).id;const who=S.rwho,m=member(who),w=wallet(who),sum=starSum(w),today=ymd(new Date());
   const list=chores(who),isDone=x=>x.day===today&&(x.doneBy||[]).includes(who);
   el.innerHTML=back+`<div class="sechead"><div><div class="eyebrow">Hjem</div><h2>Oppgaver og ukepenger</h2></div></div>
   <div class="chips" style="margin-bottom:14px">${kids.map(k=>`<button class="fchip" data-rw="${k.id}" aria-pressed="${k.id===who}"><span class="dot" style="background:${k.color}"></span>${esc(k.name)}</button>`).join('')}</div>
@@ -772,21 +777,21 @@ function hjemGroups(el){const gk=S.hub&&S.hub.slice(2),g=HGROUPS.find(x=>x.k===g
     return}
   const list=g.items.filter(k=>k!=='pakk'&&hubOn(k));
   let top='';
-  if(g.k==='barna'){const kids=S.fam.members.filter(m=>!m.user_id),k=ymd(new Date());
+  if(g.k==='barna'){const kids=S.fam.members.filter(isKid),k=ymd(new Date());
     top=kids.length?`<div class="kidrow">${kids.map(m=>{const w=wallet(m.id),st=starSum(w),hw=homework(m.id).filter(x=>!x.done).length,h=homesAll().find(x=>x.who===m.id);
-      return `<div class="card kidc"><span class="avatar" style="background:${m.color}">${esc(initials(m.name))}</span><b>${esc(m.name)}</b><small>${[featOn('oppgaver')&&`⭐ ${st}`,featOn('lekser')&&hw&&`📚 ${hw}`,featOn('tohjem')&&h&&`🏠 ${esc(homeOf(h,k).at)}`].filter(Boolean).join(' · ')||'&nbsp;'}</small></div>`}).join('')}</div>`
+      return `<button class="card kidc" data-me="${m.id}"><span class="avatar" style="background:${m.color}">${esc(initials(m.name))}</span><b>${esc(m.name)}</b><small>${[ageOf(m),featOn('oppgaver')&&`⭐ ${st}`,featOn('lekser')&&hw&&`📚 ${hw}`,featOn('tohjem')&&h&&`🏠 ${esc(homeOf(h,k).at)}`].filter(Boolean).join(' · ')||'&nbsp;'}</small></button>`}).join('')}</div><p class="muted small" style="margin:-4px 0 12px">Trykk på et barn for å endre navn, fødselsdato eller om det er voksen.</p>`
       :`<div class="card muted" style="margin-bottom:12px">Ingen barn i familien ennå. <button class="lnk" id="gkid">Legg til barn</button></div>`}
   el.innerHTML=`<button class="back" id="gback">‹ Hjem</button><div class="sechead"><div><div class="eyebrow">Hjem</div><h2>${g.ic} ${g.name}</h2></div></div>${top}
     <div class="stack">${list.map(card).join('')}
     ${g.k==='innst'?`<button class="card hub" id="hfeat"><span class="hi emo">🧩</span><span class="tx"><b>Velg hva dere bruker</b><small>Skjul det dere ikke trenger, eller slå på mer</small></span><span class="go" aria-hidden="true">›</span></button>`:''}</div>
     ${g.k==='innst'?`${isStandalone()?'':'<button class="btn ghost block" id="hsb" style="margin-top:18px">📱 Legg appen på hjemskjermen</button>'}`:''}`;
-  $('#gback').onclick=()=>{S.hub=null;paint();window.scrollTo(0,0)};
+  $('#gback').onclick=()=>{S.hub=null;paint();window.scrollTo(0,0)};el.querySelectorAll('.kidc[data-me]').forEach(b=>b.onclick=()=>memberSheet(b.dataset.me));
   el.querySelectorAll('[data-hub]').forEach(b=>b.onclick=()=>{if(b.dataset.hub==='pakk'){S.listSeg='pakk';setTab('lister');return}S.hub=b.dataset.hub;paint();window.scrollTo(0,0)});
   [$('#hfeat'),$('#gmore')].forEach(b=>{if(b)b.onclick=()=>wizard(3)});{const a=$('#gkid');if(a)a.onclick=addMemberSheet}
   {const hb=$('#hsb');if(hb)hb.onclick=homeScreenSheet}}
 /* ---------- lekser: notat kind:'homework' {who, text, subj, due, done, byKid} ---------- */
 const homework=who=>items('note').filter(x=>x.kind==='homework'&&(!who||x.who===who)).sort((a,b)=>(a.done-b.done)||(a.due||'9').localeCompare(b.due||'9'));
-const kidsOf=()=>S.fam.members.filter(m=>!m.user_id);
+const kidsOf=()=>S.fam.members.filter(isKid);
 function hwPage(el,back){const kids=kidsOf().length?kidsOf():S.fam.members;if(!S.rwho||!kids.some(k=>k.id===S.rwho))S.rwho=kids[0].id;const who=S.rwho,today=ymd(new Date());
   const list=homework(who),open=list.filter(x=>!x.done),done=list.filter(x=>x.done).slice(-10).reverse();
   const row=x=>`<div class="item ${x.done?'done':''}"><input type="checkbox" class="check" data-hw="${x.id}" ${x.done?'checked':''} aria-label="${esc(x.text)}"><div class="txt"><div class="main">${x.subj?`<b>${esc(x.subj)}:</b> `:''}${esc(x.text)}</div><div class="meta">${x.due?(x.due<today&&!x.done?'⚠️ ':'')+'Til '+dayName(x.due)+' '+parseYmd(x.due).getDate()+'. '+MONTHS[parseYmd(x.due).getMonth()]:''}${x.byKid?' · lagt inn av '+esc(mname(x.who)):''}</div></div><button class="x" data-hwx="${x.id}" aria-label="Slett ${esc(x.text)}">×</button></div>`;
@@ -878,7 +883,7 @@ function rotaPage(el,back,head){const ms=S.fam.members;if(!S.tw||!member(S.tw))S
     $('#rgrid').innerHTML=`<div class="rrow head"><span class="rw"></span>${'MTOTFLS'.split('').map(c=>`<span>${c}</span>`).join('')}</div>`+ws;
     $('#rgrid').querySelectorAll('[data-rc]').forEach(b=>b.onclick=()=>{const i=+b.dataset.rc,keys=Object.keys(SHIFT);x.days[i]=keys[(keys.indexOf(x.days[i])+1)%keys.length];draw()})};
   el.innerHTML=back+(head||`<div class="sechead"><div><div class="eyebrow">Hjem</div><h2>Turnus</h2></div></div>`)+`
-  <div class="chips" style="margin-bottom:12px">${ms.filter(m=>m.user_id).map(k=>`<button class="fchip" data-tw="${k.id}" aria-pressed="${k.id===who}"><span class="dot" style="background:${k.color}"></span>${esc(k.name)}</button>`).join('')}</div>
+  <div class="chips" style="margin-bottom:12px">${ms.filter(isAdult).map(k=>`<button class="fchip" data-tw="${k.id}" aria-pressed="${k.id===who}"><span class="dot" style="background:${k.color}"></span>${esc(k.name)}</button>`).join('')}</div>
   <p class="muted small" style="margin:0 0 10px">For deg som har vakter som gjentar seg, for eksempel hver 2. eller 6. uke. Trykk på dagene for å bytte mellom D (dag), K (kveld), N (natt), L (lang), B (borte, f.eks. offshore) og fri. Turnusen gjentas av seg selv og vises i kalenderen.</p>
   <div class="grid2" style="margin-bottom:10px"><div class="field"><label for="rwk">Antall uker</label><select class="select" id="rwk">${[1,2,3,4,5,6,8,10,12].map(n=>`<option${n===x.weeks?' selected':''}>${n}</option>`).join('')}</select></div>
   <div class="field"><label for="rst">Uke 1 starter</label><input class="input" type="date" id="rst" value="${x.start}"></div></div>
@@ -1129,7 +1134,7 @@ function feedWhoSheet(f){const ms=S.fam.members,opt=sel=>ms.map(m=>`<option valu
     <div class="eyebrow">Regler</div>
     <div class="list" style="margin-bottom:8px">${rs.length?rs.map((r,i)=>`<div class="item"><div class="txt"><div class="main">Navnet inneholder «${esc(r.t)}»</div><div class="meta">→ ${esc(mname(r.who))}</div></div><button class="x" data-frx="${i}" aria-label="Fjern regel">×</button></div>`).join(''):'<p class="muted small" style="margin:6px 0">Ingen regler ennå.</p>'}</div>
     <form class="stack box" id="frf" style="gap:8px"><b>Ny regel</b><div class="field"><label for="frt">Når navnet inneholder</label><input class="input" id="frt" maxlength="40" placeholder="F.eks. G12, Fotball eller Emma" required></div>
-      <div class="field"><label for="frw">… vis det på</label><select class="select" id="frw">${opt((ms.find(m=>!m.user_id)||ms[0]).id)}</select></div><button class="btn block">Legg til regel</button></form>
+      <div class="field"><label for="frw">… vis det på</label><select class="select" id="frw">${opt((ms.find(isKid)||ms[0]).id)}</select></div><button class="btn block">Legg til regel</button></form>
     <p class="muted small" style="margin:10px 0 0">Du kan også trykke på en enkelt aktivitet i kalenderen og velge hvem den gjelder.</p>`,()=>{
     $('#fwm').onchange=async()=>{const m=$('#fwm').value;try{await q(SB.from('feeds').update({member_id:m}).eq('id',f.id));f.member_id=m;const n=await applyFeedWho(f);toast(`Nå vises ${esc(f.name)} på ${esc(mname(m))}${n?` (${n} avtaler flyttet)`:''}`);loadFeeds()}catch(e){toast('Ble ikke lagret. Prøv igjen.')}};
     $('#frf').onsubmit=async e=>{e.preventDefault();const t=$('#frt').value.trim().slice(0,40);if(!t)return;const rs2=rulesOf(f.id).filter(r=>r.t.toLowerCase()!==t.toLowerCase()).concat({t,who:$('#frw').value});
@@ -1421,9 +1426,14 @@ function memberSheet(id){const m=member(id);if(!m)return;let col=m.color;const o
   sheet(`<h2>Endre ${esc(m.name)}</h2><form class="stack" id="mef" style="margin-top:10px">
   <div class="field"><label for="men">Navn</label><input class="input" id="men" required maxlength="24" value="${esc(m.name)}"></div>
   <div class="field"><span class="flabel">Farge</span><div class="swatches">${COLORS.map(c=>`<button type="button" class="swb" data-col="${c}" aria-label="Velg farge" aria-pressed="${c===col}" style="background:${c}"></button>`).join('')}</div></div>
+  <div class="field"><label for="meb">Fødselsdato (valgfritt)</label><input class="input" type="date" id="meb" value="${bornOf(m)}"></div>
+  <div class="field"><span class="flabel">Er ${esc(m.name)} voksen eller barn?</span><div class="seg" style="margin-top:6px">${[['voksen','Voksen'],['barn','Barn']].map(([k,t])=>`<button type="button" data-role="${k}" aria-pressed="${roleOf(m)===k}">${t}</button>`).join('')}</div><span class="muted small">Barn vises under Barna, i rutiner, lekser og barnas app. Voksne vises i jobb, permisjon og «bare de voksne».</span></div>
   <button class="btn block">Lagre</button>${canRm?`<button type="button" class="btn ghost block" id="merm">Fjern ${esc(m.name)} fra familien</button>`:id!==S.mid?'<p class="muted small" style="margin:0">Bare den som laget familien kan fjerne personer.</p>':''}</form>`,()=>{
     document.querySelectorAll('[data-col]').forEach(b=>b.onclick=()=>{col=b.dataset.col;document.querySelectorAll('[data-col]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.col===col))});
-    $('#mef').onsubmit=async e=>{e.preventDefault();const n=$('#men').value.trim().slice(0,24);if(!n)return;closeSheet();await safe(Back.updateMember(id,{name:n,color:col}));if(n!==m.name)act(`endret navnet ${m.name} til ${n}`)};
+    let role=roleOf(m);document.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>{role=b.dataset.role;document.querySelectorAll('[data-role]').forEach(y=>y.setAttribute('aria-pressed',y.dataset.role===role))});
+    $('#mef').onsubmit=async e=>{e.preventDefault();const n=$('#men').value.trim().slice(0,24);if(!n)return;const born=$('#meb').value;closeSheet();
+      if(role!==roleOf(m)||born!==bornOf(m)){const r=findItem('roles')||{type:'note',kind:'roles',text:'Roller',map:{},born:{}};const map=Object.assign({},r.map||{},{[id]:role}),bo=Object.assign({},r.born||{});if(born)bo[id]=born;else delete bo[id];await safe(saveItem('roles',Object.assign({},r,{map,born:bo,by:S.mid,at:Date.now()})))}
+      if(n!==m.name||col!==m.color)await safe(Back.updateMember(id,{name:n,color:col}));if(n!==m.name)act(`endret navnet ${m.name} til ${n}`)};
     const r=$('#merm');if(r)r.onclick=()=>removeMemberSheet(id)})}
 function removeMemberSheet(id){const m=member(id);if(!m)return;const n=S.fam.members.length;
   sheet(`<h2>Fjerne ${esc(m.name)}?</h2><p class="muted" style="margin:0 0 12px">${esc(m.name)} kan ikke lenger logge inn i familien. Det ${esc(m.name)} har lagt inn, blir liggende.${(()=>{const c=famCount(),a=c.a-(m.user_id?1:0),k=c.k-(m.user_id?0:1),p=priceAK(a,k);return p<priceFor()?` Prisen går ned til ${p} kr/mnd.`:''})()}</p>
@@ -1467,7 +1477,7 @@ function editAllPage(el,back){const own=S.fam.owner===(USER&&USER.id),row=(a,mai
   const rotaW=S.fam.members.filter(m=>findItem('rota-'+m.id)||findItem('work-'+m.id));
   el.innerHTML=back+`<div class="sechead"><div><div class="eyebrow">Innstillinger</div><h2>Endre det dere har lagt inn</h2></div></div>
   <p class="muted" style="margin:-4px 0 6px">Trykk på noe for å endre eller slette det.</p>
-  ${sec('Familien',[own?row('fam','Navn på familien',esc(S.fam.name||'')):''].concat(S.fam.members.map(m=>row('m:'+m.id,esc(m.name),m.user_id?(m.id===S.mid?'Deg':'Har egen innlogging'):'Uten egen innlogging'))).filter(Boolean))}
+  ${sec('Familien',[own?row('fam','Navn på familien',esc(S.fam.name||'')):''].concat(S.fam.members.map(m=>row('m:'+m.id,esc(m.name),(isAdult(m)?'Voksen':'Barn')+(ageOf(m)?', '+ageOf(m):'')+' · '+(m.user_id?(m.id===S.mid?'deg':'har egen innlogging'):'uten egen innlogging')))).filter(Boolean))}
   ${sec('Baby',babies().map(x=>row('b:'+x.who,esc(mname(x.who)),'Født '+longDate(x.birth))))}
   ${sec('To hjem',homesAll().map(x=>row('h:'+x.id,esc(mname(x.who)),esc(x.a)+' og '+esc(x.b))))}
   ${sec('Jobb og turnus',rotaW.map(m=>row('j:'+m.id,esc(m.name),'Arbeidstid og turnus')))}
