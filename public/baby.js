@@ -316,10 +316,10 @@ function babyEditSheet(x){const m=member(x.who),noLogin=m&&!m.user_id,own=S.fam.
   <div class="field"><label for="ben">Navn</label><input class="input" id="ben" required maxlength="24" value="${esc(m?m.name:'')}"></div>
   <div class="field"><label for="beb">Født (eller termin)</label><input class="input" type="date" id="beb" required value="${x.birth||''}"></div>
   <button class="btn block">Lagre</button>
-  <button type="button" class="btn ghost block" id="berm">Fjern babysiden for ${esc(mname(x.who))}</button>
+  <button type="button" class="btn line block" id="berm">Ta ${esc(mname(x.who))} ut av babysiden</button><p class="muted small" style="margin:-4px 0 0">${esc(mname(x.who))} blir i familien som før.</p>
   ${noLogin&&own?`<button type="button" class="btn ghost block" id="bermm">Fjern ${esc(mname(x.who))} helt fra familien</button>`:''}</form>`,()=>{
     $('#bef2').onsubmit=async e=>{e.preventDefault();const n=$('#ben').value.trim().slice(0,24),b=$('#beb').value;if(!n||!b)return;closeSheet();
       if(m&&n!==m.name)await safe(Back.updateMember(m.id,{name:n,color:m.color}));const y=babyOf(x.who);if(y&&b!==y.birth)await safe(saveItem(y.id,Object.assign({},y,{birth:b,at:Date.now()})));toast('Lagret')};
-    $('#berm').onclick=()=>sheet(`<h2>Fjerne babysiden?</h2><p class="muted">Fødselsdato, vekst, vaksiner og utvikling for ${esc(mname(x.who))} slettes. ${esc(mname(x.who))} blir fortsatt i familien.</p><div class="row" style="gap:8px;margin-top:10px"><button class="btn line" id="bno" style="flex:1">Avbryt</button><button class="btn" id="byes" style="flex:1">Fjern</button></div>`,()=>{
-      $('#bno').onclick=closeSheet;$('#byes').onclick=async()=>{closeSheet();await safe(removeItem(x.id));blogs(x.who).forEach(e=>removeItem(e.id).catch(()=>{}));S.bwho=null;toast('Babysiden er fjernet')}});
+    $('#berm').onclick=()=>sheet(`<h2>Ta ${esc(mname(x.who))} ut av babysiden?</h2><p class="muted">${esc(mname(x.who))} blir i familien. Det som er logget på babysiden (mat, søvn, vekst, vaksiner og utvikling), slettes.</p><div class="row" style="gap:8px;margin-top:10px"><button class="btn line" id="bno" style="flex:1">Avbryt</button><button class="btn" id="byes" style="flex:1">Ta ut</button></div>`,()=>{
+      $('#bno').onclick=closeSheet;$('#byes').onclick=async()=>{closeSheet();await safe(removeItem(x.id));blogs(x.who).forEach(e=>removeItem(e.id).catch(()=>{}));S.bwho=null;toast(mname(x.who)+' er tatt ut av babysiden')}});
     const mm=$('#bermm');if(mm)mm.onclick=async()=>{await safe(removeItem(x.id));blogs(x.who).forEach(e=>removeItem(e.id).catch(()=>{}));removeMemberSheet(x.who)}})}
