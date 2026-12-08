@@ -721,7 +721,7 @@ function bindTip(el){el.querySelectorAll('[data-tipy]').forEach(b=>b.onclick=asy
   el.querySelectorAll('[data-tipn]').forEach(b=>b.onclick=()=>{ls.set('sogni_tip_no',ls.get('sogni_tip_no',[]).concat(b.dataset.tipn));paint()})}
 /* ---------- Hjem: samlet i grupper (Barna, Kalender og skole, Hverdagen, Familien, Innstillinger) ---------- */
 const HGROUPS=[
-  {k:'barna',name:'Barna',ic:'👧',desc:'Baby, rutiner, lekser, ukepenger, skjermtid, to hjem og barnas app',items:['baby','rutiner','oppgaver','lekser','utstyr','skjerm','tohjem','barnapp']},
+  {k:'barna',name:'Barna',ic:'👧👦',desc:'Baby, rutiner, lekser, ukepenger, skjermtid, to hjem og barnas app',items:['baby','rutiner','oppgaver','lekser','utstyr','skjerm','tohjem','barnapp']},
   {k:'kalender',name:'Kalender og skole',ic:'📅',desc:'Skoleruta, Spond, bursdager, kjøreliste, jobb og reiser',items:['skole','kalendere','bursdager','kjoring','turnus']},
   {k:'hverdag',name:'Hverdagen',ic:'🧾',desc:'Frister og betalinger og ønskelister',items:['frister','onsker']},
   {k:'familien',name:'Familien',ic:'👨‍👩‍👧',desc:'Hvem som er med, familiekort og turer',items:['familie','info','turer']},
@@ -771,7 +771,7 @@ function hjemGroups(el){const gk=S.hub&&S.hub.slice(2),g=HGROUPS.find(x=>x.k===g
   const card=k=>{const i=hubInfo(k);return `<button class="card hub" data-hub="${k}"><span class="hi">${HI[i[0]]}</span><span class="tx"><b>${i[1]}</b><small>${i[2]}</small></span><span class="go" aria-hidden="true">›</span></button>`};
   if(!g){const ms=S.fam.members;
     el.innerHTML=`<div class="sechead"><div><h2>Hjem</h2></div></div>
-    <div class="hgrid">${HGROUPS.filter(x=>x.k!=='innst'&&x.items.some(hubOn)).map(x=>{const sm=groupSum(x);return `<button class="card hgrp" data-grp="${x.k}"><span class="gi" aria-hidden="true">${x.ic}</span><b>${x.name}</b><small class="gin">${grpInside(x)}</small>${sm.length?`<span class="gs">${sm.map(t=>`<span>${t}</span>`).join('')}</span>`:''}</button>`}).join('')}</div>
+    <div class="hgrid">${HGROUPS.filter(x=>x.k!=='innst'&&x.items.some(hubOn)).map(x=>{const sm=groupSum(x);return `<button class="card hgrp" data-grp="${x.k}"><span class="gi${[...x.ic].length>1?' two':''}" aria-hidden="true">${x.ic}</span><b>${x.name}</b><small class="gin">${grpInside(x)}</small>${sm.length?`<span class="gs">${sm.map(t=>`<span>${t}</span>`).join('')}</span>`:''}</button>`}).join('')}</div>
     <button class="card hub" data-grp="innst" style="margin-top:12px"><span class="hi emo">⚙️</span><span class="tx"><b>Innstillinger</b><small>Endre det dere har lagt inn, varsler og abonnement</small></span><span class="go" aria-hidden="true">›</span></button>`;
     el.querySelectorAll('[data-grp]').forEach(b=>b.onclick=()=>{S.hub='g:'+b.dataset.grp;paint();window.scrollTo(0,0)});
     return}
