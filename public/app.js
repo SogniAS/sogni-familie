@@ -456,13 +456,13 @@ idag:{
 lister:{
   mount(el){const n=items('shop').filter(x=>!x.done).length,t=items('todo').filter(x=>!x.done).length;
     el.innerHTML=`<div class="sechead"><div><div class="eyebrow">Lister</div><h2>Familiens lister</h2></div></div>
-    <div class="seg seg3" role="tablist">${[['handle','Handleliste'],['gjore','Gjøremål'],['pakk','Pakkeliste'],['notater','Notater']].filter(([k])=>k!=='pakk'||featOn('pakk')||S.listSeg==='pakk').map(([k,l])=>`<button data-ls="${k}" aria-pressed="${S.listSeg===k}">${l}</button>`).join('')}</div><div id="lsub"></div>`;
+    <div class="seg seg3" role="tablist">${[['handle','Handleliste'],['gjore','Gjøremål'],['pakk','Pakkeliste'],['notater','Notater']].filter(([k])=>k!=='pakk'||featOn('pakk')||featOn('aarshjul')||S.listSeg==='pakk').map(([k,l])=>`<button data-ls="${k}" aria-pressed="${S.listSeg===k}">${l}</button>`).join('')}</div><div id="lsub"></div>`;
     el.querySelectorAll('[data-ls]').forEach(b=>b.onclick=()=>{S.listSeg=b.dataset.ls;setTab('lister')});
     VIEWS[S.listSeg].mount($('#lsub'))},
   paint(){VIEWS[S.listSeg].paint()}},
 pakk:{
-  mount(el){el.innerHTML=`<div class="chips" id="pchips" style="margin-bottom:12px"></div><div id="pbody"></div>`},
-  paint(){const lists=packLists();if(!lists.find(l=>l.id===S.pack))S.pack=lists.length?lists[0].id:null;
+  mount(el){el.innerHTML=`<div id="paar"></div><div class="chips" id="pchips" style="margin-bottom:12px"></div><div id="pbody"></div>`},
+  paint(){aarBox($('#paar'));const lists=packLists();if(!lists.find(l=>l.id===S.pack))S.pack=lists.length?lists[0].id:null;
     const sugg=Object.keys(PACK_TPL).filter(n=>!lists.some(l=>l.text.toLowerCase()===n.toLowerCase()));
     $('#pchips').innerHTML=lists.map(l=>`<button class="fchip" data-pl="${l.id}" aria-pressed="${l.id===S.pack}">${l.private?'🔒 ':''}${esc(l.text)}</button>`).join('')
       +sugg.map(n=>`<button class="fchip add" data-pt="${esc(n)}">+ ${esc(n)}</button>`).join('')+`<button class="fchip add" id="pnew">+ Ny pakkeliste</button>`;
@@ -510,7 +510,7 @@ hjem:{
       <p class="small" style="margin:0">Hent avtaler fra en kalenderfil, for eksempel fra skolen eller idrettslaget. For å sende en avtale til din egen kalender, trykker du ⋯ på avtalen og velger «Legg i Google-kalenderen».</p>
       <button class="btn line block" id="ics">Hent avtaler fra kalenderfil</button></div></div>`;bindFeeds();$('#ics').onclick=importCalSheet}
     else if(S.hub==='rutiner'){routPage(el,back)}
-    else if(S.hub==='aarshjul'){aarPage(el,back)}
+    else if(S.hub==='aarshjul'){S.hub=null;S.listSeg='pakk';setTab('lister');return}
     else if(S.hub==='varsler'){pushPage(el,back)}
     else if(S.hub==='turnus'){jobPage(el,back)}
     else if(S.hub==='onsker'){wishPage(el,back)}
@@ -664,7 +664,7 @@ const FEATS=[['frister','💳','Frister og betalinger','SFO, påmeldinger og reg
   ['onsker','🎁','Ønskelister','Hver sin liste, uten å røpe hvem som kjøper',0,'Vil du lage ønskelister til jul og bursdager?'],
   ['info','🪪','Familiekort og husk-datoer','Lege, størrelser, allergier, pass og garantier',0,'Vil du samle lege, størrelser og allergier på ett sted?'],
   ['turnus','🕐','Jobb og reiser','Arbeidstider, vakter og når noen er bortreist',0,'Jobber dere ulike tider, eller reiser noen mye i jobben? Legg det inn, så ser alle det.'],
-  ['aarshjul','🗓️','Årshjulet','Huskelister for dekkskift, jul og 17. mai',0,'Vil du få huskelister for dekkskift, jul og skolestart?'],
+  ['aarshjul','🗓️','Årshjulet','Huskelister for dekkskift, jul og 17. mai (øverst i pakkelister)',0,'Vil du få huskelister for dekkskift, jul og skolestart?'],
   ['pakk','⛵','Hytte og båt','Pakkelister dere krysser av',0,'Vil du prøve pakkelister til hytta eller ferien?'],
   ['kjoring','🚗','Kjøreliste','Del kjøringen til trening med andre familier',0,'Vil du dele kjøringen til trening med andre foreldre?'],
   ['skjerm','📵','Skjermtid','Enkle regler og tid per barn',0,'Vil du lage enkle skjermregler sammen med barna?']];
@@ -702,13 +702,13 @@ function tipNow(){const c=appCfg();if(!c||!c.feats||Date.now()-(c.at||0)<2*864e5
   const f=FEATS.find(f=>!featOn(f[0])&&!no.includes(f[0]));if(!f)return null;ls.set('sogni_tip',{k:f[0],day:today,at:Date.now()});return f}
 function tipCard(){const f=tipNow();return f?`<div class="card tip" style="margin-top:12px;gap:8px"><span class="eyebrow">💡 Tips</span><b>${f[5]}</b><span class="small muted">${f[3]}.</span>
   <div class="row" style="gap:8px"><button class="btn sm" data-tipy="${f[0]}">Ja, prøv</button><button class="btn sm ghost" data-tipn="${f[0]}">Nei takk</button></div></div>`:''}
-function bindTip(el){el.querySelectorAll('[data-tipy]').forEach(b=>b.onclick=async()=>{const k=b.dataset.tipy;await safe(saveFeats({[k]:true}));if(k==='pakk'){S.listSeg='pakk';setTab('lister')}else{S.hub=k;setTab('hjem')}});
+function bindTip(el){el.querySelectorAll('[data-tipy]').forEach(b=>b.onclick=async()=>{const k=b.dataset.tipy;await safe(saveFeats({[k]:true}));if(k==='pakk'||k==='aarshjul'){S.listSeg='pakk';setTab('lister')}else{S.hub=k;setTab('hjem')}});
   el.querySelectorAll('[data-tipn]').forEach(b=>b.onclick=()=>{ls.set('sogni_tip_no',ls.get('sogni_tip_no',[]).concat(b.dataset.tipn));paint()})}
 /* ---------- Hjem: samlet i grupper (Barna, Kalender og skole, Hverdagen, Familien, Innstillinger) ---------- */
 const HGROUPS=[
   {k:'barna',name:'Barna',ic:'👧',desc:'Rutiner, lekser, ukepenger, skjermtid, to hjem og barnas app',items:['rutiner','oppgaver','lekser','utstyr','skjerm','tohjem','barnapp']},
   {k:'kalender',name:'Kalender og skole',ic:'📅',desc:'Skoleruta, Spond, bursdager, kjøreliste, jobb og reiser',items:['skole','kalendere','bursdager','kjoring','turnus']},
-  {k:'hverdag',name:'Hverdagen',ic:'🧾',desc:'Frister og betalinger, huskelister, pakkelister og ønsker',items:['frister','aarshjul','pakk','onsker']},
+  {k:'hverdag',name:'Hverdagen',ic:'🧾',desc:'Frister og betalinger, pakkelister og ønsker',items:['frister','pakk','onsker']},
   {k:'familien',name:'Familien',ic:'👨‍👩‍👧',desc:'Hvem som er med, invitasjoner og familiekort',items:['familie','info']},
   {k:'innst',name:'Innstillinger',ic:'⚙️',desc:'Varsler, hva dere bruker og abonnement',items:['varsler','abonnement']}];
 const hubOn=k=>['familie','varsler','abonnement'].includes(k)||featOn(k);
@@ -1084,6 +1084,13 @@ const seasonNow=k=>AARSHJUL.filter(s=>s[0]!=='matpakke'&&inSeason(s[2],s[3],k));
 function useSeason(id){const s=AARSHJUL.find(x=>x[0]===id);const have=packLists().find(l=>l.text===s[1]);
   if(have){S.pack=have.id;S.listSeg='pakk';setTab('lister');return}
   newPack(s[1],s[5]).then(()=>{S.listSeg='pakk';setTab('lister')})}
+function aarBox(el){if(!el)return;if(!featOn('aarshjul')){el.innerHTML='';return}const k=ymd(new Date());
+  const l=AARSHJUL.slice().sort((a,b)=>(inSeason(b[2],b[3],k)&&b[0]!=='matpakke')-(inSeason(a[2],a[3],k)&&a[0]!=='matpakke'));
+  el.innerHTML=`<div class="card" style="padding:10px 12px;margin-bottom:14px"><div class="lab" style="margin:0 0 6px"><span>🗓️ Årshjulet</span><button class="lnk" id="aarx" aria-label="Skjul årshjulet">Skjul</button></div>
+  <p class="muted small" style="margin:0 0 8px">Ferdige huskelister for det som kommer hvert år. Trykk for å lage en liste.</p>
+  <div class="chips">${l.map(s=>`<button class="fchip" data-sea="${s[0]}">${s[4]} ${s[1]}${inSeason(s[2],s[3],k)&&s[0]!=='matpakke'?' · nå':''}</button>`).join('')}</div></div>`;
+  el.querySelectorAll('[data-sea]').forEach(b=>b.onclick=()=>useSeason(b.dataset.sea));
+  $('#aarx').onclick=async()=>{await safe(saveFeats({aarshjul:false}));toast('Årshjulet er skjult. Du kan slå det på igjen under Hjem → Innstillinger.');aarBox(el)}}
 function aarPage(el,back){const k=ymd(new Date());
   el.innerHTML=back+`<div class="sechead"><div><div class="eyebrow">Hjem</div><h2>Årshjulet</h2></div></div>
   <p class="muted" style="margin:-4px 0 12px">Ferdige huskelister for det som kommer hvert år i Norge. De dukker opp på I dag når det er tid for dem.</p>
