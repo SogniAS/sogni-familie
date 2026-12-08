@@ -406,3 +406,23 @@ a.btn{display:block;text-align:center;text-decoration:none}
 .bq{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .bq .btn{padding:12px 8px;font-size:15px}
 .bq .btn:last-child:nth-child(odd){grid-column:1/-1}
+/* Baby: helse, mat, dagbok, nattmodus */
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.grid3>div{display:flex;flex-direction:column;gap:2px}
+.dvd{width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;border:1px solid var(--line);color:var(--muted)}
+.dvd.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.fchip.fd-ok{border-color:#5b8a5b}
+.fchip.fd-mild{border-color:#c79a3a;background:rgba(199,154,58,.12)}
+.fchip.fd-reak{border-color:#b3261e;background:rgba(179,38,30,.12)}
+.dcard{display:flex;flex-direction:column;gap:8px;text-align:left;width:100%;margin-top:12px;font:inherit;color:inherit;cursor:pointer}
+.dcard img{width:100%;max-height:320px;object-fit:cover;border-radius:12px}
+#bnight{position:fixed;inset:0;z-index:45;background:#000;color:#a5584a;padding:calc(24px + env(safe-area-inset-top,0px)) 18px 24px;overflow:auto}
+#bnight .nclock{font-size:56px;text-align:center;font-weight:300;letter-spacing:2px;color:#7a3a30}
+#bnight .nname{text-align:center;margin-bottom:16px;color:#8a4438}
+#bnight .btn{background:#140806;color:#c0634f;border:1px solid #3a1812;box-shadow:none}
+#bnight .btn:not(.line):not(.ghost){background:#2a0f0a;border-color:#5a2218}
+#bnight .muted,#bnight p{color:#7a3a30}
+#bnight .bq .btn{padding:18px 8px;font-size:17px}
+body.nightmode .sheetwrap .sheet{filter:brightness(.55) sepia(.6)}
+#bnight [data-bq^="diaper"]{display:none}
+body.nightmode .toast{background:#2a0f0a;color:#c0634f}

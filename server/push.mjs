@@ -75,10 +75,28 @@ export function gearFor(data, k, names = {}) {
     return r ? [{ ev: e, who: names[e.who] || '', items: r.items }] : [];
   });
 }
+// Baby: D-vitamin ikke gitt i dag (kveld), helsestasjon/vaksine om 7 dager eller i dag (morgen)
+const babyNotes = data => data.filter(x => x.type === 'note' && x.kind === 'baby' && x.birth);
+export function dvitMissing(data, today, names = {}) {
+  return babyNotes(data).filter(x => x.dvit !== false && !data.some(b => b.type === 'note' && b.kind === 'blog' && b.t === 'dvit' && b.who === x.who && b.d === today)).map(x => `☀️ D-vitamin til ${names[x.who] || 'babyen'} er ikke krysset av i dag`);
+}
+const BHS = [['hb', 'Hjemmebesøk', { d: 10 }], ['4u', '4 uker', { w: 4 }], ['6u', '6 uker', { w: 6 }], ['2m', '2 måneder', { m: 2 }], ['3m', '3 måneder', { m: 3 }], ['4m', '4 måneder', { m: 4 }], ['5m', '5 måneder', { m: 5 }], ['6m', '6 måneder', { m: 6 }], ['8m', '8 måneder', { m: 8 }], ['10m', '10 måneder', { m: 10 }], ['12m', '1 år', { m: 12 }], ['15m', '15 måneder', { m: 15 }], ['18m', '17–18 måneder', { m: 17 }], ['2a', '2 år', { m: 24 }]];
+const BVX = [['v6u', '6 uker', { w: 6 }], ['v3m', '3 måneder', { m: 3 }], ['v5m', '5 måneder', { m: 5 }], ['v12m', '12 måneder', { m: 12 }], ['v15m', '15 måneder', { m: 15 }]];
+export function ageDue(birth, a) { if (a.d) return addDays(birth, a.d); if (a.w) return addDays(birth, a.w * 7);
+  const b = parse(birth), d = new Date(Date.UTC(b.getUTCFullYear(), b.getUTCMonth() + a.m, 1)), last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate(); d.setUTCDate(Math.min(b.getUTCDate(), last)); return ymd(d); }
+export function babyDueLines(data, today, names = {}) {
+  const out = [];
+  babyNotes(data).forEach(x => { const n = names[x.who] || 'babyen';
+    BHS.forEach(h => { if ((x.hs || {})[h[0]]) return; const d = daysTo(ageDue(x.birth, h[2]), today); if (d === 7) out.push(`🩺 ${n}: ${h[0] === 'hb' ? 'hjemmebesøk fra helsestasjonen' : 'kontroll ved ' + h[1] + ' på helsestasjonen'} om en uke. Har dere time?`); });
+    BVX.forEach(v => { if ((x.vax || {})[v[0]]) return; const d = daysTo(ageDue(x.birth, v[2]), today); if (d === 7 || d === 0) out.push(`💉 ${n}: vaksine ${v[1]} ${d === 0 ? 'er nå' : 'om en uke'}`); });
+  });
+  return out;
+}
 export function eveningText(data, mid, today, names = {}) {
-  const tm = addDays(today, 1), l = gearFor(data, tm, names);
-  if (!l.length) return null;
-  return { title: 'Husk til i morgen 🎒', body: l.slice(0, 5).map(o => `${o.who ? o.who + ', ' : ''}${o.ev.text}: ${o.items.join(', ')}`).join('\n'), url: '/?utstyr=1' };
+  const tm = addDays(today, 1), l = gearFor(data, tm, names), dv = dvitMissing(data, today, names);
+  if (!l.length && !dv.length) return null;
+  const body = l.slice(0, 5).map(o => `${o.who ? o.who + ', ' : ''}${o.ev.text}: ${o.items.join(', ')}`).concat(dv).join('\n');
+  return { title: l.length ? 'Husk til i morgen 🎒' : 'Husk D-vitamin ☀️', body, url: l.length ? '/?utstyr=1' : '/' };
 }
 const mine = (x, mid) => !x.who || x.who === 'alle' || x.who === mid || (x.private && x.owner === mid);
 
@@ -92,6 +110,7 @@ export function morningText(data, mid, today, recipes = [], names = {}) {
   const lines = [];
   bd.forEach(b => lines.push(`🎂 ${b.text} har bursdag i dag!`));
   reminderLines(data, mid, today, names).forEach(l => lines.push(l));
+  babyDueLines(data, today, names).forEach(l => lines.push(l));
   swapLines(data, today, names).forEach(l => lines.push(l));
   data.filter(x => x.type === 'event' && x.school && !mine(x, mid) && occurs(x, today)).forEach(x => lines.push(`🏫 ${names[x.who] ? names[x.who] + ': ' : ''}${x.text}`));
   ev.slice(0, 4).forEach(x => lines.push(`${x.school ? '🏫 ' : ''}${x.time ? x.time + ' ' : ''}${x.text}`));

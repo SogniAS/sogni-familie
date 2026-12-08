@@ -671,7 +671,7 @@ const FEATS=[['frister','💳','Frister og betalinger','SFO, påmeldinger og reg
   ['pakk','⛵','Hytte og båt','Pakkelister dere krysser av',0,'Vil du prøve pakkelister til hytta eller ferien?'],
   ['kjoring','🚗','Kjøreliste','Del kjøringen til trening med andre familier',0,'Vil du dele kjøringen til trening med andre foreldre?'],
   ['skjerm','📵','Skjermtid','Enkle regler og tid per barn',0,'Vil du lage enkle skjermregler sammen med barna?'],
-  ['baby','👶','Baby (0–2 år)','Amming, mat, søvn, utviklingstrinn og permisjon',0,'Har dere en baby? Logg amming og søvn sammen.']];
+  ['baby','👶','Baby (0–2 år)','Amming, søvn, bleier, helsestasjon, vaksiner, ny mat, dagbok og permisjon',0,'Har dere en baby? Logg amming og søvn sammen.']];
 const appCfg=()=>findItem('appcfg');
 const featOn=k=>{const c=appCfg();return !c||!c.feats||c.feats[k]!==false};
 async function saveFeats(feats){const c=appCfg()||{type:'note',kind:'appcfg',text:'Valgte funksjoner',feats:{},at:Date.now()};
@@ -723,7 +723,7 @@ function hubInfo(k){const c=schoolCfg(),kd=c&&SR[c.kommune],n=S.fam.members.leng
     lekser:['book','Lekser',(()=>{const n=homework().filter(x=>!x.done).length;return n?`${n} ${n===1?'lekse':'lekser'} som ikke er ferdig`:'Barna ser og krysser av leksene sine'})()],
     utstyr:['bag','Hva trengs i morgen?','Utstyr til svømming, gym og trening'],
     skjerm:['phone','Skjermtid','Enkle regler og tid per barn'],
-    baby:['baby','Baby (0–2 år)',babies().length?babies().map(x=>esc(mname(x.who))+' · '+esc(ageTxt(x.birth))).join(' · '):'Amming, mat, søvn, utvikling og permisjon'],
+    baby:['baby','Baby (0–2 år)',babies().length?babies().map(x=>esc(mname(x.who))+' · '+esc(ageTxt(x.birth))).join(' · '):'Amming, søvn, bleier, helse, dagbok og permisjon'],
     tohjem:['home2','To hjem',homesAll().length?homesAll().map(x=>`${esc(mname(x.who))} hos ${esc(homeOf(x,ymd(new Date())).at)}`).join(' · '):'Hvilken uke barna bor hvor'],
     barnapp:['phone','Barnas app','En enkel app på barnas mobil. Dere velger hva de ser'],
     skole:['bag','Skoleruta',kd?esc(kd.name)+' · ferier og fridager':'Velg kommune, så vises skolefri i kalenderen'],
@@ -944,7 +944,7 @@ function pushPage(el,back){const p=myPush()||{},head=`<div class="sechead"><div>
   el.innerHTML=back+head+`<p class="muted" style="margin:-4px 0 12px">Varslene kommer bare på denne telefonen. Hver i familien slår dem på hos seg.</p><div class="stack">
     ${row('prem','🔔 Påminnelser før avtaler','Når en avtale har «påminn meg», for eksempel 30 min før. Kommer selv om appen er lukket',p.sub&&p.remind!==false)}
     ${row('pmorn','☀️ God morgen','Rundt kl. 7: dagens avtaler, frister, bursdager og middag',p.morning)}
-    ${row('peve','🎒 Husk til i morgen','Kl. 20: utstyr barna trenger til trening og svømming i morgen',p.evening)}
+    ${row('peve','🎒 Husk til i morgen','Kl. 20: utstyr barna trenger i morgen, og D-vitamin til babyen hvis det ikke er gitt',p.evening)}
     ${row('psun','🗓️ Uka som kommer','Søndag rundt kl. 18: hvor travel uka blir',p.sunday)}
     ${row('pmsg','💬 Meldinger om barna','Med en gang når den andre forelderen skriver eller legger inn en avtale',p.msgs)}
     ${Notification.permission==='denied'?`<p class="small" style="margin:0;color:var(--accent)">Varsler er blokkert for SOGNI. Gå til Innstillinger på telefonen → Apper → SOGNI (eller nettleseren) → Varsler, og slå dem på.</p>`:''}</div>`;
