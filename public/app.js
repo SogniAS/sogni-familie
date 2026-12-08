@@ -749,7 +749,7 @@ function groupSum(g){const k=ymd(new Date()),out=[];
 function hjemGroups(el){const gk=S.hub&&S.hub.slice(2),g=HGROUPS.find(x=>x.k===gk);
   const card=k=>{const i=hubInfo(k);return `<button class="card hub" data-hub="${k}"><span class="hi">${HI[i[0]]}</span><span class="tx"><b>${i[1]}</b><small>${i[2]}</small></span><span class="go" aria-hidden="true">›</span></button>`};
   if(!g){const ms=S.fam.members;
-    el.innerHTML=`<div class="sechead"><div><div class="eyebrow">Hjem</div><h2>${esc(S.fam.name)}</h2></div></div>
+    el.innerHTML=`<div class="sechead"><div><h2>Hjem</h2></div></div>
     <div class="hgrid">${HGROUPS.filter(x=>x.k!=='innst'&&x.items.some(hubOn)).map(x=>{const sm=groupSum(x);return `<button class="card hgrp" data-grp="${x.k}"><span class="gi" aria-hidden="true">${x.ic}</span><b>${x.name}</b>${sm.length?`<span class="gs">${sm.map(t=>`<span>${t}</span>`).join('')}</span>`:`<small>${x.desc}</small>`}</button>`}).join('')}</div>
     <button class="card hub" data-grp="innst" style="margin-top:12px"><span class="hi emo">⚙️</span><span class="tx"><b>Innstillinger</b><small>Varsler, hva dere bruker og abonnement</small></span><span class="go" aria-hidden="true">›</span></button>`;
     el.querySelectorAll('[data-grp]').forEach(b=>b.onclick=()=>{S.hub='g:'+b.dataset.grp;paint();window.scrollTo(0,0)});
