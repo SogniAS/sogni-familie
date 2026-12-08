@@ -325,7 +325,7 @@ uke:{
     $('#wstrip').querySelectorAll('[data-sel]').forEach(b=>b.onclick=()=>{S.selDay=b.dataset.sel;VIEWS.uke.paint()});if(S.cal==='dag'){$('#wstrip').innerHTML='';$('#calm').innerHTML=''}
     $('#days').innerHTML=W.map((d,i)=>{const k=ymd(d);if(k!==S.selDay)return '';const e=ev.filter(x=>occurs(x,k)).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));const t=td.filter(x=>x.date===k);const din=dn.find(x=>x.date===k);
       return `<section class="day ${k===today?'today':''}"><button class="dayhead" data-add="${k}" aria-label="Legg til på ${DAYS[i]} ${d.getDate()}."><span><h3 style="${holidays(d.getFullYear())[k]?'color:var(--rose)':''}">${DAYS[i]}</h3>${holidays(d.getFullYear())[k]?`<span class="small" style="color:var(--rose);font-weight:700">${holidays(d.getFullYear())[k]}</span>`:''}${(()=>{const sd=schoolDay(k);return sd&&!holidays(d.getFullYear())[k]?`<span class="small sklabel">🎒 ${esc(sd.name)}</span>`:''})()}</span><span class="row" style="gap:10px"><span class="daydate ${i===6||holidays(d.getFullYear())[k]?'red':''}">${k===today?'I dag · ':''}${shortDate(d)}</span><span class="plus" aria-hidden="true">+</span></span></button><div class="daybody">
-      ${shiftsOn(k).map(o=>`<div class="dinnerline">${shiftTxt(o)}</div>`).join('')}${homesOn(k).map(o=>`<div class="dinnerline">🏠 ${esc(mname(o.x.who))} hos <b>${esc(o.h.at)}</b></div>`).join('')}${bdayOn(k).map(b=>`<div class="dinnerline bdl">${bdayTxt(b,k)}</div>`).join('')}${din?`<div class="dinnerline">Middag <b>${esc(dinnerTitle(din))}</b></div>`:''}
+      ${jobLines(k).map(t=>`<div class="dinnerline">${t}</div>`).join('')}${homesOn(k).map(o=>`<div class="dinnerline">🏠 ${esc(mname(o.x.who))} hos <b>${esc(o.h.at)}</b></div>`).join('')}${bdayOn(k).map(b=>`<div class="dinnerline bdl">${bdayTxt(b,k)}</div>`).join('')}${din?`<div class="dinnerline">Middag <b>${esc(dinnerTitle(din))}</b></div>`:''}
       ${e.map(x=>`<div class="ev evcol" ${evStyle(x)}><span class="time">${esc(x.time||'')}</span><span class="txt">${evName(x,k)}${cmtBadge(x)}${x.repeat||x.remind||x.src?`<span class="muted small" style="display:block">${[x.src?'⇣ '+esc(x.srcName||'Kalender'):'',x.place?esc(x.place):'',x.repeat?'↻ '+repeatLabel(x):'',x.remind?'🔔 '+REMIND[x.remind]:''].filter(Boolean).join(' · ')}</span>`:''}</span>${(x.private?(x.vis==='opptatt'?workChip:privChip):chip(x.who))}<button class="x" data-ev="${x.id}" data-k="${k}" aria-label="Endre ${esc(x.text)}">⋯</button></div>`).join('')}
       ${t.map(x=>`<div class="ev ${x.done?'done':''}"><input type="checkbox" class="check" data-todo="${x.id}" ${x.done?'checked':''} aria-label="${esc(x.text)}" style="width:22px;height:22px"><span class="txt" style="${x.done?'text-decoration:line-through;color:var(--soft)':''}">${esc(x.text)}</span>${(x.private?(x.vis==='opptatt'?workChip:privChip):chip(x.who))}</div>`).join('')}
       <button class="addday" data-add="${k}">+ Legg til</button></div></section>`}).join('');
@@ -428,7 +428,7 @@ idag:{
     ${featOn('utstyr')?gearCard():''}
     ${featOn('lekser')&&hwSoon.length?`<section class="sec"><div class="lab"><span>Lekser til i morgen</span><button class="lnk" id="thw2">Alle</button></div><div class="card" style="padding:4px 14px"><div class="list">${hwSoon.map(x=>`<div class="item"><input type="checkbox" class="check" data-thw="${x.id}" aria-label="${esc(x.text)}"><div class="txt"><div class="main">${x.subj?`<b>${esc(x.subj)}:</b> `:''}${esc(x.text)}</div><div class="meta">${esc(mname(x.who))}</div></div></div>`).join('')}</div></div></section>`:''}
     ${tipCard()}
-    ${featOn('turnus')&&shiftsOn(k).length?`<section class="sec"><div class="card" style="gap:4px">${shiftsOn(k).map(o=>`<span>${shiftTxt(o)}</span>`).join('')}</div></section>`:''}
+    ${jobLines(k).length?`<section class="sec"><div class="lab"><span>Jobb og reiser</span><button class="lnk" id="tjob">Endre</button></div><div class="card" style="gap:4px">${jobLines(k).map(t=>`<span>${t}</span>`).join('')}</div></section>`:''}
     ${featOn('bursdager')?(()=>{const l=bdays().map(x=>[x,nextBday(x,k)]).filter(([,n])=>n.days<=14).sort((a,b)=>a[1].days-b[1].days);return l.length?`<section class="sec"><div class="lab"><span>Bursdager</span></div><div class="stack">${l.map(([x,n])=>`<button class="card bday" data-hb="1"><span class="cd"><b>${n.days===0?'🎉':n.days}</b><small>${n.days===0?'i dag':n.days===1?'dag':'dager'}</small></span><span class="tx"><b>${esc(x.text)}${n.age!=null?` fyller ${n.age}`:''}</b><small>${parseYmd(n.k).getDate()}. ${MONTHS[parseYmd(n.k).getMonth()]} · ${daysTxt(n.days)}</small></span></button>`).join('')}</div></section>`:''})():''}
     ${!featOn('aarshjul')?'':seasonNow(k).map(se=>`<button class="card hub" data-sea="${se[0]}" style="margin-top:12px"><span class="hi emo">${se[4]}</span><span class="tx"><b>Snart tid for ${se[1].toLowerCase()}</b><small>Trykk for en ferdig huskeliste</small></span><span class="go">›</span></button>`).join('')}
     <section class="sec mini">
@@ -446,7 +446,7 @@ idag:{
     el.querySelectorAll('[data-todo]').forEach(c=>c.onchange=()=>toggleTodo(c.dataset.todo,c.checked));
     $('#tdin').onclick=()=>{if(!din)pickDinner(k);else if(rk!=null&&r)recipeSheet(rk,k);else customDinnerSheet(din)};
     $('#tnew').onclick=()=>eventSheet(k);{const a=$('#ths');if(a)a.onclick=homeScreenSheet;const x=$('#thsx');if(x)x.onclick=()=>{ls.set('sogni_hs_off',true);paint()}}const ti=$('#tinv');if(ti)ti.onclick=shareInvite;bindTake(el);el.querySelectorAll('[data-goc]').forEach(b=>b.onclick=()=>{S.hub='tohjem';S.hchild=b.dataset.goc;setTab('hjem')});el.querySelectorAll('[data-sea]').forEach(b=>b.onclick=()=>useSeason(b.dataset.sea));el.querySelectorAll('[data-hb]').forEach(b=>b.onclick=()=>{S.hub='bursdager';setTab('hjem')});
-    {const a=$('#tsk');if(a)a.onclick=()=>{S.hub='skole';setTab('hjem')}}[$('#thw'),$('#thw2')].forEach(b=>{if(b)b.onclick=()=>{S.hub='lekser';setTab('hjem')}});
+    {const a=$('#tsk');if(a)a.onclick=()=>{S.hub='skole';setTab('hjem')}}[$('#thw'),$('#thw2')].forEach(b=>{if(b)b.onclick=()=>{S.hub='lekser';setTab('hjem')}});{const j=$('#tjob');if(j)j.onclick=()=>{S.hub='turnus';setTab('hjem')}}
     el.querySelectorAll('[data-thw]').forEach(c=>c.onchange=()=>{const x=findItem(c.dataset.thw);if(x){safe(saveItem(x.id,Object.assign({},x,{done:true,at:Date.now()})));act(`krysset av leksen «${x.text}»`)}});
     bindTip(el);bindRemind(el);{const a=$('#tsimp');if(a)a.onclick=()=>wizard(3);const x=$('#tsimpx');if(x)x.onclick=()=>{ls.set('sogni_simp_off',true);paint()}}
     $('#tshop').onclick=()=>{S.listSeg='handle';setTab('lister')};
@@ -512,7 +512,7 @@ hjem:{
     else if(S.hub==='rutiner'){routPage(el,back)}
     else if(S.hub==='aarshjul'){aarPage(el,back)}
     else if(S.hub==='varsler'){pushPage(el,back)}
-    else if(S.hub==='turnus'){rotaPage(el,back)}
+    else if(S.hub==='turnus'){jobPage(el,back)}
     else if(S.hub==='onsker'){wishPage(el,back)}
     else if(S.hub==='info'){infoPage(el,back)}
     else if(S.hub==='tohjem'){homesPage(el,back)}
@@ -663,7 +663,7 @@ const FEATS=[['frister','💳','Frister og betalinger','SFO, påmeldinger og reg
   ['tohjem','🏠','To hjem','For barn som bor hos begge foreldrene',0,'Bor barna i to hjem? Prøv «To hjem».'],
   ['onsker','🎁','Ønskelister','Hver sin liste, uten å røpe hvem som kjøper',0,'Vil du lage ønskelister til jul og bursdager?'],
   ['info','🪪','Familiekort og husk-datoer','Lege, størrelser, allergier, pass og garantier',0,'Vil du samle lege, størrelser og allergier på ett sted?'],
-  ['turnus','🕐','Turnus','Vakter som gjentar seg',0,'Jobber noen turnus? Legg inn vaktene én gang.'],
+  ['turnus','🕐','Jobb og reiser','Arbeidstider, vakter og når noen er bortreist',0,'Jobber dere ulike tider, eller reiser noen mye i jobben? Legg det inn, så ser alle det.'],
   ['aarshjul','🗓️','Årshjulet','Huskelister for dekkskift, jul og 17. mai',0,'Vil du få huskelister for dekkskift, jul og skolestart?'],
   ['pakk','⛵','Hytte og båt','Pakkelister dere krysser av',0,'Vil du prøve pakkelister til hytta eller ferien?'],
   ['kjoring','🚗','Kjøreliste','Del kjøringen til trening med andre familier',0,'Vil du dele kjøringen til trening med andre foreldre?'],
@@ -684,8 +684,8 @@ function wizard(step){
       const used=S.fam.members.map(m=>m.color),color=COLORS.find(c=>!used.includes(c))||COLORS[S.fam.members.length%COLORS.length];
       await safe(Back.addMember(S.fid,{name:n.slice(0,24),color}));act(`la til ${n} i familien`);setTimeout(draw,600)};
     $('#wzi').onclick=shareInvite;$('#wz2').onclick=()=>wizard(2)})};draw();return}
-  const KIND={frister:'bill',utstyr:'gear',skjerm:'screen',rutiner:'routine',oppgaver:'chore',tohjem:'homes',onsker:'wish',info:'info',turnus:'rota',pakk:'pack',lekser:'homework',barnapp:'kidapp',bursdager:'bday'};
-  const used=k=>k==='kalendere'?S.feeds.length>0:k==='skole'?!!schoolCfg():KIND[k]?items('note').some(x=>x.kind===KIND[k]):false;
+  const KIND={frister:'bill',utstyr:'gear',skjerm:'screen',rutiner:'routine',oppgaver:'chore',tohjem:'homes',onsker:'wish',info:'info',turnus:['rota','work','trip'],pakk:'pack',lekser:'homework',barnapp:'kidapp',bursdager:'bday'};
+  const used=k=>k==='kalendere'?S.feeds.length>0:k==='skole'?!!schoolCfg():KIND[k]?items('note').some(x=>[].concat(KIND[k]).includes(x.kind)):false;
   const c=appCfg(),pre=k=>c&&c.feats?c.feats[k]!==false:!!(FEATS.find(f=>f[0]===k)||[])[4]||used(k);
   sheet(`${step===2?'<div class="eyebrow">Steg 2 av 2</div>':''}<h2>Hva vil dere ha hjelp med?</h2>
     <p class="muted small" style="margin:2px 0 12px">Kalender, middag, handleliste og gjøremål har dere alltid. Kryss av for det dere vil ha i tillegg. Resten skjules, og du kan slå det på igjen under Hjem.</p>
@@ -707,7 +707,7 @@ function bindTip(el){el.querySelectorAll('[data-tipy]').forEach(b=>b.onclick=asy
 /* ---------- Hjem: samlet i grupper (Barna, Kalender og skole, Hverdagen, Familien, Innstillinger) ---------- */
 const HGROUPS=[
   {k:'barna',name:'Barna',ic:'👧',desc:'Rutiner, lekser, ukepenger, skjermtid, to hjem og barnas app',items:['rutiner','oppgaver','lekser','utstyr','skjerm','tohjem','barnapp']},
-  {k:'kalender',name:'Kalender og skole',ic:'📅',desc:'Skoleruta, Spond, bursdager, kjøreliste og turnus',items:['skole','kalendere','bursdager','kjoring','turnus']},
+  {k:'kalender',name:'Kalender og skole',ic:'📅',desc:'Skoleruta, Spond, bursdager, kjøreliste, jobb og reiser',items:['skole','kalendere','bursdager','kjoring','turnus']},
   {k:'hverdag',name:'Hverdagen',ic:'🧾',desc:'Frister og betalinger, huskelister, pakkelister og ønsker',items:['frister','aarshjul','pakk','onsker']},
   {k:'familien',name:'Familien',ic:'👨‍👩‍👧',desc:'Hvem som er med, invitasjoner og familiekort',items:['familie','info']},
   {k:'innst',name:'Innstillinger',ic:'⚙️',desc:'Varsler, hva dere bruker og abonnement',items:['varsler','abonnement']}];
@@ -725,7 +725,7 @@ function hubInfo(k){const c=schoolCfg(),kd=c&&SR[c.kommune],n=S.fam.members.leng
     kalendere:['link','Spond og andre kalendere',S.feeds.length?`${S.feeds.length} koblet til · oppdateres av seg selv`:'Hent treninger og kamper automatisk'],
     bursdager:['cake','Bursdager og invitasjoner',(()=>{const l=bdays().map(x=>[x,nextBday(x)]).sort((a,b)=>a[1].days-b[1].days);return l.length?`Neste: ${esc(l[0][0].text)} ${daysTxt(l[0][1].days)}`:'Bursdager å huske, og invitasjoner med svarfrist'})()],
     kjoring:['car','Kjøreliste','Del kjøringen med andre familier'],
-    turnus:['clock','Turnus','Vakter som gjentar seg, opptil 12 uker'],
+    turnus:['clock','Jobb og reiser','Arbeidstider, reiser og turnus'],
     frister:['card','Frister og betalinger',(()=>{const l=bills().filter(x=>!x.paid);return l.length?`${l.length} ${l.length===1?'frist':'frister'} · neste ${dueTxt(daysTo(l[0].due))}`:'SFO, påmeldinger og regninger'})()],
     aarshjul:['wheel','Årshjulet','Huskelister for dekkskift, jul, 17. mai og skolestart'],
     pakk:['boat','Hytte og båt',(()=>{const n=packLists().length;return n?`${n} ${n===1?'pakkeliste':'pakkelister'}`:'Pakkelister dere krysser av før dere drar'})()],
@@ -742,6 +742,7 @@ function groupSum(g){const k=ymd(new Date()),out=[];
     if(featOn('utstyr')){const t=gearOn(addDays(k,1)).length;if(t)out.push(`🎒 ${t} å pakke til i morgen`)}}
   if(g.k==='kalender'){if(featOn('bursdager')){const l=bdays().map(x=>[x,nextBday(x)]).filter(([,n])=>n.days<=14).sort((a,b)=>a[1].days-b[1].days);if(l.length)out.push(`🎂 ${esc(l[0][0].text)} ${daysTxt(l[0][1].days)}`)}
     const sv=items('event').filter(x=>x.party&&!x.party.svar&&x.date>=k).length;if(sv)out.push(`🎈 ${sv} ${sv===1?'invitasjon':'invitasjoner'} å svare på`)}
+  if(g.k==='kalender'&&featOn('turnus'))tripsOn(k).forEach(x=>out.push(`🧳 ${esc(mname(x.who))} i ${esc(x.place||'reise')}`));
   if(g.k==='hverdag'&&featOn('frister')){const l=bills().filter(x=>!x.paid&&x.due&&daysTo(x.due)<=7);if(l.length)out.push(`💳 ${l.length} ${l.length===1?'frist':'frister'} denne uka`)}
   if(g.k==='familien'){const r=remindDates().length;if(r)out.push(`📌 ${r} ${r===1?'dato':'datoer'} å huske`)}
   return out.slice(0,3)}
@@ -970,29 +971,40 @@ function infoPage(el,back){const ms=S.fam.members;if(!S.iwho||!member(S.iwho))S.
     sheet(`<div class="eyebrow">${esc(m.name)}</div><h2>${l}</h2><form class="stack" id="inf" style="margin-top:10px"><textarea class="input" id="inv2" maxlength="300" rows="3" placeholder="${ph}">${esc(x[k]||'')}</textarea><button class="btn block">Lagre</button></form>`,()=>{
       $('#inf').onsubmit=async e=>{e.preventDefault();const cur=infoOf(who);try{await saveItem('info-'+who,Object.assign({},cur,{[k]:$('#inv2').value.trim(),by:S.mid,at:Date.now()}));closeSheet()}catch(er){toast('Ble ikke lagret. Notater og lister må slås på i lagringen først.')}}})})}
 /* ---------- turnus: notat 'rota-<mid>' kind:'rota' {who, start: mandag i uke 1, weeks, days:[kode per dag], t:{D,K,N}} ---------- */
-const SHIFT={'':['Fri',''],D:['Dag','☀️'],K:['Kveld','🌆'],N:['Natt','🌙'],L:['Lang','⏱️']};
+const SHIFT={'':['Fri',''],D:['Dag','☀️'],K:['Kveld','🌆'],N:['Natt','🌙'],L:['Lang','⏱️'],B:['Borte','🛢️']};
 const SHIFT_T={D:'07–15',K:'15–23',N:'23–07',L:'08–20'};
 const rotas=()=>items('note').filter(x=>x.kind==='rota'&&member(x.who)&&x.start);
-function shiftOn(x,k){const d=Math.floor((parseYmd(k)-parseYmd(x.start))/864e5);if(d<0)return '';const n=x.weeks*7;return (x.days||[])[d%n]||''}
+function shiftOn(x,k){const d=Math.floor((parseYmd(k)-parseYmd(x.start))/864e5);if(d<0)return '';const n=x.len||x.weeks*7;return (x.days||[])[d%n]||''}
 const shiftsOn=k=>rotas().map(x=>({x,c:shiftOn(x,k)})).filter(o=>o.c);
-const shiftTxt=(o)=>`${SHIFT[o.c][1]} ${esc(mname(o.x.who))}: ${SHIFT[o.c][0].toLowerCase()}vakt ${(o.x.t||SHIFT_T)[o.c]||''}`;
-function rotaPage(el,back){const ms=S.fam.members;if(!S.tw||!member(S.tw))S.tw=S.mid;const who=S.tw;
+const shiftTxt=(o)=>o.c==='B'?`🛢️ ${esc(mname(o.x.who))} er borte på jobb${o.x.place?' ('+esc(o.x.place)+')':''}`:`${SHIFT[o.c][1]} ${esc(mname(o.x.who))}: ${SHIFT[o.c][0].toLowerCase()}vakt ${(o.x.t||SHIFT_T)[o.c]||''}`;
+function rotaPage(el,back,head){const ms=S.fam.members;if(!S.tw||!member(S.tw))S.tw=S.mid;const who=S.tw;
   const cur=findItem('rota-'+who),x=cur?Object.assign({},cur,{days:(cur.days||[]).slice()}):{type:'note',kind:'rota',text:'Turnus',who,weeks:2,start:ymd(weekDays(0)[0]),days:[],t:Object.assign({},SHIFT_T)};
   while(x.days.length<x.weeks*7)x.days.push('');x.days=x.days.slice(0,x.weeks*7);
-  const draw=()=>{const ws=[...Array(x.weeks)].map((_,w)=>`<div class="rrow"><span class="rw">Uke ${w+1}</span>${[...Array(7)].map((_,d)=>{const c=x.days[w*7+d];return `<button type="button" class="rc ${c?'on':''}" data-rc="${w*7+d}" aria-label="Uke ${w+1} ${DAYS[d]}: ${SHIFT[c][0]}"><span>${c||'·'}</span></button>`}).join('')}</div>`).join('');
+  const draw=()=>{const ws=[...Array(x.weeks)].map((_,w)=>`<div class="rrow"><span class="rw">Uke ${w+1}</span>${[...Array(7)].map((_,d)=>{const c=x.days[w*7+d];const i=w*7+d;if(x.len&&i>=x.len)return '<span class="rc off"></span>';return `<button type="button" class="rc ${c?'on':''}" data-rc="${w*7+d}" aria-label="Uke ${w+1} ${DAYS[d]}: ${SHIFT[c][0]}"><span>${c||'·'}</span></button>`}).join('')}</div>`).join('');
     $('#rgrid').innerHTML=`<div class="rrow head"><span class="rw"></span>${'MTOTFLS'.split('').map(c=>`<span>${c}</span>`).join('')}</div>`+ws;
     $('#rgrid').querySelectorAll('[data-rc]').forEach(b=>b.onclick=()=>{const i=+b.dataset.rc,keys=Object.keys(SHIFT);x.days[i]=keys[(keys.indexOf(x.days[i])+1)%keys.length];draw()})};
-  el.innerHTML=back+`<div class="sechead"><div><div class="eyebrow">Hjem</div><h2>Turnus</h2></div></div>
+  el.innerHTML=back+(head||`<div class="sechead"><div><div class="eyebrow">Hjem</div><h2>Turnus</h2></div></div>`)+`
   <div class="chips" style="margin-bottom:12px">${ms.filter(m=>m.user_id).map(k=>`<button class="fchip" data-tw="${k.id}" aria-pressed="${k.id===who}"><span class="dot" style="background:${k.color}"></span>${esc(k.name)}</button>`).join('')}</div>
-  <p class="muted small" style="margin:0 0 10px">Trykk på dagene for å bytte mellom D (dag), K (kveld), N (natt), L (lang) og fri. Turnusen gjentas av seg selv og vises i kalenderen.</p>
+  <p class="muted small" style="margin:0 0 10px">For deg som har vakter som gjentar seg, for eksempel hver 2. eller 6. uke. Trykk på dagene for å bytte mellom D (dag), K (kveld), N (natt), L (lang), B (borte, f.eks. offshore) og fri. Turnusen gjentas av seg selv og vises i kalenderen.</p>
   <div class="grid2" style="margin-bottom:10px"><div class="field"><label for="rwk">Antall uker</label><select class="select" id="rwk">${[1,2,3,4,5,6,8,10,12].map(n=>`<option${n===x.weeks?' selected':''}>${n}</option>`).join('')}</select></div>
   <div class="field"><label for="rst">Uke 1 starter</label><input class="input" type="date" id="rst" value="${x.start}"></div></div>
+  <details class="help" style="margin-bottom:10px"${x.len?' open':''}><summary>Lag din egen rotasjon (f.eks. Nordsjøen)</summary>
+   <p class="muted small" style="margin:8px 0">Skriv hvor mange dager du er på jobb og hvor mange du har fri, så fyller appen ut turnusen. Du kan rette enkeltdager etterpå.</p>
+   <div class="chips" style="margin-bottom:8px">${[[14,28,'B','2 på / 4 fri'],[14,21,'B','2 på / 3 fri'],[14,14,'B','2 på / 2 fri'],[7,7,'D','1 uke på / 1 fri']].map(([a,b,c,t])=>`<button type="button" class="fchip" data-rp="${a},${b},${c}">${t}</button>`).join('')}</div>
+   <div class="grid2"><div class="field"><label for="ron">Dager på jobb</label><input class="input" id="ron" inputmode="numeric" maxlength="2" value="${x.on||14}"></div><div class="field"><label for="roff">Dager fri</label><input class="input" id="roff" inputmode="numeric" maxlength="2" value="${x.off||28}"></div></div>
+   <div class="grid2"><div class="field"><label for="rcode">Hva slags dager</label><select class="select" id="rcode">${['B','D','N','L','K'].map(c=>`<option value="${c}"${c===(x.code||'B')?' selected':''}>${c==='B'?'Borte hele døgnet':SHIFT[c][0]+'vakt'}</option>`).join('')}</select></div><div class="field"><label for="rpl">Hvor (valgfritt)</label><input class="input" id="rpl" maxlength="30" value="${esc(x.place||'')}" placeholder="F.eks. Troll A"></div></div>
+   <p class="muted small" style="margin:0 0 8px">Første arbeidsdag er datoen i «Uke 1 starter».</p>
+   <button type="button" class="btn line block" id="rgen">Lag turnusen</button></details>
   <div class="card" style="padding:10px;overflow-x:auto"><div id="rgrid"></div></div>
   <details class="help" style="margin-top:10px"><summary>Endre klokkeslett for vaktene</summary><div class="grid2" style="margin-top:8px">${['D','K','N','L'].map(c=>`<div class="field"><label for="rt${c}">${SHIFT[c][0]}</label><input class="input" id="rt${c}" maxlength="11" value="${esc((x.t||SHIFT_T)[c]||'')}"></div>`).join('')}</div></details>
   <div class="stack" style="margin-top:12px"><button class="btn block" id="rsave">Lagre turnus</button>${cur?'<button class="btn line block" id="rdel2">Slett turnus</button>':''}</div>`;
   draw();
   el.querySelectorAll('[data-tw]').forEach(b=>b.onclick=()=>{S.tw=b.dataset.tw;paint()});
-  $('#rwk').onchange=()=>{x.weeks=+$('#rwk').value;while(x.days.length<x.weeks*7)x.days.push('');x.days=x.days.slice(0,x.weeks*7);draw()};
+  $('#rwk').onchange=()=>{delete x.len;x.weeks=+$('#rwk').value;while(x.days.length<x.weeks*7)x.days.push('');x.days=x.days.slice(0,x.weeks*7);draw()};
+  el.querySelectorAll('[data-rp]').forEach(b=>b.onclick=()=>{const [a,o,c]=b.dataset.rp.split(',');$('#ron').value=a;$('#roff').value=o;$('#rcode').value=c});
+  $('#rgen').onclick=()=>{const on=Math.max(1,Math.min(84,parseInt($('#ron').value,10)||0)),off=Math.max(0,Math.min(84-on,parseInt($('#roff').value,10)||0)),c=$('#rcode').value;
+    x.len=on+off;x.on=on;x.off=off;x.code=c;x.place=$('#rpl').value.trim().slice(0,30);x.weeks=Math.ceil(x.len/7);x.days=[...Array(x.weeks*7)].map((_,i)=>i<on?c:'');
+    const sel=$('#rwk');if(![...sel.options].some(o=>+o.value===x.weeks))sel.insertAdjacentHTML('beforeend',`<option>${x.weeks}</option>`);sel.value=String(x.weeks);draw();toast(`${on} dager på, ${off} fri. Trykk «Lagre turnus».`)};
   $('#rsave').onclick=async()=>{x.start=$('#rst').value||x.start;x.t={};['D','K','N','L'].forEach(c=>x.t[c]=$('#rt'+c).value.trim());
     try{await saveItem('rota-'+who,Object.assign({},x,{by:S.mid,at:Date.now()}));toast('Turnusen er lagret');act('oppdaterte turnusen sin')}catch(e){toast('Ble ikke lagret. Notater og lister må slås på i lagringen først.')}};
   const dl=$('#rdel2');if(dl)dl.onclick=()=>safe(removeItem('rota-'+who))}

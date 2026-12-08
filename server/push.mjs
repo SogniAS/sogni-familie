@@ -48,6 +48,12 @@ export function dueDate(d, today) { if (!d || !/^\d{4}-\d\d-\d\d$/.test(d.d || '
 const daysTo = (k, today) => Math.round((parse(k) - parse(today)) / 864e5);
 export function reminderLines(data, mid, today, names = {}) {
   const out = [];
+  const clk = t => t ? String(t).replace(':', '.') : '';
+  data.filter(x => x.type === 'note' && x.kind === 'trip' && x.from && x.to && x.from <= today && x.to >= today && x.who !== mid).forEach(x => {
+    const n = names[x.who] || 'Noen', p = x.place || 'reise';
+    if (x.from === today) out.push(`✈️ ${n} reiser til ${p} i dag${x.ft ? ' kl. ' + clk(x.ft) : ''}`);
+    else if (x.to === today) out.push(`🏠 ${n} kommer hjem fra ${p} i dag${x.tt ? ' kl. ' + clk(x.tt) : ''}`);
+    else out.push(`🧳 ${n} er i ${p}`); });
   data.filter(x => x.type === 'note' && x.kind === 'bill' && !x.paid && x.due && (!x.who || x.who === 'alle' || x.who === mid)).forEach(b => {
     const n = daysTo(b.due, today); if (n === 0 || n === 1) out.push(`💳 ${b.text}${b.amount ? ' (' + b.amount + ' kr)' : ''} ${n === 0 ? 'har frist i dag' : 'har frist i morgen'}`);
     else if (n < 0 && n >= -3) out.push(`⚠️ ${b.text} skulle vært ordnet ${-n === 1 ? 'i går' : -n + ' dager siden'}`); });

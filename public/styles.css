@@ -388,3 +388,9 @@ a.btn{display:block;text-align:center;text-decoration:none}
 .kidrow{display:flex;gap:10px;overflow-x:auto;margin:0 0 14px;padding-bottom:2px;scrollbar-width:none}
 .kidc{flex:none;min-width:112px;align-items:center;text-align:center;gap:4px;padding:12px 10px}
 .kidc .avatar{width:42px;height:42px}.kidc b{color:var(--head)}.kidc small{font-size:12px;color:var(--muted)}
+/* Jobb og reiser */
+.wrow{display:grid;grid-template-columns:52px 1fr 10px 1fr 34px;gap:6px;align-items:center;margin:4px 0}
+.wrow .input{padding:8px 6px;min-width:0;font-size:15px}
+.wrow .wdn{font-size:13px;font-weight:700;color:var(--muted)}
+.wrow .wdn.on{color:var(--accent)}
+.rc.off{background:none;border:1px dashed var(--line)}
