@@ -41,13 +41,24 @@ function billRow(x){const n=x.due?daysTo(x.due):null;return `<div class="item ${
   <button class="txt plain" data-be="${x.id}" style="text-align:left"><div class="main">${esc(x.text)}${x.amount?` <b>${x.amount} kr</b>`:''}</div><div class="meta" style="${!x.paid&&n!=null&&n<=1?'color:var(--accent);font-weight:700':''}">${x.paid?'Ordnet':'Frist '+(n!=null&&Math.abs(n)<=7?dueTxt(n):longDate(x.due))}${x.who&&x.who!=='alle'?' · '+esc(mname(x.who)):''}</div></button></div>`}
 function bindBills(root){root.querySelectorAll('[data-bp]').forEach(c=>c.onchange=()=>payBill(c.dataset.bp,c.checked));root.querySelectorAll('[data-be]').forEach(b=>b.onclick=()=>billSheet(findItem(b.dataset.be)))}
 function billPage(el,back){const l=bills(),open=l.filter(x=>!x.paid),done=l.filter(x=>x.paid).slice(-8).reverse(),sum=open.reduce((a,x)=>a+(x.amount||0),0);
-  el.innerHTML=back+`<div class="sechead"><div><div class="eyebrow">Hjem</div><h2>Frister og betalinger</h2></div></div>
-  <p class="muted" style="margin:-4px 0 12px">Påmeldinger, SFO, regninger og annet som har en frist. Kryss av når det er ordnet.</p>
+  el.innerHTML=back+`<div class="sechead"><div><div class="eyebrow">Hjem</div><h2>Frister og datoer</h2></div></div>
+  <p class="muted" style="margin:-4px 0 12px">Påmeldinger, SFO, regninger og datoer dere må huske, som pass og garantier. Dere får beskjed i god tid.</p>
   <button class="btn block" id="bladd" style="margin-bottom:12px">+ Ny frist</button>
   ${sum?`<p class="small" style="margin:0 0 8px">Til sammen <b>${sum} kr</b> som ikke er betalt.</p>`:''}
   <div class="box" style="padding:4px 14px"><div class="list">${open.map(billRow).join('')||'<p class="empty" style="padding:12px 0">Ingen frister nå. 🎉</p>'}</div></div>
-  ${done.length?`<div class="eyebrow" style="margin:16px 0 6px">Ordnet</div><div class="box" style="padding:4px 14px"><div class="list">${done.map(billRow).join('')}</div></div>`:''}`;
-  $('#bladd').onclick=()=>billSheet();bindBills(el)}
+  ${done.length?`<div class="eyebrow" style="margin:16px 0 6px">Ordnet</div><div class="box" style="padding:4px 14px"><div class="list">${done.map(billRow).join('')}</div></div>`:''}
+  ${allDatesBox()}`;
+  $('#bladd').onclick=()=>billSheet();bindBills(el);bindAllDates()}
+// Husk-datoer for hele familien (lagres fortsatt i familiekortet til hver person: info-<mid>.dates)
+function allDatesBox(){const today=ymd(new Date()),l=[];items('note').filter(x=>x.kind==='info'&&member(x.who)).forEach(x=>(x.dates||[]).forEach((d,i)=>l.push({who:x.who,d,i,k:dateNext(d,today)})));
+  l.sort((a,b)=>(a.k||'9').localeCompare(b.k||'9'));
+  return `<div class="eyebrow" style="margin:18px 0 6px">Husk-datoer</div><p class="muted small" style="margin:0 0 8px">Pass, garantier, oppsigelser og årlig tannlege.</p>
+  <div class="box" style="padding:4px 14px"><div class="list">${l.map(({who,d,i,k})=>{const n=k?daysTo(k):null;return `<div class="item"><div class="txt" data-ade="${who}|${i}" style="cursor:pointer"><div class="main">${esc(d.t)} <span class="muted small">· ${esc(mname(who))}</span>${d.yr?' <span class="muted small">↻ hvert år</span>':''}</div><div class="meta">${k?longDate(k)+(n!=null&&n>=-7&&n<=60?' · '+dueTxt(n):''):''}</div></div><button class="x" data-adx="${who}|${i}" aria-label="Fjern ${esc(d.t)}">×</button></div>`}).join('')||'<p class="empty" style="padding:12px 0">Ingen husk-datoer ennå.</p>'}</div></div>
+  <button class="btn ghost block" id="adadd" style="margin-top:10px">+ Legg til husk-dato</button>`}
+function bindAllDates(){const add=$('#adadd');if(add)add.onclick=()=>{const ms=S.fam.members;if(ms.length===1)return dateSheet(ms[0].id);
+    sheet(`<h2>Hvem gjelder det?</h2><div class="stack" style="margin-top:10px">${ms.map(m=>`<button class="btn line block" data-adw="${m.id}">${esc(m.name)}</button>`).join('')}</div>`,()=>document.querySelectorAll('[data-adw]').forEach(b=>b.onclick=()=>{closeSheet();setTimeout(()=>dateSheet(b.dataset.adw),250)}))};
+  document.querySelectorAll('[data-ade]').forEach(b=>b.onclick=()=>{const [w,i]=b.dataset.ade.split('|');dateSheet(w,+i)});
+  document.querySelectorAll('[data-adx]').forEach(b=>b.onclick=async()=>{const [w,i]=b.dataset.adx.split('|'),x=infoOf(w),l=(x.dates||[]).slice();l.splice(+i,1);await safe(saveItem('info-'+w,Object.assign({},x,{dates:l,at:Date.now()})))})}
 
 /* ---------- husk-datoer i familiekortet: info-<mid>.dates [{t, d, warn, yr}] ---------- */
 const DATE_TPL=[['Pass går ut',90,0],['Garanti går ut',30,0],['Oppsigelsesfrist',14,0],['Tannlege',30,1],['EU-kontroll',30,0],['Forsikring fornyes',30,1],['Førerkort går ut',60,0]];
