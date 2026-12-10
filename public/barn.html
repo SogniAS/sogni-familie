@@ -108,10 +108,14 @@ function draw(){const keep=$('#mt')&&$('#mt').value;const today=ymd(new Date()),
   const om=info&&INFO.some(([k])=>info[k])?`<div class="card" style="padding:4px 14px;margin-top:12px">${INFO.filter(([k])=>info[k]).map(([k,l])=>`<div class="ev" style="flex-direction:column;gap:0"><small class="muted">${l}</small><span>${esc(info[k])}</span></div>`).join('')}</div>`:`<p class="muted" style="margin-top:16px">Ingenting lagt inn ennå.</p>`;
   const unread=msgs.filter(m=>!mine.includes(m.id)).length;
   v.innerHTML=`<div class="eyebrow">SOGNI · familieplanlegger</div><h2 style="margin:4px 0 0">${esc(R.name)}</h2>
+    ${store.get('sogni_barn_hei')?'':`<div class="card" style="gap:8px;margin-top:12px" id="hei"><b>Velkommen 👋</b><p class="small" style="margin:0">Her ser du bare det som gjelder ${esc(R.name)}. Du trenger ikke appen eller å logge inn.</p>
+      <ul class="small" style="margin:0;padding-left:18px"><li><b>Meldinger:</b> skriv til den andre forelderen.</li><li><b>Plan:</b> avtaler og hvor ${esc(R.name)} bor. Du kan legge inn avtaler og be om å bytte dager.</li>${H?'<li><b>Utgifter:</b> legg inn det du har betalt, så ser dere hva som skal deles.</li>':''}<li><b>Om:</b> lege, allergier og størrelser.</li></ul>
+      <p class="small muted" style="margin:0">Tips: Legg denne siden til på hjemskjermen, så finner du den lett igjen.</p><button type="button" class="btn block" id="heiok">Skjønner</button></div>`}
     ${need}${home}
     <div class="seg tabs2"><button type="button" data-tb="chat" aria-pressed="${tab==='chat'}">Meldinger</button><button type="button" data-tb="plan" aria-pressed="${tab==='plan'}">Plan</button>${H?`<button type="button" data-tb="penger" aria-pressed="${tab==='penger'}">Utgifter</button>`:''}<button type="button" data-tb="om" aria-pressed="${tab==='om'}">Om ${esc(R.name)}</button></div>
     ${tab==='plan'?plan:tab==='penger'?money:tab==='om'?om:chat}<div class="card" style="gap:6px;margin-top:16px" id="nbox">${pushBox()}</div><p class="muted small" style="margin-top:28px">Du ser bare det som gjelder ${esc(R.name)}. Laget med SOGNI familieplanlegger.</p>`;
   if(keep&&$('#mt'))$('#mt').value=keep;
+  {const h=$('#heiok');if(h)h.onclick=()=>{store.set('sogni_barn_hei','1');$('#hei').remove()}}
   v.querySelectorAll('[data-tb]').forEach(b=>b.onclick=()=>{tab=b.dataset.tb;store.set('sogni_barn_tab',tab);draw()});
   v.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{form=form===b.dataset.f?'':b.dataset.f;draw();const f=$(form==='req'?'#rqf':'#cxf');if(f)f.scrollIntoView({block:'center'})});
   v.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{$('#mt').value=b.dataset.q;$('#mt').focus()});

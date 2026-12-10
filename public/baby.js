@@ -82,12 +82,12 @@ function babyPage(el,back){const l=babies();if(S.bbusy&&$('#bsf'))return;
   if(!S.bwho||!l.some(x=>x.who===S.bwho))S.bwho=l[0].who;const x=babyOf(S.bwho),who=x.who,m=member(who),tab=S.btab||'logg';
   el.innerHTML=back+`<div class="sechead"><div><div class="eyebrow">${esc(ageTxt(x.birth))}</div><h2>${esc(m.name)}</h2></div><button class="btn sm ghost" id="bedit">Endre</button></div>
   ${l.length>1?`<div class="chips" style="margin-bottom:10px">${l.map(b=>`<button class="fchip" data-bw="${b.who}" aria-pressed="${b.who===who}">${esc(mname(b.who))}</button>`).join('')}</div>`:''}
-  <div class="chips btabs" style="margin-bottom:12px">${BTABS.map(([k,t])=>`<button class="fchip" data-bt="${k}" aria-pressed="${k===tab}">${t}</button>`).join('')}</div><div id="bbody"></div>
+  <div class="chips btabs" style="margin-bottom:12px">${(tab==='logg'&&!S.bmore?BTABS.slice(0,1):BTABS).map(([k,t])=>`<button class="fchip" data-bt="${k}" aria-pressed="${k===tab}">${t}</button>`).join('')}${tab==='logg'&&!S.bmore?'<button class="fchip" id="bmore">Mer: helse, ny mat, dagbok …</button>':''}</div><div id="bbody"></div>
   <button class="btn ghost block" id="bnew" style="margin-top:16px">+ Legg til en baby til</button>`;
   el.querySelectorAll('[data-bw]').forEach(b=>b.onclick=()=>{S.bwho=b.dataset.bw;paint()});
-  el.querySelectorAll('[data-bt]').forEach(b=>b.onclick=()=>{S.btab=b.dataset.bt;paint()});
+  el.querySelectorAll('[data-bt]').forEach(b=>b.onclick=()=>{S.btab=b.dataset.bt;if(S.btab==='logg')S.bmore=false;paint()});{const bm=$('#bmore');if(bm)bm.onclick=()=>{S.bmore=true;paint()}}
   $('#bnew').onclick=()=>{S.bsetup=true;paint()};$('#bedit').onclick=()=>babyEditSheet(x);
-  const body=$('#bbody');if(tab==='utv'){babyTeeth(body,x)}else if(tab==='helse')babyHealth(body,x);else if(tab==='mat')babyFoods(body,x);else if(tab==='dag')babyDiary(body,x);else if(tab==='perm')babyLeave(body,x);else babyLogView(body,x)}
+  const body=$('#bbody');if(tab==='utv'){babyTeeth(body,x)}else if(tab==='helse'){if(healthOk())babyHealth(body,x);else healthConsent(body)}else if(tab==='mat')babyFoods(body,x);else if(tab==='dag')babyDiary(body,x);else if(tab==='perm')babyLeave(body,x);else babyLogView(body,x)}
 function babyLogView(el,x){const who=x.who,l=blogs(who),days=[0,1,2].map(i=>addDays(ymd(new Date()),-i));const s=todaySum(who);
   el.innerHTML=`<div class="card" style="gap:6px">${babyQuick(who)}</div>
   <div class="grid2" style="margin-top:12px"><div class="card"><span class="k">Måltider i dag</span><span class="v">${s.meals}</span>${s.ml?`<span class="muted small">${s.ml} ml flaske</span>`:''}</div><div class="card"><span class="k">Søvn i dag</span><span class="v">${dur(s.sleep)}</span></div></div>

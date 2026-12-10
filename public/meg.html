@@ -107,7 +107,7 @@ function draw(){const keep={};document.querySelectorAll('input[id]').forEach(i=>
     if(l.length){const tk=JSON.parse(localStorage.getItem('sogni_kgear_'+k)||'[]');
       secs.splice(1,0,['utstyr',eve?'Pakk til i morgen':'Husk i dag',`<div class="card" style="gap:10px">${l.map(([e,r],j)=>`<div><b>${esc(e.text)}</b>${e.time?` <span class="muted small">kl. ${esc(e.time)}</span>`:''}<div class="chips" style="margin-top:6px">${r.items.map((it,i)=>{const key=j+':'+i,o=tk.includes(key);return `<button class="fchip" data-kg="${key}" data-kk="${k}" aria-pressed="${o}">${o?'✓ ':''}${esc(it)}</button>`}).join('')}</div></div>`).join('')}</div>`])}}}
   // skjermtid
-  if(on('skjerm')){const x=I.find(y=>y.kind==='screen');if(x){const d=P(today).getDay(),lim=d===0||d===6?(x.wlimit??120):(x.limit??60),used=(x.log||{})[today]||0;
+  if(false&&on('skjerm')){ // skjermtid er tatt bortconst x=I.find(y=>y.kind==='screen');if(x){const d=P(today).getDay(),lim=d===0||d===6?(x.wlimit??120):(x.limit??60),used=(x.log||{})[today]||0;
     secs.push(['skjerm','Skjermtid',`<div class="card hero" style="cursor:default"><span class="eyebrow">I dag</span><span class="ttl">${lim?Math.max(0,lim-used)+' min igjen':used+' min'}</span><span class="small">${used} min brukt${lim?' av '+lim:''}</span></div>
       <div class="row" style="gap:8px;margin-top:10px"><button class="btn line" data-scr="-15" style="flex:1">−15</button><button class="btn" data-scr="15" style="flex:1">+15 min</button><button class="btn line" data-scr="30" style="flex:1">+30</button></div>
       ${(x.rules||[]).length?`<div class="card" style="gap:6px;margin-top:10px"><b>Våre regler</b>${x.rules.map(r=>`<span>• ${esc(r)}</span>`).join('')}</div>`:''}`])}}
