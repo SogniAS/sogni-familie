@@ -1,0 +1,29 @@
+# Nattlig sikkerhetskopi av familienes data (gratis, mens Supabase er på gratisplanen).
+# Filen er kryptert og kan bare åpnes med den private nøkkelen, som ikke ligger i GitHub.
+# Bruker de samme hemmelighetene som kalenderlenkene: SUPABASE_URL og SUPABASE_SERVICE_ROLE_KEY.
+name: Sikkerhetskopi
+on:
+  schedule:
+    - cron: '40 1 * * *'   # 02:40 norsk vintertid
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/backup.mjs
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sikkerhetskopi
+          path: backup/*.enc
+          retention-days: 30
+          if-no-files-found: error
