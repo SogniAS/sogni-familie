@@ -12,7 +12,7 @@ workflows:
         distribution_type: app_store
         bundle_identifier: no.sogni.familie
       vars:
-        APP_STORE_APPLE_ID: 0   # Bytt til Apple ID-tallet for appen (App Store Connect -> App Information -> Apple ID)
+        APP_STORE_APPLE_ID: 6847780503   # SOGNI familie i App Store Connect
       node: 22
       xcode: latest
     triggering:
