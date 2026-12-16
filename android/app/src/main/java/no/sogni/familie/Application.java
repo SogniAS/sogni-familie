@@ -1,29 +1,33 @@
-/*
- * Copyright 2020 Google Inc.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
- */
 package no.sogni.familie;
 
-
+import android.content.Context;
+import android.os.Build;
+import java.io.PrintWriter;
+import java.io.StringWriter;
 
 public class Application extends android.app.Application {
-
-  
+  static final String PREFS = "sogni_krasj";
 
   @Override
   public void onCreate() {
       super.onCreate();
-      
+      // Lagre feilen hvis appen krasjer, så den kan vises neste gang appen åpnes.
+      final Thread.UncaughtExceptionHandler prev = Thread.getDefaultUncaughtExceptionHandler();
+      final Context ctx = getApplicationContext();
+      Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
+          @Override
+          public void uncaughtException(Thread t, Throwable e) {
+              try {
+                  StringWriter sw = new StringWriter();
+                  e.printStackTrace(new PrintWriter(sw));
+                  String info = "SOGNI " + BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ")\n"
+                      + Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE
+                      + " (API " + Build.VERSION.SDK_INT + ")\nTråd: " + t.getName() + "\n\n" + sw;
+                  if (info.length() > 12000) info = info.substring(0, 12000);
+                  ctx.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("feil", info).commit();
+              } catch (Throwable ignored) { }
+              if (prev != null) prev.uncaughtException(t, e);
+          }
+      });
   }
 }
