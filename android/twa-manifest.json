@@ -20,14 +20,14 @@
     "path": "./sogni-upload.keystore",
     "alias": "sogni"
   },
-  "appVersionCode": 1,
+  "appVersionCode": 2,
   "shortcuts": [],
   "generatorApp": "bubblewrap-cli",
   "webManifestUrl": "https://app.sogni.no/manifest.webmanifest",
   "fallbackType": "customtabs",
   "features": {
     "playBilling": {
-      "enabled": true
+      "enabled": false
     }
   },
   "alphaDependencies": {
@@ -46,5 +46,7 @@
   "protocolHandlers": [],
   "fileHandlers": [],
   "launchHandlerClientMode": "",
-  "displayOverride": []
+  "displayOverride": [],
+  "appVersionName": "1.0.1",
+  "appVersion": "1.0.1"
 }
