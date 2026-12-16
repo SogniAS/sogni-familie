@@ -35,7 +35,10 @@ workflows:
           LATEST=$(( TF > AS ? TF : AS ))
           [ "$LATEST" -lt "${BUILD_NUMBER:-0}" ] && LATEST=$BUILD_NUMBER
           echo "Siste byggnummer hos Apple: $LATEST, nytt: $((LATEST + 1))"
-          cd ios-app/ios/App && agvtool new-version -all $((LATEST + 1))
+          NEW=$((LATEST + 1))
+          # Prosjektet bruker ikke agvtool, så nummeret settes direkte i prosjektfila.
+          sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*;/CURRENT_PROJECT_VERSION = $NEW;/g" ios-app/ios/App/App.xcodeproj/project.pbxproj
+          grep -m1 "CURRENT_PROJECT_VERSION" ios-app/ios/App/App.xcodeproj/project.pbxproj
       - name: Hent Swift-pakker
         script: |
           cd ios-app/ios/App && xcodebuild -resolvePackageDependencies -project App.xcodeproj -scheme App
