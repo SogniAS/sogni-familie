@@ -20,7 +20,7 @@
     "path": "./sogni-upload.keystore",
     "alias": "sogni"
   },
-  "appVersionCode": 2,
+  "appVersionCode": 4,
   "shortcuts": [],
   "generatorApp": "bubblewrap-cli",
   "webManifestUrl": "https://app.sogni.no/manifest.webmanifest",
@@ -47,6 +47,6 @@
   "fileHandlers": [],
   "launchHandlerClientMode": "",
   "displayOverride": [],
-  "appVersionName": "1.0.1",
-  "appVersion": "1.0.1"
+  "appVersionName": "1.0.3",
+  "appVersion": "1.0.3"
 }

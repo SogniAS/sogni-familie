@@ -83,6 +83,7 @@ public class StartActivity extends Activity {
         Intent i = new Intent(this, LauncherActivity.class);
         i.setAction(Intent.ACTION_MAIN);
         i.addCategory(Intent.CATEGORY_LAUNCHER);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         startActivity(i);
         finish();
         overridePendingTransition(0, 0);
