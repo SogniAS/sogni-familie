@@ -1,0 +1,41 @@
+--------- beginning of crash
+12-17 11:56:14.246  4020  4020 E AndroidRuntime: FATAL EXCEPTION: main
+12-17 11:56:14.246  4020  4020 E AndroidRuntime: Process: no.sogni.familie, PID: 4020
+12-17 11:56:14.246  4020  4020 E AndroidRuntime: java.lang.RuntimeException: Unable to start activity ComponentInfo{no.sogni.familie/no.sogni.familie.LauncherActivity}: java.lang.IllegalArgumentException: Component class com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity does not exist in no.sogni.familie
+12-17 11:56:14.246  4020  4020 E AndroidRuntime: 	at android.app.ActivityThread.performLaunchActivity(ActivityThread.java:4048)
+12-17 11:56:14.246  4020  4020 E AndroidRuntime: 	at android.app.ActivityThread.handleLaunchActivity(ActivityThread.java:4235)
+12-17 11:56:14.246  4020  4020 E AndroidRuntime: 	at android.app.servertransaction.LaunchActivityItem.execute(LaunchActivityItem.java:112)
+12-17 11:56:14.246  4020  4020 E AndroidRuntime: 	at android.app.servertransaction.TransactionExecutor.executeNonLifecycleItem(TransactionExecutor.java:174)
+12-17 11:56:14.246  4020  4020 E AndroidRuntime: 	at android.app.servertransaction.TransactionExecutor.executeTransactionItems(TransactionExecutor.java:109)
+12-17 11:56:14.246  4020  4020 E AndroidRuntime: 	at android.app.servertransaction.TransactionExecutor.execute(TransactionExecutor.java:81)
+12-17 11:56:14.246  4020  4020 E AndroidRuntime: 	at android.app.ActivityThread$H.handleMessage(ActivityThread.java:2636)
+12-17 11:56:14.246  4020  4020 E AndroidRuntime: 	at android.os.Handler.dispatchMessage(Handler.java:107)
+12-17 11:56:14.246  4020  4020 E AndroidRuntime: 	at android.os.Looper.loopOnce(Looper.java:232)
+12-17 11:56:14.246  4020  4020 E AndroidRuntime: 	at android.os.Looper.loop(Looper.java:317)
+12-17 11:56:14.246  4020  4020 E AndroidRuntime: 	at android.app.ActivityThread.main(ActivityThread.java:8705)
+12-17 11:56:14.246  4020  4020 E AndroidRuntime: 	at java.lang.reflect.Method.invoke(Native Method)
+12-17 11:56:14.246  4020  4020 E AndroidRuntime: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:580)
+12-17 11:56:14.246  4020  4020 E AndroidRuntime: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:886)
+12-17 11:56:14.246  4020  4020 E AndroidRuntime: Caused by: java.lang.IllegalArgumentException: Component class com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity does not exist in no.sogni.familie
+12-17 11:56:14.246  4020  4020 E AndroidRuntime: 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3246)
+12-17 11:56:14.246  4020  4020 E AndroidRuntime: 	at android.os.Parcel.createException(Parcel.java:3226)
+12-17 11:56:14.246  4020  4020 E AndroidRuntime: 	at android.os.Parcel.readException(Parcel.java:3209)
+12-17 11:56:14.246  4020  4020 E AndroidRuntime: 	at android.os.Parcel.readException(Parcel.java:3151)
+12-17 11:56:14.246  4020  4020 E AndroidRuntime: 	at android.content.pm.IPackageManager$Stub$Proxy.setComponentEnabledSetting(IPackageManager.java:6325)
+12-17 11:56:14.246  4020  4020 E AndroidRuntime: 	at android.app.ApplicationPackageManager.setComponentEnabledSetting(ApplicationPackageManager.java:3172)
+12-17 11:56:14.246  4020  4020 E AndroidRuntime: 	at com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity.addSiteSettingsShortcut(ManageDataLauncherActivity.java:393)
+12-17 11:56:14.246  4020  4020 E AndroidRuntime: 	at com.google.androidbrowserhelper.trusted.LauncherActivity.launchTwa(LauncherActivity.java:267)
+12-17 11:56:14.246  4020  4020 E AndroidRuntime: 	at com.google.androidbrowserhelper.trusted.LauncherActivity.onCreate(LauncherActivity.java:192)
+12-17 11:56:14.246  4020  4020 E AndroidRuntime: 	at no.sogni.familie.LauncherActivity.onCreate(LauncherActivity.java:33)
+12-17 11:56:14.246  4020  4020 E AndroidRuntime: 	at android.app.Activity.performCreate(Activity.java:9002)
+12-17 11:56:14.246  4020  4020 E AndroidRuntime: 	at android.app.Activity.performCreate(Activity.java:8980)
+12-17 11:56:14.246  4020  4020 E AndroidRuntime: 	at android.app.Instrumentation.callActivityOnCreate(Instrumentation.java:1526)
+12-17 11:56:14.246  4020  4020 E AndroidRuntime: 	at android.app.ActivityThread.performLaunchActivity(ActivityThread.java:4030)
+12-17 11:56:14.246  4020  4020 E AndroidRuntime: 	... 13 more
+12-17 11:56:14.246  4020  4020 E AndroidRuntime: Caused by: android.os.RemoteException: Remote stack trace:
+12-17 11:56:14.246  4020  4020 E AndroidRuntime: 	at com.android.server.pm.PackageManagerService.setEnabledSettings(PackageManagerService.java:3937)
+12-17 11:56:14.246  4020  4020 E AndroidRuntime: 	at com.android.server.pm.PackageManagerService.-$$Nest$msetEnabledSettings(PackageManagerService.java:0)
+12-17 11:56:14.246  4020  4020 E AndroidRuntime: 	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.setComponentEnabledSetting(PackageManagerService.java:5970)
+12-17 11:56:14.246  4020  4020 E AndroidRuntime: 	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:3136)
+12-17 11:56:14.246  4020  4020 E AndroidRuntime: 	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6545)
+12-17 11:56:14.246  4020  4020 E AndroidRuntime: 

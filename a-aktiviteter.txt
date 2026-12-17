@@ -1,0 +1,6 @@
+      topResumedActivity=ActivityRecord{93bedf u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}
+      * Hist  #1: ActivityRecord{93bedf u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}
+        keysPaused=false inHistory=true idle=true
+        mTiltHistory={last: 5.0}
+    RotationLockHistory
+  mNoHistoryActivities=[]
