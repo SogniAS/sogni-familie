@@ -18,7 +18,7 @@
   
     <string-array name="additional_trusted_origins">
     
-      <item>https://sogni-familie.pages.dev</item>
+      <item>https://app.sogni.no</item>
     
     </string-array>
   
@@ -38,19 +38,10 @@
   <string name="assetStatements">
     [{
         \"relation\": [\"delegate_permission/common.handle_all_urls\"],
-        \"target\": {
-            \"namespace\": \"web\",
-            \"site\": \"https://app.sogni.no\"
-        }
+        \"target\": {\"namespace\": \"web\", \"site\": \"https://sogni-familie.pages.dev\"}
+    },{
+        \"relation\": [\"delegate_permission/common.handle_all_urls\"],
+        \"target\": {\"namespace\": \"web\", \"site\": \"https://app.sogni.no\"}
     }]
-    
-      ,[{
-          \"relation\": [\"delegate_permission/common.handle_all_urls\"],
-          \"target\": {
-              \"namespace\": \"web\",
-              \"site\": \"https://sogni-familie.pages.dev\"
-          }
-      }]        
-    
   </string>  
 </resources>

@@ -1,7 +1,6 @@
 package no.sogni.familie;
 
 
-import com.google.androidbrowserhelper.playbilling.digitalgoods.DigitalGoodsRequestHandler;
 
 
 public class DelegationService extends
@@ -9,9 +8,7 @@ public class DelegationService extends
     @Override
     public void onCreate() {
         super.onCreate();
-
-        
-            registerExtraCommandHandler(new DigitalGoodsRequestHandler(getApplicationContext()));
+        // Google Play-kjøp (Digital Goods) slås på igjen når abonnement i Play bygges.
         
     }
 }
