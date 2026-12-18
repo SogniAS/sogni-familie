@@ -9,6 +9,7 @@ on:
       - 'android/**'
       - 'ios-app/capacitor.config.json'
       - 'scripts/sjekk-adresser.sh'
+      - 'scripts/e2e-android.mjs'
       - '.github/workflows/android-test.yml'
 jobs:
   emulator:
