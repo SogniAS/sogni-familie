@@ -1,6 +1,6 @@
 {
   "packageId": "no.sogni.familie",
-  "host": "app.sogni.no",
+  "host": "sogni-familie.pages.dev",
   "name": "SOGNI Familieplanlegger",
   "launcherName": "SOGNI",
   "display": "standalone",
@@ -13,17 +13,17 @@
   "backgroundColor": "#F8F5F0",
   "enableNotifications": true,
   "startUrl": "/?kilde=android",
-  "iconUrl": "https://app.sogni.no/icons/icon-512.png",
-  "maskableIconUrl": "https://app.sogni.no/icons/icon-maskable-512.png",
+  "iconUrl": "https://sogni-familie.pages.dev/icons/icon-512.png",
+  "maskableIconUrl": "https://sogni-familie.pages.dev/icons/icon-maskable-512.png",
   "splashScreenFadeOutDuration": 300,
   "signingKey": {
     "path": "./sogni-upload.keystore",
     "alias": "sogni"
   },
-  "appVersionCode": 4,
+  "appVersionCode": 5,
   "shortcuts": [],
   "generatorApp": "bubblewrap-cli",
-  "webManifestUrl": "https://app.sogni.no/manifest.webmanifest",
+  "webManifestUrl": "https://sogni-familie.pages.dev/manifest.webmanifest",
   "fallbackType": "customtabs",
   "features": {
     "playBilling": {
@@ -40,13 +40,13 @@
   "orientation": "portrait",
   "fingerprints": [],
   "additionalTrustedOrigins": [
-    "sogni-familie.pages.dev"
+    "app.sogni.no"
   ],
   "retainedBundles": [],
   "protocolHandlers": [],
   "fileHandlers": [],
   "launchHandlerClientMode": "",
   "displayOverride": [],
-  "appVersionName": "1.0.3",
-  "appVersion": "1.0.3"
+  "appVersionName": "1.0.4",
+  "appVersion": "1.0.4"
 }
