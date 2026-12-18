@@ -52,7 +52,7 @@ ws = new WebSocket(side.webSocketDebuggerUrl);
 await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
 ws.onmessage = m => { const d = JSON.parse(m.data); if (d.id && venter.has(d.id)) { const v = venter.get(d.id); venter.delete(d.id); d.error ? v.rej(new Error(d.error.message)) : v.res(d.result); } };
 await send('Runtime.enable'); await send('Page.enable');
-await vent(`document.readyState==='complete'&&(!!document.querySelector('#em')||!!document.querySelector('nav.tabs .tab.active,#cd,#fn2,#nm'))`, 40, 'siden lastet ikke');
+await vent(`document.readyState==='complete'&&(!!document.querySelector('#em,#cd,#fn2,#nm')||(()=>{const n=document.querySelector('nav.tabs');return !!n&&n.offsetHeight>0})())`, 40, 'siden lastet ikke');
 let t = await js(tilstand); console.log('Start:', JSON.stringify(t));
 if (/kilde=android/.test(side.url) === false) console.log('::warning::Siden ble ikke åpnet med ?kilde=android');
 await bilde(steg + '-1-start');
