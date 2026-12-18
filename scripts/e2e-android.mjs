@@ -76,15 +76,20 @@ t = await js(tilstand);
 await bilde('login-2-kode');
 if (!t.cd) { fail('Kunne ikke sende kode: ' + t.feil); process.exit(1); }
 
-// Hent en gyldig kode for samme e-post (Supabase gir samme type kode som i e-posten)
-const r = await fetch(base + '/auth/v1/admin/generate_link', { method: 'POST', headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'magiclink', email: EMAIL }) });
-const g = await r.json();
-const kode = g.email_otp || g.properties?.email_otp;
-if (!kode) { fail('Fikk ikke kode fra Supabase: ' + r.status + ' ' + JSON.stringify(g).slice(0, 200)); process.exit(1); }
-console.log('Fikk kode med', String(kode).length, 'tegn');
-
-await js(`(()=>{const e=document.querySelector('#cd');e.value=${JSON.stringify(String(kode))};document.querySelector('#f').requestSubmit();return 1})()`);
-await vent(`(()=>{const n=document.querySelector('nav.tabs');return (n&&n.offsetHeight>0&&!document.querySelector('#cd'))||!!document.querySelector('#err:not([hidden])')||!!document.querySelector('#fn2')})()`, 40, '«I dag» kom ikke etter at koden ble skrevet inn');
+// Hent en gyldig kode for samme e-post (ingen e-post sendes). Prøv opptil 3 ganger i tilfelle en annen test laget en ny kode samtidig.
+for (let forsok = 1; forsok <= 3; forsok++) {
+  const r = await fetch(base + '/auth/v1/admin/generate_link', { method: 'POST', headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'magiclink', email: EMAIL }) });
+  const g = await r.json();
+  const kode = g.email_otp || g.properties?.email_otp;
+  if (!kode) { fail('Fikk ikke kode fra Supabase: ' + r.status + ' ' + JSON.stringify(g).slice(0, 200)); process.exit(1); }
+  console.log('Fikk kode med', String(kode).length, 'tegn (forsøk ' + forsok + ')');
+  await js(`(()=>{const e=document.querySelector('#cd');e.value=${JSON.stringify(String(kode))};document.querySelector('#f').requestSubmit();return 1})()`);
+  await vent(`(()=>{const n=document.querySelector('nav.tabs');return (n&&n.offsetHeight>0&&!document.querySelector('#cd'))||!!document.querySelector('#err:not([hidden])')||!!document.querySelector('#fn2')})()`, 40, '«I dag» kom ikke etter at koden ble skrevet inn');
+  t = await js(tilstand);
+  if (!t.cd || forsok === 3) break;
+  console.log('Koden ble avvist (' + t.feil + '), prøver med en ny');
+  await sleep(5000 + Math.random() * 10000);
+}
 await sleep(3000);
 t = await js(tilstand); console.log('Etter innlogging:', JSON.stringify(t));
 await bilde('login-3-i-dag');
