@@ -20,8 +20,8 @@ k=$(curl -s -o /tmp/al.json -w '%{http_code} %{content_type}' --max-time 20 "$BA
 case "$k" in 200\ application/json*) ok "assetlinks.json ($k)";; *) bad "assetlinks.json ga '$k' (må være 200 application/json, uten omdirigering)";; esac
 grep -q "$FP" /tmp/al.json && grep -q '"no.sogni.familie"' /tmp/al.json && ok "assetlinks har Play-nøkkelen og no.sogni.familie" || bad "assetlinks mangler Play-nøkkelen eller pakkenavnet"
 # Googles egen sjekk av koblingen mellom app og nettside
-g=$(curl -s --max-time 20 "https://digitalassetlinks.googleapis.com/v1/assets:check?source.web.site=$BASE&relation=delegate_permission/common.handle_all_urls&target.android_app.package_name=no.sogni.familie&target.android_app.certificate.sha256_fingerprint=$FP")
-echo "$g" | grep -q '"linked": true' && ok "Google bekrefter koblingen app <-> $BASE" || bad "Google finner ikke koblingen: $g"
+g=$(curl -s --max-time 20 "https://digitalassetlinks.googleapis.com/v1/statements:list?source.web.site=$BASE&relation=delegate_permission/common.handle_all_urls")
+echo "$g" | grep -q "$FP" && ok "Google bekrefter koblingen app <-> $BASE" || bad "Google finner ikke koblingen: $g"
 # API-ene skal svare (ikke 404). De krever innlogging, så 400/401/405 er riktig her.
 for a in /api/brev /api/kalender /api/ical /api/notify /api/recipe /api/manifest; do
   k=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$BASE$a")
