@@ -1,6 +1,6 @@
 // Ende-til-ende-test av Android-appen i emulator: kjøres av .github/workflows/android-test.yml.
 // Snakker med Chrome i emulatoren via DevTools (adb forward tcp:9222 localabstract:chrome_devtools_remote).
-// Steg: finn SOGNI-siden -> skriv e-post -> «Send meg en kode» -> hent koden via Supabase admin
+// Steg: finn SOGNI-siden -> åpne kodesiden for testkontoen -> hent kode fra Supabase admin (ingen e-post sendes)
 // (samme kode som står i e-posten) -> skriv koden -> sjekk at «I dag» vises.
 // Bruk: node scripts/e2e-android.mjs <steg> der steg er «login» (full innlogging) eller «igjen» (allerede innlogget).
 import { writeFileSync } from 'node:fs';
@@ -68,15 +68,11 @@ if (!t.em) { console.log('::warning::Var allerede innlogget, logger ut først');
   await vent(`!!document.querySelector('#em')`, 30, 'innloggingssiden kom ikke etter utlogging'); }
 if (!key || !base) { fail('Mangler SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY'); process.exit(1); }
 
-// Supabase tillater én kode per e-post hvert minutt. Flere emulatorer bruker samme testkonto, så prøv igjen ved «Vent litt».
-for (let forsok = 1; forsok <= 4; forsok++) {
-  await js(`(()=>{const e=document.querySelector('#em');e.value=${JSON.stringify(EMAIL)};e.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('#f').requestSubmit();return 1})()`);
-  await vent(`!!document.querySelector('#cd')||!!document.querySelector('#err:not([hidden])')`, 30, 'kodesiden kom ikke etter «Send meg en kode»');
-  t = await js(tilstand);
-  if (t.cd || !/Vent litt/.test(t.feil)) break;
-  console.log('Fikk «Vent litt» (forsøk ' + forsok + '), venter 65 sekunder som en tester ville gjort');
-  await sleep(65000);
-} console.log('Etter «Send meg en kode»:', JSON.stringify({ cd: t.cd, feil: t.feil }));
+// Vi trykker IKKE «Send meg en kode» her: det sender en ekte e-post og bruker av kvoten (30 e-poster i timen)
+// som testerne trenger. Vi åpner kodesiden slik knappen gjør, og bruker en kode laget av Supabase (ingen e-post sendes).
+await js(`(()=>{const e=document.querySelector('#em');e.value=${JSON.stringify(EMAIL)};localStorage.setItem('sogni_email',${JSON.stringify(EMAIL)});codeScreen(${JSON.stringify(EMAIL)});return 1})()`);
+await vent(`!!document.querySelector('#cd')`, 15, 'kodesiden kom ikke');
+t = await js(tilstand);
 await bilde('login-2-kode');
 if (!t.cd) { fail('Kunne ikke sende kode: ' + t.feil); process.exit(1); }
 
