@@ -14,7 +14,7 @@ const famCount=(ms=S.fam.members)=>{const a=ms.filter(isAdult).length;return {a,
 const priceAK=(a,k)=>PRICE.base+Math.max(0,a-PRICE.adults)*PRICE.extraAdult+Math.max(0,k-PRICE.kids)*PRICE.extraKid;
 const priceFor=()=>{const c=famCount();return priceAK(c.a,c.k)};
 const priceText=`${PRICE.base} kr i måneden dekker ${PRICE.adults} voksne med full app og ${PRICE.kids} barn med barnas app. Ekstra barn koster ${PRICE.extraKid} kr og ekstra voksen ${PRICE.extraAdult} kr i måneden.`;
-const extraNote=()=>{const c=famCount(),now=priceAK(c.a,c.k),nx=priceAK(c.a,c.k+1);return nx>now?`Barn nummer ${c.k+1} koster ${PRICE.extraKid} kr ekstra i måneden. Ny pris for familien: ${nx} kr/mnd (nå ${now} kr).`:`${PRICE.base} kr/mnd dekker ${PRICE.adults} voksne og ${PRICE.kids} barn, så dette barnet er inkludert.`};
+const extraNote=()=>{if(window.KJOP&&KJOP.on())return KJOP.note();const c=famCount(),now=priceAK(c.a,c.k),nx=priceAK(c.a,c.k+1);return nx>now?`Barn nummer ${c.k+1} koster ${PRICE.extraKid} kr ekstra i måneden. Ny pris for familien: ${nx} kr/mnd (nå ${now} kr).`:`${PRICE.base} kr/mnd dekker ${PRICE.adults} voksne og ${PRICE.kids} barn, så dette barnet er inkludert.`};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-5);
@@ -548,6 +548,7 @@ hjem:{
       el.innerHTML=back+`<div class="sechead"><div><div class="eyebrow">Hjem</div><h2>Bursdager</h2></div></div>${partiesHtml()}<div class="eyebrow" style="margin:4px 0 8px">Bursdager å huske</div><button class="btn block" id="badd" style="margin-bottom:12px">+ Legg til bursdag</button>
       <div class="stack">${l.length?l.map(([x,n])=>`<button class="card bday" data-b="${x.id}"><span class="cd"><b>${n.days===0?'🎉':n.days}</b><small>${n.days===0?'i dag':n.days===1?'dag':'dager'}</small></span><span class="tx"><b>${esc(x.text)}</b><small>${parseYmd(n.k).getDate()}. ${MONTHS[parseYmd(n.k).getMonth()]}${n.age!=null?` · fyller ${n.age}`:''} · ${daysTxt(n.days)}</small></span></button>`).join(''):'<div class="card muted">Ingen bursdager ennå. Legg inn familie og venner, så ser dere hvem som har bursdag snart. Bursdagene vises også i kalenderen hvert år.</div>'}</div>`;
       $('#badd').onclick=()=>bdaySheet();$('#ivnew').onclick=inviteSheet;el.querySelectorAll('[data-party]').forEach(b=>b.onclick=()=>partySheet(findItem(b.dataset.party)));el.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>bdaySheet(findItem(b.dataset.b)))}
+    else if(window.KJOP&&KJOP.on()){KJOP.page(el,back)}
     else{const c=famCount(),ea=Math.max(0,c.a-PRICE.adults),ek=Math.max(0,c.k-PRICE.kids);el.innerHTML=back+`<div class="sechead"><div><div class="eyebrow">Hjem</div><h2>Abonnement</h2></div></div>
       <div class="box stack" style="gap:10px"><div class="row between"><div><span class="price">${priceFor()} kr</span> <span class="muted">/ mnd</span></div><button class="btn sm ghost" id="up">Se prisen</button></div>
       <div class="small">${PRICE.base} kr for ${PRICE.adults} voksne og ${PRICE.kids} barn${ea?` + ${ea} ${ea===1?'ekstra voksen':'ekstra voksne'} à ${PRICE.extraAdult} kr`:''}${ek?` + ${ek} ekstra barn à ${PRICE.extraKid} kr`:''} · ${c.a} ${c.a===1?'voksen':'voksne'} og ${c.k} barn i familien</div></div>`;$('#up').onclick=()=>upgradeSheet()}
@@ -793,7 +794,7 @@ function hubInfo(k){const c=schoolCfg(),kd=c&&SR[c.kommune],n=S.fam.members.leng
     varsler:['bell','Varsler',p&&(p.morning||p.sunday||p.msgs||p.evening)?[p.morning&&'God morgen',p.evening&&'Husk til i morgen',p.sunday&&'Uka som kommer',p.msgs&&'Meldinger'].filter(Boolean).join(', ')+' er på':'God morgen, husk til i morgen og meldinger'],
     turer:['mount','Turer og utflukter',(()=>{const l=turer().filter(x=>!x.been);return l.length?`${l.length} ${l.length===1?'tur':'turer'} på ønskelista`:'Ønskeliste med lenker og hvem som blir med'})()],
     endre:['people','Endre det dere har lagt inn','Navn, personer, baby, to hjem, jobb og mer'],
-    abonnement:['heart','Abonnement',`${priceFor()} kr i måneden`]};
+    abonnement:['heart','Abonnement',window.KJOP&&KJOP.on()?KJOP.label():`${priceFor()} kr i måneden`]};
   return I[k]}
 // Kort oppsummering under hver gruppe, så man ser hva som skjer uten å åpne den.
 function groupSum(g){const k=ymd(new Date()),out=[];
@@ -1497,7 +1498,7 @@ function removeMemberSheet(id){const m=member(id);if(!m)return;const n=S.fam.mem
   sheet(`<h2>Fjerne ${esc(m.name)}?</h2><p class="muted" style="margin:0 0 12px">${esc(m.name)} kan ikke lenger logge inn i familien. Det ${esc(m.name)} har lagt inn, blir liggende.${(()=>{const c=famCount(),a=c.a-(m.user_id?1:0),k=c.k-(m.user_id?0:1),p=priceAK(a,k);return p<priceFor()?` Prisen går ned til ${p} kr/mnd.`:''})()}</p>
   <div class="row" style="gap:8px"><button class="btn line" id="no" style="flex:1">Avbryt</button><button class="btn" id="yes" style="flex:1">Fjern</button></div>`,()=>{
     $('#no').onclick=closeSheet;$('#yes').onclick=async()=>{await safe(Back.removeMember(id));act(`fjernet ${m.name} fra familien`);closeSheet()}})}
-function upgradeSheet(full){const c=famCount();
+function upgradeSheet(full){if(window.KJOP&&KJOP.on()){KJOP.sizeSheet(full);return}const c=famCount();
   const rows=[[2,3],[2,4],[2,5],[3,3],[3,4],[c.a,c.k]].filter((r,i,a)=>a.findIndex(y=>y[0]===r[0]&&y[1]===r[1])===i&&r[0]+r[1]<=PRICE.max).sort((x,y)=>priceAK(...x)-priceAK(...y)||x[0]-y[0]);
   sheet(`<h2>${full?'Familien er full':'Slik er prisen'}</h2><p class="muted" style="margin:0 0 12px">${full?`En familie kan ha opptil ${PRICE.max} personer.`:`${priceText} Voksne får hele appen. Barna får en enkel app med det de voksne velger, som egen plan, rutiner, lekser og ukepenger.`}</p>
   <div class="box" style="padding:4px 14px"><div class="list">${rows.map(([a,k])=>{const me=a===c.a&&k===c.k;return `<div class="item" style="${me?'font-weight:700;color:var(--head)':''}"><span class="txt">${a} ${a===1?'voksen':'voksne'} og ${k} barn${me?' (dere nå)':''}</span><span style="font-variant-numeric:tabular-nums">${priceAK(a,k)} kr/mnd</span></div>`}).join('')}</div></div>
