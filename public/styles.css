@@ -437,3 +437,5 @@ body.nightmode .toast{background:#2a0f0a;color:#c0634f}
 .kidrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));overflow:visible}
 .kidrow .kidc{width:auto;min-width:0}
 .hgrp .gi.two{font-size:21px;letter-spacing:-3px}
+
+.card.choice{gap:4px;padding:16px;cursor:pointer}.card.choice b{font-size:16px}.card.choice:active{transform:scale(.99)}
