@@ -1,0 +1,9 @@
+{
+  "name": "sogni-kjop",
+  "version": "1.0.0",
+  "description": "Kjøp i appen (StoreKit 2) for SOGNI-appen på iPhone",
+  "license": "ISC",
+  "private": true,
+  "capacitor": { "ios": { "src": "ios" } },
+  "peerDependencies": { "@capacitor/core": ">=7.0.0" }
+}
