@@ -123,7 +123,7 @@ async function safe(p){try{await p}catch(e){toast('Det ble ikke lagret. Sjekk ne
 /* ---------- ui helpers ---------- */
 let toastT;
 function toast(html,color){const t=$('#toast');t.innerHTML=(color?`<span class="dot" style="background:${color};width:12px;height:12px"></span>`:'')+`<span>${html}</span>`;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,4200);try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}}
-function sheet(html,onMount){$('#sheetBody').innerHTML=html;$('#sheetWrap').hidden=false;onMount&&onMount($('#sheetBody'))}
+function sheet(html,onMount){const was=!$('#sheetWrap').hidden;$('#sheetBody').innerHTML=html;$('#sheetWrap').hidden=false;if(!was)navSheet();onMount&&onMount($('#sheetBody'))}
 function closeSheet(){$('#sheetWrap').hidden=true;$('#sheetBody').innerHTML=''}
 $('#backdrop').onclick=closeSheet;
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
@@ -288,7 +288,21 @@ document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{if(b.dataset.tab==='
 function setTab(t){S.tab=t;document.querySelectorAll('.tab').forEach(b=>b.toggleAttribute('aria-current',b.dataset.tab===t)||b.dataset.tab===t&&b.setAttribute('aria-current','page'));
   document.querySelectorAll('.tab').forEach(b=>{if(b.dataset.tab===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   if(!S.fam){S.mounted=null;return}VIEWS[t].mount($('#view'));S.mounted=t;paint();window.scrollTo(0,0)}
-function paint(){if(S.cmtDraw)try{S.cmtDraw()}catch(e){}if(!S.fam||$('#app').hidden||S.mounted!==S.tab)return;const v=VIEWS[S.tab];v.paint&&v.paint()}
+function paint(){if(S.cmtDraw)try{S.cmtDraw()}catch(e){}if(!S.fam||$('#app').hidden||S.mounted!==S.tab)return;const v=VIEWS[S.tab];v.paint&&v.paint();navRecord()}
+/* ---------- tilbakeknappen (Android, nettleser) ----------
+   Hver side i appen (fane, side under Hjem, liste) og hvert åpne vindu får sin egen plass i historikken.
+   Da går telefonens tilbakeknapp ett steg tilbake i appen i stedet for å lukke den. */
+let navLast=null,navBusy=false;
+const navSnap=()=>({tab:S.tab,hub:S.hub||null,hchild:S.hchild||null,listSeg:S.listSeg||null});
+const navKey=o=>JSON.stringify([o.tab,o.hub,o.hchild,o.listSeg]);
+function navRecord(){if(navBusy)return;try{const v=navSnap(),k=navKey(v);
+  if(navLast===null){history.replaceState({sogni:1,v},'');navLast=k}else if(k!==navLast){history.pushState({sogni:1,v},'');navLast=k}}catch(e){}}
+function navSheet(){if(navBusy||navLast===null)return;try{history.pushState({sogni:1,v:navSnap(),s:1},'')}catch(e){}}
+addEventListener('popstate',e=>{const st=e.state;if(!st||!st.sogni||!S.fam)return;
+  const hadSheet=!$('#sheetWrap').hidden;if(hadSheet)closeSheet();
+  const k=navKey(st.v);
+  if(k!==navLast){navBusy=true;try{S.hub=st.v.hub;S.hchild=st.v.hchild;if(st.v.listSeg)S.listSeg=st.v.listSeg;setTab(st.v.tab)}finally{navBusy=false}navLast=k}
+  else if(!hadSheet){try{history.back()}catch(x){}}});
 const whoOptions=(sel,withAll)=>(withAll?`<option value="alle"${sel==='alle'?' selected':''}>Alle</option>`:'')+S.fam.members.map(m=>`<option value="${m.id}"${sel===m.id?' selected':''}>${esc(m.name)}</option>`).join('');
 function weekNav(){const w=weekDays(S.week);const a=w[0],b=w[6];
   return `<div class="sechead"><div><div class="eyebrow">Uke ${isoWeek(a)} · ${a.getFullYear()}</div><h2>${a.getDate()}.${a.getMonth()!==b.getMonth()?' '+MONTHS[a.getMonth()].slice(0,3)+'.':''}–${b.getDate()}. ${MONTHS[b.getMonth()]}</h2></div>
