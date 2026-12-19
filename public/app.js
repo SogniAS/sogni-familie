@@ -197,29 +197,59 @@ function linkError(){const h=new URLSearchParams(location.hash.slice(1));const c
 let started=false;async function loginOnce(){if(started)return;started=true;await afterLogin()}
 async function afterLogin(){
   USER=(await SB.auth.getUser()).data.user;if(!USER){welcome();return}
-  let mine=[];try{mine=await q(SB.from('members').select('id,family_id').eq('user_id',USER.id).limit(1))}catch(e){}
+  let mine=[];try{mine=await q(SB.from('members').select('id,family_id,created_at').eq('user_id',USER.id).order('created_at',{ascending:false}))}catch(e){}
   const inv=inviteCode();
-  if(mine.length&&!inv){enter(mine[0].family_id,mine[0].id);return}
-  if(inv&&mine.length){try{const r=await q(SB.rpc('join_family',{fcode:inv,myname:'-'}));if(r.family_id===mine[0].family_id){clearInvite();enter(r.family_id,r.member_id);return}}catch(e){}}
-  onboarding()}
+  if(inv&&mine.length){let fams=[];try{fams=await q(SB.from('families').select('id,code'))}catch(e){}
+    const f=fams.find(x=>x.code===inv),hit=f&&mine.find(m=>m.family_id===f.id);if(hit){clearInvite();goFam(hit);return}}
+  if(mine.length&&!inv){const pref=ls.get('sogni_fid',null);goFam(mine.find(m=>m.family_id===pref)||mine[0]);return}
+  onboarding(mine)}
+function goFam(m){ls.set('sogni_fid',m.family_id);enter(m.family_id,m.id)}
 function clearInvite(){try{history.replaceState(null,'',location.pathname);localStorage.removeItem('sogni_inv')}catch(e){}}
-function onboarding(){const inv=inviteCode();
-  showAuth(`<div class="stack">
-    <div class="field"><label for="nm">Hva heter du?</label><input class="input" id="nm" required maxlength="24" placeholder="Fornavn" autocomplete="given-name"></div>
-    <div id="err" class="err" hidden></div>
-    ${inv?`<button class="btn block" id="join">Bli med i familien</button>`:`
-    <form class="stack box" id="cf"><b>Start en ny familie</b><div class="field"><label for="fn2">Navn på familien</label><input class="input" id="fn2" maxlength="40" placeholder="Familien Berg"></div><button class="btn block">Start familien</button></form>
-    <form class="stack box" id="jf"><b>Bli med i en familie</b><div class="field"><label for="jc">Familiekode</label><input class="input code" id="jc" maxlength="6" autocapitalize="characters" autocomplete="off" placeholder="ABC123"></div><button class="btn ghost block">Bli med</button></form>`}
-    <button class="link" id="lo">Logg ut</button></div>`);
+// Familiekoden kan limes inn som kode (ABC123) eller som hele invitasjonslenken.
+const codeFrom=v=>{v=String(v||'').trim();const m=v.match(/[?&]kode=([A-Za-z0-9]{6})/);return (m?m[1]:v.replace(/[^A-Za-z0-9]/g,'')).toUpperCase().slice(0,6)};
+async function joinFamily(code,n){const r=await q(SB.rpc('join_family',{fcode:code,myname:n}));clearInvite();S.mid=r.member_id;S.fid=r.family_id;ls.set('sogni_fid',r.family_id);await act('ble med i familien');enter(r.family_id,r.member_id)}
+function joinOtherSheet(){sheet(`<h2>Bli med i en annen familie</h2><p class="muted small" style="margin:0 0 12px">${WHERE_CODE}</p>
+  <form class="stack" id="jof"><div class="field"><label for="joc">Familiekode eller lenke</label><input class="input code" id="joc" maxlength="200" autocapitalize="characters" autocomplete="off" placeholder="ABC123"></div><div id="joe" class="err" hidden></div><button class="btn block">Bli med</button></form>
+  <p class="muted small" style="margin:10px 0 0">Familien du har nå blir liggende. Det du har lagt inn der, flyttes ikke over.</p>`,()=>{
+  $('#jof').onsubmit=async e=>{e.preventDefault();const c=codeFrom($('#joc').value),bad=t=>{$('#joe').hidden=false;$('#joe').textContent=t};
+    if(c.length<6){bad('Familiekoden har 6 tegn.');return}if(S.fam&&c===S.fam.code){bad('Det er koden til familien du allerede er i.');return}
+    const n=(me()&&me().name)||ls.get('sogni_myname','')||'Meg';try{closeSheet();await joinFamily(c,n);toast('Du er med i den nye familien 🎉')}catch(x){toast(joinErr(x))}}})}
+const joinErr=e=>/full/.test(e.message)?'Familien er full (maks '+PRICE.max+' personer).':/not_found/.test(e.message)?'Fant ingen familie med den koden. Sjekk at den er riktig.':'Det gikk ikke. Prøv igjen.';
+const WHERE_CODE='Be den som har laget familien åpne SOGNI og trykke <b>Hjem → Familien</b>. Der står familiekoden (6 tegn), og en knapp for å sende deg en invitasjon på SMS eller Messenger.';
+function onboarding(mine,view){mine=mine||[];const inv=inviteCode();
+  const nameF=`<div class="field"><label for="nm">Hva heter du?</label><input class="input" id="nm" required maxlength="24" placeholder="Fornavn" autocomplete="given-name" value="${esc(ls.get('sogni_myname',''))}"></div>`;
+  const tail=`${mine.length?'<button class="link" id="mine">Gå til familien jeg allerede er med i</button>':''}<button class="link" id="lo">Logg ut</button>`;
+  if(inv)view='inv';else if(!view)view='velg';
+  if(view==='velg')showAuth(`<div class="stack">
+    <div><h2 style="margin:0 0 4px">Velkommen til SOGNI!</h2><p class="muted" style="margin:0">Hele familien skal være i <b>samme</b> familie i appen. Da ser alle den samme kalenderen og handlelisten.</p></div>
+    <b style="margin-top:6px">Bruker noen i familien din SOGNI allerede?</b>
+    <button class="card choice" id="chJ"><b>👋 Ja, noen har laget familien vår</b><span class="muted small">Da skal du bli med i den. Ikke lag en ny.</span></button>
+    <button class="card choice" id="chN"><b>✨ Nei, jeg er den første</b><span class="muted small">Du lager familien og inviterer de andre etterpå.</span></button>
+    ${tail}</div>`);
+  if(view==='bli')showAuth(`<div class="stack"><button class="back" id="ob" style="align-self:flex-start">‹ Tilbake</button>
+    <div><h2 style="margin:0 0 4px">Bli med i familien</h2><p class="muted small" style="margin:0">${WHERE_CODE} Har du fått en lenke, kan du trykke på den eller lime den inn her.</p></div>
+    <form class="stack" id="jf">${nameF}<div class="field"><label for="jc">Familiekode</label><input class="input code" id="jc" maxlength="200" autocapitalize="characters" autocomplete="off" placeholder="ABC123"></div>
+    <div id="err" class="err" hidden></div><button class="btn block">Bli med</button></form>${tail}</div>`);
+  if(view==='ny')showAuth(`<div class="stack"><button class="back" id="ob" style="align-self:flex-start">‹ Tilbake</button>
+    <div><h2 style="margin:0 0 4px">Start familien</h2><p class="muted small" style="margin:0">Etterpå legger du til barna og sender en invitasjon til den andre voksne, så havner dere i samme familie.</p></div>
+    <form class="stack" id="cf">${nameF}<div class="field"><label for="fn2">Navn på familien</label><input class="input" id="fn2" maxlength="40" placeholder="Familien Berg"></div>
+    <div id="err" class="err" hidden></div><button class="btn block">Start familien</button></form>
+    <p class="muted small" style="margin:0">Har noen andre allerede laget familien? <button class="link" id="toJ" style="display:inline;padding:0">Bli med i deres i stedet</button></p>${tail}</div>`);
+  if(view==='inv')showAuth(`<div class="stack"><div class="box small">🎉 Du er invitert til en familie i SOGNI. Skriv navnet ditt og trykk på knappen, så er du med.</div>
+    ${nameF}<div id="err" class="err" hidden></div><button class="btn block" id="join">Bli med i familien</button>
+    <button class="link" id="noinv">Det er ikke min familie</button>${tail}</div>`);
   const err=t=>{$('#err').hidden=false;$('#err').textContent=t};
-  const name=()=>{const v=$('#nm').value.trim();if(!v){err('Skriv navnet ditt først.');$('#nm').focus()}return v};
-  const join=async code=>{const n=name();if(!n)return;try{const r=await q(SB.rpc('join_family',{fcode:code,myname:n}));clearInvite();S.mid=r.member_id;S.fid=r.family_id;await act('ble med i familien');enter(r.family_id,r.member_id)}
-    catch(e){err(/full/.test(e.message)?'Familien er full (maks '+PRICE.max+' personer).':/not_found/.test(e.message)?'Fant ingen familie med den koden. Sjekk at den er riktig.':'Det gikk ikke. Prøv igjen.')}};
-  $('#lo').onclick=logout;
-  if(inv){$('#join').onclick=()=>join(inv);return}
+  const name=()=>{const el=$('#nm'),v=el?el.value.trim():'';if(!v){err('Skriv navnet ditt først.');el&&el.focus()}else ls.set('sogni_myname',v);return v};
+  const go=v=>onboarding(mine,v);
+  $('#lo').onclick=logout;if($('#mine'))$('#mine').onclick=()=>{clearInvite();const pref=ls.get('sogni_fid',null);goFam(mine.find(m=>m.family_id===pref)||mine[0])};
+  if($('#ob'))$('#ob').onclick=()=>go('velg');
+  if(view==='velg'){$('#chJ').onclick=()=>go('bli');$('#chN').onclick=()=>go('ny');return}
+  if(view==='inv'){$('#noinv').onclick=()=>{clearInvite();go('velg')};$('#join').onclick=async()=>{const n=name();if(!n)return;try{await joinFamily(inv,n)}catch(e){err(joinErr(e))}};return}
+  if(view==='bli'){$('#jf').onsubmit=async e=>{e.preventDefault();const n=name();if(!n)return;const c=codeFrom($('#jc').value);if(c.length<6){err('Familiekoden har 6 tegn. '+'Spør den som laget familien.');return}
+    try{await joinFamily(c,n)}catch(x){err(joinErr(x))}};return}
+  $('#toJ').onclick=()=>go('bli');
   $('#cf').onsubmit=async e=>{e.preventDefault();const n=name();if(!n)return;const fn=$('#fn2').value.trim()||('Familien '+n);
-    try{const r=await q(SB.rpc('create_family',{fname:fn,myname:n}));S.fid=r.family_id;S.mid=r.member_id;await act('startet familien');S.wizard=true;enter(r.family_id,r.member_id)}catch(e){err('Klarte ikke å lage familien. Prøv igjen. ('+(e&&e.message||'ukjent feil')+')')}};
-  $('#jf').onsubmit=e=>{e.preventDefault();const c=$('#jc').value.trim().toUpperCase();if(c.length<6){err('Familiekoden har 6 tegn.');return}join(c)};
+    try{const r=await q(SB.rpc('create_family',{fname:fn,myname:n}));S.fid=r.family_id;S.mid=r.member_id;ls.set('sogni_fid',r.family_id);await act('startet familien');S.wizard=true;enter(r.family_id,r.member_id)}catch(x){err('Klarte ikke å lage familien. Prøv igjen. ('+(x&&x.message||'ukjent feil')+')')}};
 }
 
 /* ---------- enter the app ---------- */
@@ -531,10 +561,11 @@ hjem:{
     if(S.hub==='familie'){const own=S.fam.owner===(USER&&USER.id);el.innerHTML=back+`<div class="sechead"><div><div class="eyebrow">Hjem</div><h2>${esc(S.fam.name||'Familien')}</h2></div>${own?'<button class="btn sm ghost" id="fren">Endre navn</button>':''}</div><div class="stack">
       <div class="box stack" style="gap:8px"><div class="eyebrow">Familiekode</div><div class="row between"><span class="code">${esc(S.fam.code)}</span><button class="btn sm ghost" id="cp">Kopier</button></div>
         <p class="muted small" style="margin:0">Trykk på knappen og velg SMS, Messenger eller WhatsApp. De andre trykker på lenken, logger inn med e-posten sin og er med i familien.</p><button class="btn block" id="inv">📨 Send invitasjon til familien</button></div>
+      ${S.fam.members.filter(m=>m.user_id).length<=1?`<div class="box stack" style="gap:8px"><b>Skulle du egentlig være med i familien til noen andre?</b><p class="muted small" style="margin:0">Har mannen din, kona di eller en annen voksen allerede laget familien deres i SOGNI, bør dere være i samme familie. Da ser dere den samme kalenderen.</p><button class="btn ghost block" id="joinOther">Bli med i en annen familie</button></div>`:''}
       <div class="box" style="padding:4px 14px"><div class="list">${S.fam.members.map(m=>`<div class="item" data-me="${m.id}" style="cursor:pointer"><span class="avatar" style="background:${m.color};width:36px;height:36px">${esc(initials(m.name))}</span><div class="txt"><div><b>${esc(m.name)}</b>${m.id===S.mid?' <span class="muted small">(deg)</span>':''}${m.user_id?'':' <span class="muted small">· uten egen innlogging</span>'}</div><div class="meta">${isAdult(m)?'Voksen':'Barn'}${ageOf(m)?', '+ageOf(m):''} · ${items('todo').filter(t=>t.who===m.id&&!t.done).length} åpne gjøremål</div></div><button class="btn sm ghost" data-me="${m.id}" aria-label="Endre ${esc(m.name)}">Endre</button></div>`).join('')}</div></div>
       <button class="btn ghost block" id="addm">+ Legg til barn eller person uten mobil</button></div>`;
       $('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(S.fam.code);toast('Koden er kopiert')}catch(e){toast('Koden er '+esc(S.fam.code))}};
-      $('#inv').onclick=shareInvite;
+      $('#inv').onclick=shareInvite;if($('#joinOther'))$('#joinOther').onclick=joinOtherSheet;
       {const fr=$('#fren');if(fr)fr.onclick=()=>famRenameSheet()}
       $('#addm').onclick=addMemberSheet;el.querySelectorAll('[data-me]').forEach(b=>b.onclick=e=>{e.stopPropagation();memberSheet(b.dataset.me)})}
     else if(S.hub==='skole'){el.innerHTML=back+`<div class="sechead"><div><div class="eyebrow">Hjem</div><h2>Skoleruta</h2></div></div>${schoolBox()}`;bindSchool()}
