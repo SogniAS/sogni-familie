@@ -1,5 +1,5 @@
 // Engangs-telling av brukere/familier. Skriver bare tall, kryptert.
-import { publicEncrypt, constants } from 'node:crypto';
+import { publicEncrypt, constants, randomBytes, createCipheriv } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 const base = String(process.env.SUPABASE_URL||'').trim().replace(/\/+$/,'').replace(/\/rest\/v1$/,'');
 const k = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -34,5 +34,8 @@ const out = {
   per_familie: rf.map(f => rm.filter(m => m.family_id === f.id).length).sort((a,b)=>b-a),
   tid: new Date().toISOString()
 };
-const enc = publicEncrypt({ key: readFileSync(new URL('./pub.pem', import.meta.url)), padding: constants.RSA_PKCS1_OAEP_PADDING, oaepHash: 'sha256' }, Buffer.from(JSON.stringify(out)));
-console.log('::notice title=telling::' + enc.toString('base64'));
+const key = randomBytes(32), iv = randomBytes(12);
+const c = createCipheriv('aes-256-gcm', key, iv);
+const body = Buffer.concat([c.update(JSON.stringify(out)), c.final()]);
+const ek = publicEncrypt({ key: readFileSync(new URL('./pub.pem', import.meta.url)), padding: constants.RSA_PKCS1_OAEP_PADDING, oaepHash: 'sha256' }, key);
+console.log('::notice title=telling::' + [ek, iv, c.getAuthTag(), body].map(b => b.toString('base64')).join('.'));
