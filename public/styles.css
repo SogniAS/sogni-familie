@@ -439,3 +439,14 @@ body.nightmode .toast{background:#2a0f0a;color:#c0634f}
 .hgrp .gi.two{font-size:21px;letter-spacing:-3px}
 
 .card.choice{gap:4px;padding:16px;cursor:pointer}.card.choice b{font-size:16px}.card.choice:active{transform:scale(.99)}
+
+/* Tilbud under Middag */
+.tbh{font-size:15px;margin:18px 0 8px;color:var(--head)}
+.tbchips .fchip{font-size:13px}
+.tbstore{font-weight:700;font-size:13px;color:var(--accent);margin:12px 0 6px}
+.tbrow{display:flex;align-items:center;gap:10px;padding:9px 14px;border-bottom:1px solid var(--line)}
+.tbrow:last-child{border-bottom:none}
+.tbrow .txt{flex:1;min-width:0}
+.tbrow .main{font-weight:600}
+.tbrow .meta{font-size:12px;color:var(--muted)}
+.tbrow .tbp{color:var(--accent);white-space:nowrap}

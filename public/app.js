@@ -427,15 +427,17 @@ middag:{
   mount(el){const mo=new Date().getMonth();
     const mt=S.mtab||'tips';
     el.innerHTML=weekNav()+`<div class="box" style="padding:0" id="dlist"></div>
-    <div class="seg" role="tablist" style="margin-top:22px">${[['tips','Ukens tips'],['egne','Egne oppskrifter'],['mnd','Månedens']].map(([k,t])=>`<button data-mt="${k}" aria-pressed="${mt===k}">${t}</button>`).join('')}</div>
+    <div class="seg seg3" role="tablist" style="margin-top:22px">${[['tips','Ukens tips'],['tilbud','Tilbud'],['egne','Egne'],['mnd','Månedens']].map(([k,t])=>`<button data-mt="${k}" aria-pressed="${mt===k}">${t}</button>`).join('')}</div>
     <div data-mtp="tips" ${mt==='tips'?'':'hidden'}><p class="muted small" style="margin:12px 0 8px">Sju enkle og familievennlige middager denne uka.</p>
     <div class="box" style="padding:0" id="tips"></div><button class="btn block" id="tipsall" style="margin-top:10px">Legg tipsene inn på dagene som er tomme</button></div>
+    <div data-mtp="tilbud" ${mt==='tilbud'?'':'hidden'} id="tilbud"></div>
     <div data-mtp="egne" ${mt==='egne'?'':'hidden'}><p class="muted small" style="margin:12px 0 8px">Oppskrifter dere har lagret.</p>
     <button class="btn ghost block" id="imp" style="margin-bottom:10px">+ Hent oppskrift fra en nettside</button>
     <div class="rgrid" id="frec"></div></div>
     <div data-mtp="mnd" ${mt==='mnd'?'':'hidden'}><p class="muted small" style="margin:12px 0 8px">Fra SOGNI-planleggeren · ${MONTHS[mo]}</p>
     <div class="rgrid" id="mrec"></div><button class="link" id="allrec" style="margin-top:10px">Se alle 48 middager</button></div>`;
-    el.querySelectorAll('[data-mt]').forEach(b=>b.onclick=()=>{S.mtab=b.dataset.mt;el.querySelectorAll('[data-mt]').forEach(x=>x.setAttribute('aria-pressed',x===b));el.querySelectorAll('[data-mtp]').forEach(p=>p.hidden=p.dataset.mtp!==S.mtab)});
+    el.querySelectorAll('[data-mt]').forEach(b=>b.onclick=()=>{S.mtab=b.dataset.mt;el.querySelectorAll('[data-mt]').forEach(x=>x.setAttribute('aria-pressed',x===b));el.querySelectorAll('[data-mtp]').forEach(p=>p.hidden=p.dataset.mtp!==S.mtab);if(S.mtab==='tilbud'&&typeof paintTilbud==='function')paintTilbud($('#tilbud'))});
+    if(mt==='tilbud'&&typeof paintTilbud==='function')paintTilbud($('#tilbud'));
     bindWeekNav();
     $('#mrec').innerHTML=R.map((r,i)=>[r,i]).filter(([r])=>r.m===mo+1).map(([r,i])=>recCard(r,i)).join('');
     $('#mrec').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>recipeSheet(parseKey(b.dataset.r)));
