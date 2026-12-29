@@ -49,6 +49,7 @@ const nice=k=>{const d=P(k);return DAYS[d.getDay()]+' '+d.getDate()+'. '+MON[d.g
 const when=s=>{const d=new Date(s),k=ymd(d),hm=pad(d.getHours())+':'+pad(d.getMinutes()),today=ymd(new Date());return k===today?'i dag '+hm:k===add(today,-1)?'i går '+hm:d.getDate()+'. '+MON[d.getMonth()]+' '+hm};
 const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent),standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 let R=null,tab=store.get('sogni_barn_tab')||'chat',myEp=null,mine=JSON.parse(store.get('sogni_barn_mine')||'[]');
+const jget=k=>{try{return JSON.parse(store.get(k)||'[]')}catch(e){return []}},HID='sogni_barn_skjult',MUT='sogni_barn_dempet_'+t;let mopen=0;
 const myName=()=>store.get('sogni_barn_navn')||'';
 
 async function load(){try{R=await rpc('child_plan',{t})}catch(e){if(!R)fail('Fikk ikke kontakt. Prøv igjen om litt.');return}
@@ -95,13 +96,14 @@ function draw(){const keep=$('#mt')&&$('#mt').value;const today=ymd(new Date()),
     ${open.length?'<button class="btn sm ghost" id="cxs2">🤝 Vi har gjort opp</button>':''}<button class="btn sm" data-f="exp">+ Ny utgift</button></div>`:'';
   let days='';for(let i=0;i<28;i++){const k=add(today,i),l=ev.filter(x=>occ(x,k)).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));
     if(l.length)days+=`<section class="day"><h3>${i===0?'I dag':i===1?'I morgen':nice(k)}${H?` <span class="muted small">· hos ${esc(at(k))}</span>`:''}</h3>${l.map(x=>`<div class="ev"><b>${esc(x.time||'')}</b><span>${x.school?'🏫 ':''}${esc(x.text)}${x.byName?`<br><small class="muted">Lagt inn av ${esc(x.byName)}</small>`:''}</span></div>`).join('')}</section>`}
-  const msgs=R.msgs||[];
+  const msgs=(R.msgs||[]).filter(m=>!jget(HID).includes(m.id)&&(mine.includes(m.id)||m.by_link||!jget(MUT).includes(m.by_name)));
   const plan=`${days||'<p class="muted" style="margin-top:16px">Ingen avtaler de neste fire ukene.</p>'}
     <details class="card" style="margin-top:16px"><summary><b>+ Legg inn en avtale for ${esc(R.name)}</b></summary><form id="ef" class="stack" style="margin-top:10px">
       <input class="input" id="et" maxlength="80" placeholder="Hva skjer? F.eks. Tannlege" required>
       <div class="grid2"><input class="input" type="date" id="ed" value="${today}" required><input class="input" type="time" id="eh"></div>
       <button class="btn block">Legg inn</button></form></details>`;
-  const chat=`<div class="msgs">${msgs.length?msgs.map(m=>`<div class="msg ${mine.includes(m.id)?'me':''}"><small>${esc(m.by_name)} · ${when(m.at)}</small>${esc(m.text).replace(/\n/g,'<br>')}</div>`).join(''):'<p class="muted">Ingen meldinger ennå.</p>'}</div>
+  const chat=`<div class="msgs">${msgs.length?msgs.map(m=>`<div class="msg ${mine.includes(m.id)?'me':''}"${mine.includes(m.id)?'':` data-m="${m.id}" role="button" tabindex="0"`}><small>${esc(m.by_name)} · ${when(m.at)}</small>${esc(m.text).replace(/\n/g,'<br>')}</div>${mopen===m.id?`<div class="row small" style="gap:14px"><button class="lnk small" data-mr="${m.id}">Rapporter</button>${m.by_link?'':`<button class="lnk small" data-mm="${m.id}">Blokker ${esc(m.by_name)}</button>`}</div>`:''}`).join(''):'<p class="muted">Ingen meldinger ennå.</p>'}</div>
+  <p class="muted small" style="margin:0 0 8px">Trykk på en melding for å rapportere eller blokkere. Når du skriver, godtar du <a href="/vilkar.html#chat">reglene for chat</a>.</p>${jget(MUT).length?`<p class="small" style="margin:0 0 8px">Blokkert: ${jget(MUT).map(esc).join(', ')} <button class="lnk small" id="um">Opphev</button></p>`:''}
     <div class="chips" style="margin-bottom:6px">${['Husk gymtøy 👟','Henter i dag ✔️','Blir litt sen ⏰','Takk! 🙏'].map(q=>`<button type="button" class="fchip" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>
     <form id="mf" class="stack">${myName()?'':'<input class="input" id="mn" maxlength="40" placeholder="Ditt navn, f.eks. Pappa" required>'}
       <textarea class="input" id="mt" maxlength="500" rows="3" placeholder="Skriv til den andre forelderen …" required></textarea><button class="btn block">Send</button></form>`;
@@ -127,6 +129,12 @@ function draw(){const keep=$('#mt')&&$('#mt').value;const today=ymd(new Date()),
   const st=$('#cxs2');if(st)st.onclick=()=>act('settle',{},'Gjort opp');
   const ef=$('#ef');if(ef)ef.onsubmit=async e=>{e.preventDefault();let n=myName();if(!n){n=(prompt('Ditt navn, f.eks. Pappa')||'').trim().slice(0,40);if(!n)return;store.set('sogni_barn_navn',n)}
     try{const id=await rpc('child_add_event',{t,who:n,txt:$('#et').value.trim(),d:$('#ed').value,tm:$('#eh').value});ping({kind:'event',id,t});toast('Avtalen er lagt inn');await load()}catch(er){toast('Klarte ikke å lagre. Prøv igjen.')}};
+  v.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{mopen=mopen===+b.dataset.m?0:+b.dataset.m;draw()});
+  v.querySelectorAll('[data-mr]').forEach(b=>b.onclick=async()=>{const id=+b.dataset.mr;try{await rpc('child_report',{mid:id,t})}catch(e){toast('Ble ikke sendt. Prøv igjen.');return}store.set(HID,JSON.stringify(jget(HID).concat(id).slice(-300)));mopen=0;toast('Takk. Meldingen er rapportert til SOGNI og skjult for deg.');draw()});
+  v.querySelectorAll('[data-mm]').forEach(b=>b.onclick=async()=>{const m=R.msgs.find(x=>x.id===+b.dataset.mm);store.set(MUT,JSON.stringify([...new Set(jget(MUT).concat(m.by_name))]));mopen=0;
+    // Varsler ville fortsatt vist meldingene, så de slås av
+    if(myEp){try{await rpc('child_unsubscribe',{t,ep:myEp})}catch(e){}myEp=null;store.set('sogni_barn_push_'+t,'')}toast('Du ser ikke lenger meldinger fra denne personen, og varsler er slått av.');draw()});
+  {const u=$('#um');if(u)u.onclick=()=>{store.set(MUT,'[]');draw()}}
   const mf=$('#mf');if(mf)mf.onsubmit=async e=>{e.preventDefault();if($('#mn')){const n=$('#mn').value.trim();if(!n)return;store.set('sogni_barn_navn',n.slice(0,40))}
     const txt=$('#mt').value.trim();if(!txt)return;mf.querySelector('button').disabled=true;
     try{const id=await rpc('child_post',{t,who:myName(),msg:txt});mine.push(id);store.set('sogni_barn_mine',JSON.stringify(mine.slice(-200)));$('#mt').value='';ping({kind:'msg',id});await load()}

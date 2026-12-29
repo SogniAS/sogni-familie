@@ -9,7 +9,7 @@ import { gzipSync } from 'node:zlib';
 
 export const TABLES = { families: 'id', members: 'id', items: 'family_id,id', recipes: 'family_id,id', activity: 'id', feeds: 'id',
   child_links: 'token', child_msgs: 'id', child_subs: 'endpoint', kid_links: 'token', carpools: 'token', trip_links: 'token',
-  trip_msgs: 'id', trip_blocks: 'family_id,item_id,guest', trip_subs: 'endpoint', trip_reports: 'id' };
+  trip_msgs: 'id', trip_blocks: 'family_id,item_id,guest', trip_subs: 'endpoint', trip_reports: 'id', child_reports: 'id' };
 
 const base = String(process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '').replace(/\/rest\/v1$/, '').replace(/\/+$/, '');
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY;

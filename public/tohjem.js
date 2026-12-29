@@ -191,10 +191,21 @@ async function postCmsg(mid,text,quiet){const me=member(S.mid);
     const id=r&&r[0]&&r[0].id;if(id)pingNotify({kind:'msg',id});await loadCmsgs(mid);return true}
   catch(e){if(!quiet)toast('Meldingen ble ikke sendt. Meldinger må kanskje slås på i lagringen først.');return false}}
 const cwhen=s=>{const d=new Date(s),k=ymd(d),hm=pad(d.getHours())+':'+pad(d.getMinutes()),t=ymd(new Date());return k===t?'i dag '+hm:k===addDays(t,-1)?'i går '+hm:d.getDate()+'. '+MONTHS[d.getMonth()].slice(0,3)+' '+hm};
-function latestCmsg(mid){const l=S.cmsgs[mid]||[],m=l[l.length-1];return m&&Date.now()-Date.parse(m.at)<2*864e5?m:null}
+// Meldinger du har rapportert, er skjult for deg
+const cHidden=()=>ls.get('sogni_cm_skjult',[]);
+const cShown=mid=>(S.cmsgs[mid]||[]).filter(c=>!cHidden().includes(c.id));
+function cmsgSheet(mid,id){const c=(S.cmsgs[mid]||[]).find(y=>y.id===id);if(!c)return;
+  sheet(`<h2>Melding fra ${esc(c.by_name)}</h2><p class="muted small" style="overflow-wrap:anywhere">${esc(c.text)}</p><div class="stack" style="gap:8px"><button class="btn line block" id="cmr">Rapporter til SOGNI</button>
+    ${c.by_link?`<button class="btn ghost block" id="cmb">Blokker ${esc(c.by_name)}</button><p class="muted small" style="margin:0">Da stopper delingen av planen. Lenken slutter å virke, så den andre forelderen ser ikke planen lenger og kan ikke skrive. Meldingene som er skrevet, blir liggende hos dere.</p>`:''}</div>`,()=>{
+    $('#cmr').onclick=async()=>{try{await q(SB.rpc('child_report',{mid:c.id}))}catch(e){toast('Ble ikke sendt. Prøv igjen.');return}
+      ls.set('sogni_cm_skjult',cHidden().concat(c.id).slice(-300));paint();
+      sheet(`<h2>Takk, meldingen er rapportert</h2><p class="muted small">Den er skjult for deg, og SOGNI ser på den. Vil du fortelle mer eller få svar, kan du skrive til oss.</p><div class="stack" style="gap:8px"><a class="btn line block" href="${esc(reportMail(c))}">Skriv til post@sogni.no</a><button class="btn block" id="cmk">Ferdig</button></div>`,()=>{$('#cmk').onclick=closeSheet})};
+    const b=$('#cmb');if(b)b.onclick=()=>sheet(`<h2>Blokkere ${esc(c.by_name)}?</h2><p class="muted small">Alle som bruker lenken til planen, mister tilgangen med en gang. Du kan lage en ny lenke senere.</p><div class="stack" style="gap:8px"><button class="btn block" id="cmy">Ja, blokker</button><button class="btn ghost block" id="cmn">Avbryt</button></div>`,()=>{$('#cmn').onclick=closeSheet;
+      $('#cmy').onclick=async()=>{try{await q(SB.from('child_links').delete().eq('family_id',S.fid).eq('member_id',mid));closeSheet();toast(esc(c.by_name)+' er blokkert, og delingen er stoppet')}catch(e){toast('Ble ikke lagret. Prøv igjen.')}}})})}
+function latestCmsg(mid){const l=cShown(mid),m=l[l.length-1];return m&&Date.now()-Date.parse(m.at)<2*864e5?m:null}
 function childPage(el,back,mid){const x=homesAll().find(h=>h.who===mid),m=member(mid),k=ymd(new Date());if(!m||!x){S.hchild=null;homesPage(el,back);return}
   if(!S.cmsgs[mid]&&!S.cmsgLoading){S.cmsgLoading=1;loadCmsgs(mid).finally(()=>S.cmsgLoading=0)}
-  const h=homeOf(x,k),nx=homeAt(x,h.next),msgs=S.cmsgs[mid]||[],keep=$('#cmt')&&$('#cmt').value,all=S.cmsgAll;
+  const h=homeOf(x,k),nx=homeAt(x,h.next),msgs=cShown(mid),keep=$('#cmt')&&$('#cmt').value,all=S.cmsgAll;
   const shown=all?msgs:msgs.slice(-4),wait=reqsWaiting(x),ny=nights(x,new Date().getFullYear()),info=findItem('info-'+mid);
   const others=homesAll().filter(o=>o.who!==mid);
   el.innerHTML=back+`<div class="sechead"><div><div class="eyebrow">${esc(m.name)}</div><h2>To hjem</h2></div><button class="btn sm ghost" data-hm="${x.id}">Endre eller slett</button></div>
@@ -208,7 +219,8 @@ function childPage(el,back,mid){const x=homesAll().find(h=>h.who===mid),m=member
     <div class="hacts"><button class="btn sm" data-rqn="${x.id}">🔁 Be om bytte</button><button class="btn sm ghost" data-cxn="${x.id}">🧾 Ny utgift</button></div></div>
   <section class="sec"><div class="lab"><span>💬 Meldinger</span>${msgs.length>4?`<button class="lnk" id="call">${all?'Vis færre':'Vis alle ('+msgs.length+')'}</button>`:''}</div>
     ${S.cmsgsOk===false?`<p class="muted small">Meldinger er ikke slått på i lagringen ennå.</p>`:''}
-    <div class="cmsgs">${shown.length?shown.map(c=>`<div class="cmsg ${c.by_user===(USER&&USER.id)?'me':''}"><small>${esc(c.by_name)}${c.by_link?' (via lenken)':''} · ${cwhen(c.at)}</small>${esc(c.text).replace(/\n/g,'<br>')}</div>`).join(''):'<p class="muted small" style="margin:0">Ingen meldinger ennå. Skriv for eksempel «Husk gymtøy i morgen».</p>'}</div>
+    <div class="cmsgs">${shown.length?shown.map(c=>`<div class="cmsg ${c.by_user===(USER&&USER.id)?'me':''}"${c.by_user===(USER&&USER.id)?'':` data-cm="${c.id}" role="button" tabindex="0"`}><small>${esc(c.by_name)}${c.by_link?' (via lenken)':''} · ${cwhen(c.at)}</small>${esc(c.text).replace(/\n/g,'<br>')}</div>`).join(''):'<p class="muted small" style="margin:0">Ingen meldinger ennå. Skriv for eksempel «Husk gymtøy i morgen».</p>'}</div>
+    <p class="muted small" style="margin:0 0 8px">Trykk på en melding for å rapportere eller blokkere. Når du skriver, godtar du <a href="/vilkar.html#chat" target="_blank" rel="noopener">reglene for chat</a>.</p>
     <div class="chips" style="margin-bottom:6px">${['Husk gymtøy 👟','Henter i dag ✔️','Blir litt sen ⏰','Takk! 🙏'].map(t=>`<button type="button" class="fchip" data-cq="${esc(t)}">${esc(t)}</button>`).join('')}</div>
     <form id="cmf" class="row" style="gap:8px;align-items:flex-end"><textarea class="input" id="cmt" rows="2" maxlength="500" placeholder="Skriv til den andre forelderen …" style="min-height:48px"></textarea><button class="btn">Send</button></form></section>
   <section class="sec">${expBox(x)}</section>
@@ -231,6 +243,7 @@ function childPage(el,back,mid){const x=homesAll().find(h=>h.who===mid),m=member
   el.querySelectorAll('[data-cxv]').forEach(b=>b.onclick=()=>expSheet(x,findItem(b.dataset.cxv)));
   el.querySelectorAll('[data-cxs]').forEach(b=>b.onclick=()=>settleExp(findItem(b.dataset.cxs)));
   el.querySelectorAll('[data-cq]').forEach(b=>b.onclick=()=>{$('#cmt').value=b.dataset.cq;$('#cmt').focus()});
+  el.querySelectorAll('[data-cm]').forEach(b=>b.onclick=()=>cmsgSheet(mid,+b.dataset.cm));
   {const c=$('#call');if(c)c.onclick=()=>{S.cmsgAll=!S.cmsgAll;paint()}}
   $('#hadd').onclick=()=>homesSheet(null,(kidsOf().find(m=>!homesAll().some(h=>h.who===m.id))||S.fam.members[0]).id);
   $('#cmf').onsubmit=async e=>{e.preventDefault();const t=$('#cmt').value.trim();if(!t)return;const b=$('#cmf button');b.disabled=true;if(await postCmsg(mid,t))$('#cmt').value='';b.disabled=false};
