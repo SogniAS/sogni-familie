@@ -17,12 +17,14 @@ function knapper() {
     return { t: a('text') || a('content-desc'), x: (+b[0] + +b[2]) >> 1, y: (+b[1] + +b[3]) >> 1 }; });
 }
 async function trykk(re, sek = 20, rull) {
-  const k = await vent(() => { const h = knapper().find(n => re.test(n.t)); if (!h && rull) prøv(() => adb('shell', 'input', 'swipe', '500', '1600', '500', '700', '300')); return h; }, sek);
+  const k = await vent(() => { const h = knapper().find(n => re.test(n.t)); if (!h && rull) prøv(() => sveip(0.46, 0.67, 0.46, 0.29)); return h; }, sek);
   if (k) adb('shell', 'input', 'tap', String(k.x), String(k.y)); else console.log('Fant ikke', String(re), 'blant', knapper().map(n => n.t).filter(Boolean).join(' | ').slice(0, 600));
   return !!k;
 }
 setTimeout(() => { console.log('::error::testen brukte mer enn 9 minutter'); process.exit(1); }, 9 * 60000).unref();
 const status = () => console.log(prøv(() => adb('shell', 'dumpsys activity activities | grep -E "topResumedActivity"; dumpsys appwidget | grep -B2 -A8 no.sogni.familie | head -60')));
+const [W, H] = adb('shell', 'wm', 'size').match(/(\d+)x(\d+)/).slice(1).map(Number);
+const sveip = (x, y, x2, y2) => adb('shell', 'input', 'swipe', ...[x * W, y * H, x2 * W, y2 * H, 250].map(v => String(Math.round(v))));
 let ws, id = 0; const kø = new Map();
 async function koble() {
   prøv(() => adb('forward', 'tcp:9222', 'localabstract:chrome_devtools_remote'));
@@ -39,7 +41,7 @@ const start = () => adb('shell', 'monkey', '-p', 'no.sogni.familie', '-c', 'andr
 const hjem = async () => { adb('shell', 'input', 'keyevent', 'KEYCODE_HOME'); await sleep(2500); };
 
 try {
-  await koble();
+  await koble().catch(async () => { console.log('Chrome svarte ikke, starter appen på nytt'); start(); await sleep(10000); await koble(); });
   console.log('app-versjon i nettleseren:', await js(`localStorage.getItem('sogni-app')`), '| fullskjerm:', await js(`matchMedia('(display-mode: standalone)').matches`));
   await jsVent(`!!(S.fam&&S.loaded.items)`, 40);
   await js(`(async()=>{const i=myWidget();if(i)await removeItem(i.id);const k=ymd(new Date());
@@ -60,8 +62,8 @@ try {
   const d = await vent(() => fil('widget-data').includes('"days"') && fil('widget-data'), 60);
   sjekk(d && d.includes('Tannlege') && d.includes('Fotball'), 'telefonen hentet kalenderen'); sjekk(d && !d.includes('Hemmelig'), 'private avtaler er ikke med');
   await hjem(); await sleep(4000); bilde('3-hjemskjerm');
-  adb('shell', 'input', 'swipe', '900', '1000', '100', '1000', '200'); await sleep(2500); bilde('4-hjemskjerm-neste');
-  adb('shell', 'cmd', 'uimode', 'night', 'yes'); await sleep(5000); bilde('5-morkt'); adb('shell', 'input', 'swipe', '100', '1000', '900', '1000', '200'); await sleep(2000); bilde('6-morkt-forste'); adb('shell', 'cmd', 'uimode', 'night', 'no'); await sleep(4000);
+  sveip(0.83, 0.42, 0.09, 0.42); await sleep(2500); bilde('4-hjemskjerm-neste');
+  adb('shell', 'cmd', 'uimode', 'night', 'yes'); await sleep(5000); bilde('5-morkt'); sveip(0.09, 0.42, 0.83, 0.42); await sleep(2000); bilde('6-morkt-forste'); adb('shell', 'cmd', 'uimode', 'night', 'no'); await sleep(4000);
 
   // Ny avtale i appen -> hjem -> widgeten oppdateres av seg selv
   start(); await sleep(12000); await koble(); await jsVent(`!!(S.fam&&S.loaded.items)`, 40);
@@ -69,7 +71,7 @@ try {
   const t0 = Date.now(); sjekk(await vent(() => fil('widget-data').includes('Nyavtale'), 90), `oppdatert av seg selv etter at appen ble lukket (${Math.round((Date.now() - t0) / 1000)} s)`);
 
   // Trykk på widgeten åpner appen
-  let åpnet = false; for (let i = 0; i < 3 && !åpnet; i++) { åpnet = await trykk(/^SOGNI-kalender\. I dag/, 4); if (!åpnet) { adb('shell', 'input', 'swipe', '900', '1000', '100', '1000', '200'); await sleep(2000); } }
+  let åpnet = false; for (let i = 0; i < 3 && !åpnet; i++) { åpnet = await trykk(/^SOGNI-kalender\. I dag/, 4); if (!åpnet) { sveip(0.83, 0.42, 0.09, 0.42); await sleep(2000); } }
   await sleep(12000); sjekk(åpnet && /com\.android\.chrome/.test(prøv(() => adb('shell', 'dumpsys activity activities | grep topResumedActivity'))), 'trykk på widgeten åpner SOGNI'); bilde('7-apnet');
   await koble(); await jsVent(`!!(S.fam&&S.loaded.items)`, 40);
 
