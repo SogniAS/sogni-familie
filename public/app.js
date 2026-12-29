@@ -386,7 +386,7 @@ uke:{
 handle:{
   mount(el){el.innerHTML=`<div class="sechead"><div><div class="eyebrow">Felles for hele familien</div><h2>Handleliste</h2></div></div>
     <form class="addrow" id="sf" style="margin-bottom:14px"><input class="input" id="si" placeholder="Hva trenger vi?" maxlength="60" aria-label="Ny vare" autocomplete="off"><button class="btn">Legg til</button></form>
-    <div class="chips" id="sstap" style="margin:-4px 0 12px"></div><div id="slist"></div><div id="sfoot" style="margin-top:12px"></div>`;
+    <div class="chips" id="sstap" style="margin:-4px 0 12px"></div><div id="slist"></div><div id="srest"></div><div id="sfoot" style="margin-top:12px"></div>`;
     $('#sf').onsubmit=e=>{e.preventDefault();const v=$('#si').value.trim();if(!v)return;$('#si').value='';safe(saveItem(uid(),{type:'shop',text:v,done:false,by:S.mid,at:Date.now()}));act(`la til «${v}» i handlelisten`)}},
   paint(){const all=items('shop').sort((a,b)=>(a.done-b.done)||(b.at-a.at));const done=all.filter(x=>x.done),open=all.filter(x=>!x.done),st=staples(),isSt=t=>st.some(y=>y.toLowerCase()===String(t).toLowerCase());
     const onList=t=>open.some(y=>y.text.toLowerCase()===t.toLowerCase()),miss=st.filter(t=>!onList(t));
@@ -401,7 +401,7 @@ handle:{
     $('#sfoot').innerHTML=done.length?`<button class="btn line block" id="clr">Fjern avkryssede (${done.length})</button>`:'';
     $('#slist').querySelectorAll('[data-id]').forEach(c=>c.onchange=()=>{const x=findItem(c.dataset.id);safe(saveItem(x.id,Object.assign({},x,{done:c.checked,doneBy:S.mid})));if(c.checked)act(`har kjøpt «${x.text}»`)});
     $('#slist').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const x=findItem(b.dataset.del);safe(removeItem(x.id))});
-    const c=$('#clr');if(c)c.onclick=()=>{done.forEach(x=>safe(removeItem(x.id)));act(`ryddet ${done.length} ${done.length===1?'vare':'varer'} fra handlelisten`)};
+    restKort($('#srest'),'liste');const c=$('#clr');if(c)c.onclick=()=>{done.forEach(x=>safe(removeItem(x.id)));act(`ryddet ${done.length} ${done.length===1?'vare':'varer'} fra handlelisten`)};
   }},
 gjore:{
   mount(el){const w=weekDays(0);
@@ -426,9 +426,9 @@ gjore:{
 middag:{
   mount(el){const mo=new Date().getMonth();
     const mt=S.mtab||'tips';
-    el.innerHTML=weekNav()+`<div class="box" style="padding:0" id="dlist"></div>
+    el.innerHTML=weekNav()+`<div class="box" style="padding:0" id="dlist"></div><button class="btn ghost block" id="ukeh" style="margin-top:10px" hidden>🛒 Lag handleliste for uka</button><div id="drest"></div>
     <div class="seg" role="tablist" style="margin-top:22px">${[['tips','Ukens tips'],['egne','Egne oppskrifter'],['mnd','Månedens']].map(([k,t])=>`<button data-mt="${k}" aria-pressed="${mt===k}">${t}</button>`).join('')}</div>
-    <div data-mtp="tips" ${mt==='tips'?'':'hidden'}><p class="muted small" style="margin:12px 0 8px">Sju enkle og familievennlige middager denne uka.</p>
+    <div data-mtp="tips" ${mt==='tips'?'':'hidden'}><p class="muted small" style="margin:12px 0 8px">Sju middager som deler på varene, så dere bruker opp det dere kjøper. Oppskriftene er til 4 personer.</p><div id="tipsdel"></div>
     <div class="box" style="padding:0" id="tips"></div><button class="btn block" id="tipsall" style="margin-top:10px">Legg tipsene inn på dagene som er tomme</button></div>
     <div data-mtp="egne" ${mt==='egne'?'':'hidden'}><p class="muted small" style="margin:12px 0 8px">Oppskrifter dere har lagret.</p>
     <button class="btn ghost block" id="imp" style="margin-bottom:10px">+ Hent oppskrift fra en nettside</button>
@@ -444,14 +444,16 @@ middag:{
   paint(){const dn=items('dinner');const today=ymd(new Date());
     $('#dlist').innerHTML=weekDays(S.week).map((d,i)=>{const k=ymd(d),x=dn.find(y=>y.date===k);const rk=x?keyOf(x):null,r=rk!=null&&rec(rk);return `<button class="dinrow" data-k="${k}"><span class="d"><b>${DAYS[i]}</b><span>${k===today?'i dag':shortDate(d)}</span></span><span class="t">${x?`<b>${esc(dinnerTitle(x))}</b>${r?`<div class="muted small">${recMeta(r,rk)}</div>`:''}`:'<span class="none">+ Velg middag</span>'}</span></button>`}).join('');
     $('#dlist').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const x=items('dinner').find(y=>y.date===b.dataset.k);const rk=x?keyOf(x):null;if(rk!=null&&rec(rk))recipeSheet(rk,b.dataset.k);else if(x)customDinnerSheet(x);else pickDinner(b.dataset.k)});
-    const T=weekTips(),W=weekDays(S.week);
-    $('#tips').innerHTML=T.map((t,i)=>{const k=ymd(W[i]),has=dn.find(y=>y.date===k);const r=t.r!=null?R[t.r]:null;
-      return `<div class="tiprow"><span class="d"><b>${DAYS[i].slice(0,3)}</b></span><button class="t" ${r?`data-tr="${t.r}"`:''}><b>${esc(r?r.n:t.n)}</b><span class="muted small">${r?`${r.t} min · oppskrift`:esc(t.h)}</span></button><button class="btn sm ghost" data-tadd="${i}">Legg til</button></div>`}).join('');
+    {const u=$('#ukeh'),n=restPlan(S.week).l.filter(x=>x.d.date>=today).length;u.hidden=n<1;u.onclick=ukeHandle}restKort($('#drest'),'plan');
+    const W=weekDays(S.week),T=ukensRetter(W),del=ukensDeling(T),dag=i=>DAYS[i].slice(0,3).toLowerCase();
+    const felles=del.filter(x=>x.dager.length>1&&!x.rest);
+    $('#tipsdel').innerHTML=felles.length?`<div class="box restbox" style="margin:0 0 10px"><div class="eyebrow">Dette bruker dere opp</div><ul class="restl">${felles.map(x=>`<li><b>${esc(x.v.l)}</b> <span class="muted small">${x.dager.map(d=>`${restTxt(x.v,behovAv(R[T[d]])[x.v.k])} ${DAYS[d].toLowerCase()}`).join(' + ')}</span></li>`).join('')}</ul></div>`:'';
+    $('#tips').innerHTML=T.map((t,i)=>{const r=R[t],m=felles.filter(x=>x.dager.includes(i)).map(x=>`${restNavn(x.v)} (${x.dager.filter(d=>d!==i).map(dag).join(', ')})`);
+      return `<div class="tiprow"><span class="d"><b>${DAYS[i].slice(0,3)}</b></span><button class="t" data-tr="${t}"><b>${esc(r.n)}</b><span class="muted small">${r.t} min${m.length?' · deler '+esc(m.length>1?m.slice(0,-1).join(', ')+' og '+m[m.length-1]:m[0]):''}</span></button><button class="btn sm ghost" data-tadd="${i}">Legg til</button></div>`}).join('');
     $('#tips').querySelectorAll('[data-tr]').forEach(b=>b.onclick=()=>recipeSheet(+b.dataset.tr));
-    const addTip=i=>{const t=T[i];dinDaySheet(t.r!=null?R[t.r].n:t.n,ymd(W[i]),k=>setDinner(k,t.r!=null?{recipe:t.r}:{text:t.n}))};
-    $('#tips').querySelectorAll('[data-tadd]').forEach(b=>b.onclick=()=>addTip(+b.dataset.tadd));
-    const empty=W.map((d,i)=>i).filter(i=>!dn.find(y=>y.date===ymd(W[i])));const ta=$('#tipsall');ta.hidden=!empty.length;
-    ta.onclick=()=>{empty.forEach(addTip);toast(`${empty.length} middager er lagt inn`)};
+    $('#tips').querySelectorAll('[data-tadd]').forEach(b=>b.onclick=()=>{const i=+b.dataset.tadd;dinDaySheet(R[T[i]].n,ymd(W[i]),k=>setDinner(k,{recipe:T[i]}))});
+    const empty=W.map((d,i)=>i).filter(i=>ymd(W[i])>=today&&!dn.find(y=>y.date===ymd(W[i])));const ta=$('#tipsall');ta.hidden=!empty.length;
+    ta.onclick=()=>{empty.forEach(i=>setDinner(ymd(W[i]),{recipe:T[i]}));toast(`${empty.length} ${empty.length===1?'middag':'middager'} er lagt inn`)};
     $('#frec').innerHTML=S.fr.length?S.fr.map(r=>recCard(r,'f:'+r.id)).join(''):'<p class="empty" style="margin:0">Ingen egne oppskrifter ennå. Hent en fra en nettside du liker.</p>';
     $('#frec').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>recipeSheet(parseKey(b.dataset.r)))}
   },
@@ -1474,9 +1476,9 @@ function checkReminders(){if(!S.fam||!S.mid)return;const now=Date.now(),key='sog
 setInterval(checkReminders,20000);
 const recCard=(r,k)=>`<button class="rcard" data-r="${k}"><b>${esc(r.n)}</b><span class="muted small">${recMeta(r,k)}</span></button>`;
 function pickDinner(date,month){const mo=month!=null?month:S.dinMonth;
-  const list=mo===0?S.fr.map(r=>recCard(r,'f:'+r.id)).join('')||'<p class="empty">Ingen egne oppskrifter ennå.</p>':R.map((r,i)=>[r,i]).filter(([r])=>r.m===mo).map(([r,i])=>recCard(r,i)).join('');
-  sheet(`<h2>${date?'Middag '+dayName(date):'Alle middager'}</h2><p class="muted small" style="margin:0 0 10px">${mo===0?'Oppskrifter familien har lagret selv.':'48 familiemiddager fra SOGNI-planleggeren, fire per måned.'}</p>
-  <div class="chips" style="margin-bottom:12px"><button class="fchip" data-m="0" aria-pressed="${mo===0}">Våre (${S.fr.length})</button>${MONTHS.map((m,i)=>`<button class="fchip" data-m="${i+1}" aria-pressed="${mo===i+1}">${m.slice(0,3)}</button>`).join('')}</div>
+  const list=mo===0?S.fr.map(r=>recCard(r,'f:'+r.id)).join('')||'<p class="empty">Ingen egne oppskrifter ennå.</p>':R.map((r,i)=>[r,i]).filter(([r])=>r.m===(mo===13?0:mo)).map(([r,i])=>recCard(r,i)).join('');
+  sheet(`<h2>${date?'Middag '+dayName(date):'Alle middager'}</h2><p class="muted small" style="margin:0 0 10px">${mo===0?'Oppskrifter familien har lagret selv.':mo===13?'Enkle hverdagsretter som passer sammen, så restene blir brukt.':'48 familiemiddager fra SOGNI-planleggeren, fire per måned.'}</p>
+  <div class="chips" style="margin-bottom:12px"><button class="fchip" data-m="0" aria-pressed="${mo===0}">Våre (${S.fr.length})</button><button class="fchip" data-m="13" aria-pressed="${mo===13}">Hverdag</button>${MONTHS.map((m,i)=>`<button class="fchip" data-m="${i+1}" aria-pressed="${mo===i+1}">${m.slice(0,3)}</button>`).join('')}</div>
   <div class="stack" style="gap:8px">${list}</div>
   ${mo===0?'<button class="btn ghost block" id="pimp" style="margin-top:10px">+ Hent oppskrift fra en nettside</button>':''}
   ${date?`<form class="addrow" id="cf" style="margin-top:16px"><input class="input" id="ci" placeholder="Eller skriv selv, f.eks. Taco" maxlength="50" aria-label="Egen middag"><button class="btn">Lagre</button></form>`:''}`,b=>{
@@ -1484,18 +1486,10 @@ function pickDinner(date,month){const mo=month!=null?month:S.dinMonth;
     b.querySelectorAll('[data-r]').forEach(x=>x.onclick=()=>{const k=parseKey(x.dataset.r);if(date){setDinner(date,typeof k==='number'?{recipe:k}:{fr:k.slice(2)});closeSheet()}else recipeSheet(k)});
     const pi=b.querySelector('#pimp');if(pi)pi.onclick=()=>importSheet();
     const f=b.querySelector('#cf');if(f)f.onsubmit=e=>{e.preventDefault();const v=$('#ci').value.trim();if(v){setDinner(date,{text:v});closeSheet()}}})}
-/* ---------- ukens 7 middagstips: to SOGNI-oppskrifter for måneden + enkle hverdagsretter, nye hver uke ---------- */
-const QUICK=[['Pasta med kjøttsaus','Kjøttdeig, tomatsaus og pasta. 25 min'],['Fiskepinner med potetmos','Med gulrøtter eller erter. 25 min'],['Pannekaker','Med syltetøy og bacon. 30 min'],['Kyllingwok med nudler','Ferdigkuttede grønnsaker gjør det raskt. 20 min'],['Tomatsuppe med makaroni og egg','Billig og barna liker den. 20 min'],['Ovnsbakte pølser med potetbåter','Alt i én form. 35 min'],['Laks med ris og brokkoli','Laksen i ovnen mens risen koker. 25 min'],['Omelett med skinke og grønnsaker','Ferdig på et kvarter. 15 min'],['Quesadillas med kylling og ost','Stekes i panne, kuttes i biter. 20 min'],['Lasagne','Lag dobbelt og frys ned halvparten. 60 min'],['Fiskekaker i pita','Med rømme, salat og mais. 20 min'],['Kyllinggryte med ris','Kyllingfilet, fløte og paprika. 30 min'],['Karbonader med stekt løk','Med poteter og brun saus. 30 min'],['Grønnsakssuppe med brød','Rester fra kjøleskapet blir middag. 30 min'],['Pytt i panne med speilegg','Rask og mett. 20 min'],['Kjøttboller i tomatsaus med spagetti','Kjøpte kjøttboller går fint. 25 min'],['Torskefilet i ovn med smørdampede grønnsaker','Mild fisk barna liker. 30 min'],['Wraps med kjøttdeig og grønnsaker','Alle lager sin egen. 25 min'],['Kyllinglår i ovn med søtpotet','Ingen jobb mens den står. 45 min'],['Søndagsmiddag: steik med poteter og saus','Litt ekstra på søndag. 90 min']];
-const FREDAG=[['Taco','Fredagskos med hele familien. 30 min'],['Hjemmelaget pizza','Barna kan legge på fyll selv. 45 min'],['Tortilla-pizza','Rask fredagspizza på lefse eller tortilla. 20 min'],['Hamburgere','Med grovt brød og salat. 30 min']];
-function weekTips(){const W=weekDays(S.week),wn=isoWeek(W[0]),mo=W[3].getMonth()+1;
-  const mr=R.map((r,i)=>[r,i]).filter(([r])=>r.m===mo).map(([,i])=>i),q=n=>QUICK[(wn*5+n)%(QUICK.length-1)];
-  const r1=mr.length?mr[(wn*2)%mr.length]:null,r2=mr.length>1?mr[(wn*2+1)%mr.length]:null,f=FREDAG[wn%FREDAG.length];
-  const Q=(n)=>({n:q(n)[0],h:q(n)[1]});
-  return [Q(0),r1!=null?{r:r1}:Q(5),Q(1),r2!=null?{r:r2}:Q(6),{n:f[0],h:f[1]},Q(2),wn%2?{n:QUICK[19][0],h:QUICK[19][1]}:Q(3)]}
 function setDinner(date,d){const id='din-'+date,old=findItem(id);const data=Object.assign({type:'dinner',date,by:S.mid,at:Date.now(),done:false},d);
   safe(saveItem(id,data));act(`${old?'byttet':'satte'} middag ${dayName(date)}: ${dinnerTitle(data)}`)}
 function recipeSheet(k,date){const r=rec(k);if(!r)return;const w=weekDays(S.week);const own=typeof k!=='number';
-  sheet(`<div class="eyebrow">${own?'Familiens oppskrift'+(r.t?' · '+r.t+' min':''):`${MONTHS[r.m-1]} · ${r.t} min · 4 pers · ${esc(r.o)}`}</div><h2 style="margin-top:4px">${esc(r.n)}</h2>
+  sheet(`<div class="eyebrow">${own?'Familiens oppskrift'+(r.t?' · '+r.t+' min':''):`${r.m?MONTHS[r.m-1]+' · ':''}${r.t} min · 4 pers · ${esc(r.o)}`}</div><h2 style="margin-top:4px">${esc(r.n)}</h2>
   ${own&&r.src?`<p class="small" style="margin:4px 0 0">Kilde: <a href="${esc(r.src)}" target="_blank" rel="noopener" style="color:var(--head);font-weight:700">${esc(hostOf(r.src))}</a> · lagt inn av ${esc(mname(r.by))}</p>`:own?`<p class="muted small" style="margin:4px 0 0">Lagt inn av ${esc(mname(r.by))}</p>`:''}
   <div class="stack" style="margin-top:12px">
     <div class="box"><b style="display:block;margin-bottom:6px">Ingredienser</b><ul class="ing">${r.i.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
@@ -1506,7 +1500,7 @@ function recipeSheet(k,date){const r=rec(k);if(!r)return;const w=weekDays(S.week
     ${own&&!date?'<button class="link" id="delr" style="color:var(--rose)">Slett oppskriften</button>':''}
   </div>`,()=>{
     $('#toShop').onclick=()=>{r.i.forEach((x,n)=>safe(saveItem(uid(),{type:'shop',text:x,done:false,by:S.mid,at:Date.now()-n})));act(`la ${r.i.length} varer fra «${r.n}» i handlelisten`);toast(`${r.i.length} varer er lagt i handlelisten`);closeSheet()};
-    if(date){$('#chg').onclick=()=>pickDinner(date,own?0:r.m);$('#rm').onclick=()=>{safe(removeItem('din-'+date));act(`fjernet middagen ${dayName(date)}`);closeSheet()}}
+    if(date){$('#chg').onclick=()=>pickDinner(date,own?0:r.m||13);$('#rm').onclick=()=>{safe(removeItem('din-'+date));act(`fjernet middagen ${dayName(date)}`);closeSheet()}}
     else $('#setd').onclick=()=>{setDinner($('#sd').value,own?{fr:k.slice(2)}:{recipe:k});toast('Middagen er lagt inn');closeSheet()};
     const dr=$('#delr');if(dr)dr.onclick=()=>{dr.outerHTML='<div class="row" style="gap:8px"><span class="small" style="flex:1">Slette oppskriften for hele familien?</span><button class="btn sm" id="delok">Slett</button></div>';$('#delok').onclick=()=>{safe(Back.delRecipe(S.fid,k.slice(2)));closeSheet();toast('Oppskriften er slettet')}}})}
 

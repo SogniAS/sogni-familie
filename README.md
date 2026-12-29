@@ -1,6 +1,6 @@
 # SOGNI Familieplanlegger
 
-Hele familiens uke på ett sted. Kalender med faste avtaler og årsoversikt, Spond og andre kalenderlenker, skoleruta for kommunen, felles handleliste, gjøremål for hver person, middagsplan med 48 SOGNI-oppskrifter, egne oppskrifter fra nettsider og varsler når noen endrer noe. Private avtaler er sperret i databasen, så bare eieren kan se dem.
+Hele familiens uke på ett sted. Kalender med faste avtaler og årsoversikt, Spond og andre kalenderlenker, skoleruta for kommunen, felles handleliste, gjøremål for hver person, middagsplan med 48 SOGNI-oppskrifter og 25 hverdagsretter som bruker opp hverandres rester (`public/rester.js`), egne oppskrifter fra nettsider og varsler når noen endrer noe. Private avtaler er sperret i databasen, så bare eieren kan se dem.
 
 Appen er en nettside som kan legges på hjemskjermen (PWA). Den virker på Android/Samsung og iPhone.
 
