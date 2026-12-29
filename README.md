@@ -61,7 +61,10 @@ På iPhone-appen (Hjem-skjerm) kan man også holde fingeren på «Sign in» i e-
 - **Skoleruta:** Velg kommune under «Familien». Ferier vises i uka og årsoversikten. Familien kan legge til egne fridager. Ligger inne for 2026–27: Alver, Austrheim, Bergen, Voss, Oslo, Asker, Bærum, Nordre Follo, Sandnes og Haugesund.
 
 ## Neste steg
-- Varsler på låst telefon (web push)
 - Privat kalenderlenke for Google-, Samsung- og iPhone-kalenderen
 - Betaling med Stripe: 49 kr/mnd for 2 voksne (full app) og 3 barn (barnas app), +5 kr per ekstra barn, +10 kr per ekstra voksen, 30 dager gratis, årspris
 - Personvernerklæring, vilkår og «Slett kontoen min»
+
+## Varsler
+
+Varslene sendes av `/api/varsler` (`server/varsler.mjs`). Databasen kaller den hvert 5. minutt (`supabase/varsler.sql`, kjøres én gang). `push_log` husker hva som er sendt. Workflowen «Varsler» sjekker én gang om dagen at utsendingen lever, og feiler hvis den har stoppet. Test: `node scripts/test-varsler.mjs`.

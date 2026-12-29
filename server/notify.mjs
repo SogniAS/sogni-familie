@@ -7,6 +7,8 @@ import { VAPID_PUBLIC } from './vapid.mjs';
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json' } });
 
+const testHits = new Map();
+
 export default async function notify(request, env, deps = {}) {
   const base = String(env.SUPABASE_URL || '').trim().replace(/\/+$/, '').replace(/\/rest\/v1$/, '').replace(/\/+$/, ''), key = env.SUPABASE_SERVICE_ROLE_KEY, priv = env.VAPID_PRIVATE_KEY;
   if (!base || !key || !priv) return json({ ok: false, error: 'not_configured' }, 503);
@@ -32,6 +34,17 @@ export default async function notify(request, env, deps = {}) {
     text = `${it.data.text} ${it.data.date.split('-').reverse().slice(0, 2).map(Number).join('.')}.${it.data.time ? ' kl. ' + it.data.time : ''}`;
   } else if (b.kind === 'tmsg' && /^\d{1,15}$/.test(String(b.id))) {
     return json({ ok: true, sent: await tripPush(b, rest, since, deps, priv) });
+  } else if (b.kind === 'test' && /^push-[\w-]{1,40}$/.test(String(b.id))) {
+    // Prøvevarsel til telefonen man sitter med. Bare til seg selv, og høyst ett hvert 10. sekund.
+    const tok = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, ''); if (!tok) return json({ ok: false, error: 'login' }, 401);
+    const ur = await (deps.fetch || fetch)(`${base}/auth/v1/user`, { headers: { apikey: key, authorization: `Bearer ${tok}` } }); if (!ur.ok) return json({ ok: false, error: 'login' }, 401);
+    const user = await ur.json(), last = testHits.get(user.id) || 0; if (Date.now() - last < 10000) return json({ ok: false, error: 'limit' }, 429);
+    testHits.set(user.id, Date.now());
+    const s = (await rest('GET', `items?select=family_id,id,data&type=eq.note&id=eq.${b.id}&owner_user=eq.${user.id}&data->>kind=eq.push&order=updated_at.desc&limit=1`))[0];
+    if (!s || !s.data.sub) return json({ ok: false, error: 'no_sub' }, 404);
+    const st = await (deps.send || sendPush)(s.data.sub, { title: 'Varslene virker 🎉', body: 'Slik ser det ut når SOGNI minner deg på noe.', url: '/?varsler=1', tag: 'sogni-test' }, { pub: VAPID_PUBLIC, priv, ttl: 300 });
+    if (st === 404 || st === 410) await rest('DELETE', `items?family_id=eq.${s.family_id}&id=eq.${encodeURIComponent(s.id)}`).catch(() => {});
+    return json({ ok: st < 300, sent: st < 300 ? 1 : 0, status: st });
   } else return json({ ok: false }, 400);
 
   const child = ((await rest('GET', `members?select=name&id=eq.${member_id}`))[0] || {}).name || 'barnet';
