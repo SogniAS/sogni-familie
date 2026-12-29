@@ -7,7 +7,7 @@ try {
   await koble().catch(async () => { console.log('Chrome svarte ikke, starter appen på nytt'); start(); await sleep(10000); await koble(); });
   console.log('app-versjon i nettleseren:', await js(`localStorage.getItem('sogni-app')`), '| fullskjerm:', await js(`matchMedia('(display-mode: standalone)').matches`));
   await jsVent(`!!(S.fam&&S.loaded.items)`, 40);
-  await js(`(async()=>{const i=myWidget();if(i)await removeItem(i.id);const k=ymd(new Date());
+  await js(`(async()=>{for(const x of S.items.filter(i=>/^e2e-w/.test(i.id)||i.kind==='widget'))await removeItem(x.id);const k=ymd(new Date());
     await saveItem('e2e-w1',{type:'event',text:'Tannlege',date:k,time:'09:15',who:S.mid,by:S.mid,at:Date.now()});
     await saveItem('e2e-w2',{type:'event',text:'Fotball',date:addDays(k,-7),time:'17:30',repeat:'weekly',who:'alle',color:'#c9a465',by:S.mid,at:Date.now()});
     await saveItem('e2e-w3',{type:'event',text:'Hemmelig',date:k,time:'20:00',who:S.mid,private:true,owner:S.mid,by:S.mid,at:Date.now()});
@@ -23,7 +23,7 @@ try {
   sjekk(await trykk(/Legg ut «Dagen i dag»/, 20, true), 'valgsiden er fortsatt åpen'); await sleep(2500);
   sjekk(await trykk(LEGG), 'dagen i dag lagt ut'); await sleep(3000); status();
   const d = await vent(() => fil('widget-data').includes('"days"') && fil('widget-data'), 60);
-  sjekk(d && d.includes('Tannlege') && d.includes('Fotball'), 'telefonen hentet kalenderen'); sjekk(d && !d.includes('Hemmelig'), 'private avtaler er ikke med');
+  sjekk(d && d.includes('Tannlege') && d.includes('Fotball'), 'telefonen hentet kalenderen'); sjekk(d && !d.includes('Hemmelig'), 'private avtaler er ikke med'); sjekk(d && !d.includes('Nyavtale'), 'starter uten den nye avtalen');
   await hjem(); await sleep(4000); bilde('widget-3-hjemskjerm');
   sveip(0.83, 0.42, 0.09, 0.42); await sleep(2500); bilde('widget-4-hjemskjerm-neste');
   adb('shell', 'cmd', 'uimode', 'night', 'yes'); await sleep(5000); bilde('widget-5-morkt'); sveip(0.09, 0.42, 0.83, 0.42); await sleep(2000); bilde('widget-6-morkt-forste'); adb('shell', 'cmd', 'uimode', 'night', 'no'); await sleep(4000);
