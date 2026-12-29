@@ -356,7 +356,7 @@ uke:{
     else if(S.cal==='mnd'){const now=new Date();if(!S.month)S.month=[now.getFullYear(),now.getMonth()];const [my,mm]=S.month,isNow=my===now.getFullYear()&&mm===now.getMonth();
       el.innerHTML=seg+`<div class="sechead"><div><div class="eyebrow">${my}</div><h2 style="text-transform:capitalize">${MONTHS[mm]}</h2></div>
         <div class="weeknav"><button class="navbtn" id="mp" aria-label="Forrige måned">‹</button>${isNow?'':'<button class="btn sm ghost" id="m0">I dag</button>'}<button class="navbtn" id="mn" aria-label="Neste måned">›</button></div></div>
-        <div class="mbig" id="mbig"></div><p class="muted small" style="margin:10px 0 0">Trykk på en dag for å se den.</p>`;
+        <div class="mbig" id="mbig"></div><p class="muted small" style="margin:10px 0 0">Trykk på en dag eller et ukenummer for å åpne det.</p>`;
       const mv=n=>{let y=S.month[0],m=S.month[1]+n;if(m<0){m=11;y--}if(m>11){m=0;y++}S.month=[y,m];setTab('uke')};
       $('#mp').onclick=()=>mv(-1);$('#mn').onclick=()=>mv(1);const z=$('#m0');if(z)z.onclick=()=>{S.month=null;setTab('uke')}}
     else
@@ -1162,13 +1162,15 @@ function noteSheet(x){sheet(`<h2>${x?'Notat':'Nytt notat'}</h2><form class="stac
 function toggleTodo(id,on){const x=findItem(id);if(!x)return;const d=Object.assign({},x);delete d.id;d.done=on;safe(saveItem(id,d));if(on&&!x.private)act(`fullførte «${x.text}»`)}
 function paintMonth(){const [y,m]=S.month,today=ymd(new Date()),hol=holidays(y),ev=items('event'),td=items('todo');
   const first=new Date(y,m,1),lead=(first.getDay()+6)%7,n=new Date(y,m+1,0).getDate();
-  let cells='MTOTFLS'.split('').map((c,i)=>`<span class="wd${i===6?' red':''}">${c}</span>`).join('')+'<span></span>'.repeat(lead);
-  for(let i=1;i<=n;i++){const k=y+'-'+pad(m+1)+'-'+pad(i),dow=(lead+i-1)%7,e=ev.filter(x=>occurs(x,k)).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99')),c=e.length+td.filter(x=>x.date===k&&!x.done).length,sd=schoolDay(k),bd=bdayOn(k).length;
+  const wkBtn=i=>{const d=new Date(y,m,i),w=isoWeek(d);return `<button class="wk" data-wk="${ymd(d)}" aria-label="Vis uke ${w}">${w}</button>`};
+  let cells='<span class="wd wk">uke</span>'+'MTOTFLS'.split('').map((c,i)=>`<span class="wd${i===6?' red':''}">${c}</span>`).join('')+wkBtn(1)+'<span></span>'.repeat(lead);
+  for(let i=1;i<=n;i++){const k=y+'-'+pad(m+1)+'-'+pad(i),dow=(lead+i-1)%7;if(dow===0&&i>1)cells+=wkBtn(i);const e=ev.filter(x=>occurs(x,k)).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99')),c=e.length+td.filter(x=>x.date===k&&!x.done).length,sd=schoolDay(k),bd=bdayOn(k).length;
     cells+=`<button class="mc${k===today?' today':''}${hol[k]||dow===6?' red':''}${sd&&sd.off?' ferie':''}" data-md="${k}" aria-label="${longDate(k)}${hol[k]?', '+hol[k]:''}${c?', '+c+' ting':''}"><span class="n">${i}</span>${bd?'<span class="mb">🎂</span>':''}${e.slice(0,2).map(x=>`<span class="me" style="border-color:${evColor(x)}">${esc(x.text)}</span>`).join('')}${c>2?`<span class="mm">+${c-2}</span>`:''}</button>`}
   $('#mbig').innerHTML=cells;
   {const hs=featOn('tohjem')?homesAll():[];let lg=$('#mhleg');if(!lg){$('#mbig').insertAdjacentHTML('afterend','<p id="mhleg" class="muted small" style="margin:8px 2px 0"></p>');lg=$('#mhleg')}
     lg.innerHTML=hs.map(x=>`${esc(mname(x.who))}: <i class="hkey a"></i> ${esc(x.a)} <i class="hkey b"></i> ${esc(x.b)}`).join(' &nbsp; ');
     if(hs.length)$('#mbig').querySelectorAll('[data-md]').forEach(b=>{const k=b.dataset.md;b.insertAdjacentHTML('beforeend',`<span class="mhs">${hs.map(x=>`<i class="${homeAt(x,k)===x.a?'a':'b'}"></i>`).join('')}</span>`)})}
+  $('#mbig').querySelectorAll('[data-wk]').forEach(b=>b.onclick=()=>{ls.set('sogni_cal','uke');goWeek(b.dataset.wk);window.scrollTo(0,0)});
   $('#mbig').querySelectorAll('[data-md]').forEach(b=>b.onclick=()=>{S.cal='dag';ls.set('sogni_cal','dag');S.selDay=b.dataset.md;setTab('uke');window.scrollTo(0,0)})}
 function paintYear(){const y=S.year,today=ymd(new Date()),hol=holidays(y),ev=items('event');
   const busy={},sk={};const start=new Date(y,0,1);for(let d=new Date(start);d.getFullYear()===y;d.setDate(d.getDate()+1)){const k=ymd(d);if(ev.some(x=>(!x.repeat||x.repeat==='weekly'||x.repeat==='biweekly'?occurs(x,k):false)))busy[k]=1;const sd=schoolDay(k);if(sd&&sd.off)sk[k]=sd.name}
