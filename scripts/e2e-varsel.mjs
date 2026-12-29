@@ -1,6 +1,9 @@
 // Tester varsler i Android-appen i emulator (etter e2e-android.mjs login og igjen).
 // Nei til varsler skal ikke låse dem for alltid: appen skal kunne spørre igjen, og ellers åpne varselinnstillingene.
+import { existsSync } from 'node:fs';
 import { sleep, adb, prøv, bilde, sjekk, js, start, vent, trykk, knapper, koble, feil } from './e2e-felles.mjs';
+// Chrome lar bare appen styre varslene når den er bekreftet med assetlinks.json. Det er den bare på testgrener med android/test-nokkel.p12.
+if (!existsSync('android/test-nokkel.p12')) { console.log('Hopper over varseltesten: testappen er ikke bekreftet på denne grenen'); process.exit(0); }
 const topp = () => prøv(() => adb('shell', 'dumpsys activity activities | grep topResumedActivity'));
 const tillatt = () => js('Notification.permission');
 const spør = async () => { await js(`(()=>{window.__svar='venter';Notification.requestPermission().then(r=>window.__svar=r);return 1})()`); await sleep(2500); };

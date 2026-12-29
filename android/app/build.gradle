@@ -155,6 +155,11 @@ android {
     buildFeatures {
         buildConfig true
     }
+    // Finnes bare på testgrener: en nøkkel som testgrenens egen assetlinks.json kjenner, så Chrome stoler på testappen.
+    def testNokkel = file('../test-nokkel.p12')
+    if (testNokkel.exists()) {
+        signingConfigs { debug { storeFile testNokkel; storePassword 'android'; keyAlias 'test'; keyPassword 'android'; storeType 'pkcs12' } }
+    }
     buildTypes {
         release {
             minifyEnabled false
