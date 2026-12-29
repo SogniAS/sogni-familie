@@ -1,12 +1,15 @@
 [
   {
-    "relation": ["delegate_permission/common.handle_all_urls"],
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
     "target": {
       "namespace": "android_app",
       "package_name": "no.sogni.familie",
       "sha256_cert_fingerprints": [
         "E6:7A:0D:ED:60:37:F9:16:7E:B2:4A:4C:E6:43:3A:4D:61:CE:2D:4D:42:92:59:C0:23:13:04:83:B3:D5:90:8B",
-        "17:75:C6:EA:64:E6:12:E5:2F:28:45:6C:FA:6B:6B:FC:9B:C3:B8:0A:65:95:90:06:1F:0A:77:1D:A0:6B:40:22"
+        "17:75:C6:EA:64:E6:12:E5:2F:28:45:6C:FA:6B:6B:FC:9B:C3:B8:0A:65:95:90:06:1F:0A:77:1D:A0:6B:40:22",
+        "BD:DE:DE:4E:B7:F3:59:11:01:DB:17:9A:4A:DF:1B:2F:A9:BC:BF:F5:4B:86:16:53:31:44:B5:4D:AC:B0:91:44"
       ]
     }
   }
