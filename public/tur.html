@@ -27,7 +27,7 @@ const toast=m=>{const e=$('#toast');e.textContent=m;e.hidden=false;clearTimeout(
 const gid=(()=>{let x=store.get('sogni_tur_id');if(!/^[a-f0-9]{32}$/.test(x)){x=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');store.set('sogni_tur_id',x)}return x})();
 const jget=k=>{try{return JSON.parse(store.get(k)||'[]')}catch(e){return []}},hid='sogni_tur_skjult',mut='sogni_tur_dempet_'+t;
 const VAPID='BOFZV7PF7s6UsuXiWz_crptZK4OkPnhlW1DLyHlPfaAAU536K6LSgsSoG3ASzFTmn8j_qoNJ4Vv5lGU9l0j5qEQ',pushOk='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
-const rpc=async(fn,body)=>{const r=await fetch(C.supabaseUrl+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:C.supabaseAnonKey,'content-type':'application/json'},body:JSON.stringify(body)});if(!r.ok){const e=new Error(await r.text());e.status=r.status;throw e}const x=await r.text();return x?JSON.parse(x):null};
+const rpc=async(fn,body)=>{const r=await fetch(C.supabaseUrl+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:C.supabaseAnonKey,'content-type':'application/json'},body:JSON.stringify(body)});if(!r.ok){const m=await r.text();if(r.status===404&&/PGRST202/.test(m)&&'g' in body){const {g,...old}=body;return rpc(fn,old)} /* eldre database uten chat */const e=new Error(m);e.status=r.status;throw e}const x=await r.text();return x?JSON.parse(x):null};
 const MON=['januar','februar','mars','april','mai','juni','juli','august','september','oktober','november','desember'];
 const ld=k=>{const d=P(k);return d.getDate()+'. '+MON[d.getMonth()]+' '+d.getFullYear()};
 const G={ja:['✓','Blir med'],kanskje:['?','Kanskje'],nei:['✕','Blir ikke med']};
