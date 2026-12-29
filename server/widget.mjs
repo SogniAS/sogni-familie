@@ -2,7 +2,7 @@
 // Appen lager et privat notat 'widget-<enhet>' {kind:'widget', token, priv, mid}. Widgeten sender nøkkelen i
 // Authorization-hodet, og får bare lese: avtaler, middager og bursdager. Slettes notatet, slutter nøkkelen å virke.
 // Trenger SUPABASE_URL og SUPABASE_SERVICE_ROLE_KEY i Cloudflare (finnes allerede).
-import { occurs } from './push.mjs';
+import { occurs } from './varseltekst.mjs';
 import ICS from '../public/ics.js';
 import NAVN from './oppskriftsnavn.mjs';
 

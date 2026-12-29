@@ -483,9 +483,10 @@ idag:{
     ${babyCard()}
     ${featOn('tohjem')?homesToday(k):''}
     ${remindCard()}
+    ${pushCard()}
     ${featOn('utstyr')?gearCard():''}
     ${featOn('lekser')&&hwSoon.length?`<section class="sec"><div class="lab"><span>Lekser til i morgen</span><button class="lnk" id="thw2">Alle</button></div><div class="card" style="padding:4px 14px"><div class="list">${hwSoon.map(x=>`<div class="item"><input type="checkbox" class="check" data-thw="${x.id}" aria-label="${esc(x.text)}"><div class="txt"><div class="main">${x.subj?`<b>${esc(x.subj)}:</b> `:''}${esc(x.text)}</div><div class="meta">${esc(mname(x.who))}</div></div></div>`).join('')}</div></div></section>`:''}
-    ${tipCard()}
+    ${pushAskOk()?'':tipCard()}
     ${jobLines(k).length?`<section class="sec"><div class="lab"><span>Jobb og reiser</span><button class="lnk" id="tjob">Endre</button></div><div class="card" style="gap:4px">${jobLines(k).map(t=>`<span>${t}</span>`).join('')}</div></section>`:''}
     ${featOn('bursdager')?(()=>{const l=bdays().map(x=>[x,nextBday(x,k)]).filter(([,n])=>n.days<=14).sort((a,b)=>a[1].days-b[1].days);return l.length?`<section class="sec"><div class="lab"><span>Bursdager</span></div><div class="stack">${l.map(([x,n])=>`<button class="card bday" data-hb="1"><span class="cd"><b>${n.days===0?'🎉':n.days}</b><small>${n.days===0?'i dag':n.days===1?'dag':'dager'}</small></span><span class="tx"><b>${esc(x.text)}${n.age!=null?` fyller ${n.age}`:''}</b><small>${parseYmd(n.k).getDate()}. ${MONTHS[parseYmd(n.k).getMonth()]} · ${daysTxt(n.days)}</small></span></button>`).join('')}</div></section>`:''})():''}
     ${!featOn('aarshjul')?'':seasonNow(k).map(se=>`<button class="card hub" data-sea="${se[0]}" style="margin-top:12px"><span class="hi emo">${se[4]}</span><span class="tx"><b>Snart tid for ${se[1].toLowerCase()}</b><small>Trykk for en ferdig huskeliste</small></span><span class="go">›</span></button>`).join('')}
@@ -513,7 +514,7 @@ idag:{
     $('#tnew').onclick=()=>eventSheet(k);{const a=$('#ths');if(a)a.onclick=homeScreenSheet;const x=$('#thsx');if(x)x.onclick=()=>{ls.set('sogni_hs_off',true);paint()}}const ti=$('#tinv');if(ti)ti.onclick=shareInvite;bindTake(el);bindReq(el);bindBabyCard(el);bindTurCards(el);el.querySelectorAll('[data-goc]').forEach(b=>b.onclick=()=>{S.hub='tohjem';S.hchild=b.dataset.goc;setTab('hjem')});el.querySelectorAll('[data-sea]').forEach(b=>b.onclick=()=>useSeason(b.dataset.sea));el.querySelectorAll('[data-hb]').forEach(b=>b.onclick=()=>{S.hub='bursdager';setTab('hjem')});
     {const a=$('#tsk');if(a)a.onclick=()=>schoolSheet(k)}[$('#thw'),$('#thw2')].forEach(b=>{if(b)b.onclick=()=>{S.hub='lekser';setTab('hjem')}});{const j=$('#tjob');if(j)j.onclick=()=>{S.hub='turnus';setTab('hjem')}}
     el.querySelectorAll('[data-thw]').forEach(c=>c.onchange=()=>{const x=findItem(c.dataset.thw);if(x){safe(saveItem(x.id,Object.assign({},x,{done:true,at:Date.now()})));act(`krysset av leksen «${x.text}»`)}});
-    bindTip(el);bindRemind(el);{const a=$('#tsimp');if(a)a.onclick=()=>wizard(3);const x=$('#tsimpx');if(x)x.onclick=()=>{ls.set('sogni_simp_off',true);paint()}}
+    bindTip(el);bindPushCard();bindRemind(el);{const a=$('#tsimp');if(a)a.onclick=()=>wizard(3);const x=$('#tsimpx');if(x)x.onclick=()=>{ls.set('sogni_simp_off',true);paint()}}
     $('#tshop').onclick=()=>{S.listSeg='handle';setTab('lister')};
     $('#tall').onclick=()=>{S.listSeg='gjore';setTab('lister')};
     const tc=$('#tcal');if(tc)tc.onclick=()=>{S.cal='uke';S.week=0;setTab('uke')};
@@ -874,7 +875,7 @@ function barnasPage(el,back){const on=BSEG.filter(([k])=>featOn(k));if(!on.some(
   const seg=on.length>1?`<div class="seg" role="tablist" style="margin:0 0 14px">${on.map(([k,t])=>`<button data-bs="${k}" aria-pressed="${k===S.bseg}">${t}</button>`).join('')}</div>`:'';
   ({rutiner:routPage,oppgaver:chorePage,barnapp:kidAppPage})[S.bseg](el,back+seg);
   el.querySelectorAll('[data-bs]').forEach(b=>b.onclick=()=>{S.bseg=b.dataset.bs;paint();window.scrollTo(0,0)})}
-function hubInfo(k){const c=schoolCfg(),kd=c&&SR[c.kommune],n=S.fam.members.length,p=myPush();
+function hubInfo(k){const c=schoolCfg(),kd=c&&SR[c.kommune],n=S.fam.members.length;
   const I={
     rutiner:['star','Rutiner','Morgen og kveld med bilder barna krysser av'],
     oppgaver:['coin','Oppgaver og ukepenger','Stjerner som blir til ukepenger'],
@@ -897,7 +898,7 @@ function hubInfo(k){const c=schoolCfg(),kd=c&&SR[c.kommune],n=S.fam.members.leng
     onsker:['gift','Ønskelister','Hver sin liste, uten å røpe hvem som kjøper hva'],
     familie:['people','Hvem er med',`${n} ${n===1?'person':'personer'} · invitere og legge til`],
     info:['idcard','Familiekort','Lege, tannlege, størrelser og allergier'],
-    varsler:['bell','Varsler',p&&(p.morning||p.sunday||p.msgs||p.evening)?[p.morning&&'God morgen',p.evening&&'Husk til i morgen',p.sunday&&'Uka som kommer',p.msgs&&'Meldinger'].filter(Boolean).join(', ')+' er på':'God morgen, husk til i morgen og meldinger'],
+    varsler:['bell','Varsler',pushOn()?'På for denne telefonen':'Av. Slå på med ett trykk'],
     turer:['mount','Turer og utflukter',(()=>{const l=turer().filter(x=>!x.been);return l.length?`${l.length} ${l.length===1?'tur':'turer'} på ønskelista`:'Ønskeliste med lenker og hvem som blir med'})()],
     endre:['people','Endre det dere har lagt inn','Navn, personer, baby, to hjem, jobb og mer'],
     abonnement:['heart','Abonnement',window.KJOP&&KJOP.on()?KJOP.label():`${priceFor()} kr i måneden`]};
@@ -1104,33 +1105,63 @@ const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent);
 const pushId=()=>'push-'+(ls.get('sogni_push_dev',null)||(()=>{const v=uid().slice(0,12);ls.set('sogni_push_dev',v);return v})());
 const myPush=()=>items('note').find(x=>x.kind==='push'&&x.id===pushId());
 function b64key(s){const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))}
-async function setPush(morning,sunday,msgs,evening,remind){const old=myPush();
-  if(!morning&&!sunday&&!msgs&&!evening&&!remind){if(old){try{await Back.delItem(S.fid,old.id)}catch(e){}}try{const r=await navigator.serviceWorker.ready,s=await r.pushManager.getSubscription();if(s)await s.unsubscribe()}catch(e){}toast('Varslene er slått av');return true}
-  if(Notification.permission!=='granted'){const p=await Notification.requestPermission();if(p!=='granted'){toast('Du må tillate varsler for SOGNI for å få dem.');return false}}
-  let sub;try{const r=await navigator.serviceWorker.ready;sub=await r.pushManager.getSubscription()||await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64key(VAPID_PUBLIC)})}
-  catch(e){toast('Klarte ikke å slå på varsler på denne telefonen.');return false}
-  try{await saveItem(pushId(),{type:'note',kind:'push',private:true,owner:S.mid,mid:S.mid,morning,sunday,msgs:!!msgs,evening:!!evening,remind:!!remind,sub:sub.toJSON(),dev:navigator.userAgent.slice(0,80),at:Date.now()})}
-  catch(e){toast('Varselet ble ikke lagret. Prøv igjen.');return false}
-  toast('Fint! Varslene er lagret.');return true}
-function pushPage(el,back){const p=myPush()||{},head=`<div class="sechead"><div><div class="eyebrow">Hjem</div><h2>Varsler</h2></div></div>`;
-  if(!pushOk()||(isIOS()&&!isStandalone())){el.innerHTML=back+head+`<div class="box stack" style="gap:10px">
-    ${isIOS()?`<b>Legg SOGNI på hjemskjermen først</b><p class="small" style="margin:0">På iPhone kommer varsler bare når appen ligger på hjemskjermen.</p>
-    <ol class="small" style="margin:0;padding-left:18px"><li>Åpne appen i Safari.</li><li>Trykk på Del-knappen (firkant med pil opp).</li><li>Velg «Legg til på Hjem-skjerm».</li><li>Åpne SOGNI fra hjemskjermen og kom tilbake hit.</li></ol>`
-    :`<b>Denne nettleseren kan ikke vise varsler</b><p class="small" style="margin:0">Åpne appen i Chrome eller Samsung Internett, så går det.</p>`}</div>`;return}
-  const row=(k,t,s,on)=>`<label class="box row between" style="gap:12px;align-items:center"><span><b>${t}</b><br><small class="muted">${s}</small></span><input type="checkbox" id="${k}" ${on?'checked':''} style="width:24px;height:24px;accent-color:var(--accent)"></label>`;
-  el.innerHTML=back+head+`<p class="muted" style="margin:-4px 0 12px">Varslene kommer bare på denne telefonen. Hver i familien slår dem på hos seg.</p>
-    ${!p.sub?`<div class="box stack" style="gap:8px;margin-bottom:12px"><b>Vi anbefaler å starte med to</b><p class="small" style="margin:0">Påminnelser før avtaler og «God morgen» med dagens plan. Du kan endre det når du vil.</p><button class="btn block" id="pdef">🔔 Slå på anbefalte varsler</button></div>`:''}<div class="stack">
-    ${row('prem','🔔 Påminnelser før avtaler','Når en avtale har «påminn meg», for eksempel 30 min før. Kommer selv om appen er lukket',p.sub&&p.remind!==false)}
-    ${row('pmorn','☀️ God morgen','Rundt kl. 7: dagens avtaler, frister, bursdager og middag',p.morning)}
-    ${row('peve','🎒 Husk til i morgen','Kl. 20: utstyr barna trenger i morgen, og D-vitamin til babyen hvis det ikke er gitt',p.evening)}
-    ${row('psun','🗓️ Uka som kommer','Søndag rundt kl. 18: hvor travel uka blir',p.sunday)}
-    ${row('pmsg','💬 Meldinger','Med en gang når den andre forelderen skriver om barna, eller noen skriver i chatten på en tur',p.msgs)}
-    ${Notification.permission==='denied'?`<p class="small" style="margin:0;color:var(--accent)">Varsler er blokkert for SOGNI. Gå til Innstillinger på telefonen → Apper → SOGNI (eller nettleseren) → Varsler, og slå dem på.</p>`:''}</div>`;
-  const ids=['#prem','#pmorn','#psun','#pmsg','#peve'],dis=v=>ids.forEach(i=>$(i).disabled=v);
-  const go=async()=>{dis(true);const ok=await setPush($('#pmorn').checked,$('#psun').checked,$('#pmsg').checked,$('#peve').checked,$('#prem').checked);
-    if(!ok){const q=myPush()||{};$('#pmorn').checked=!!q.morning;$('#psun').checked=!!q.sunday;$('#pmsg').checked=!!q.msgs;$('#peve').checked=!!q.evening;$('#prem').checked=!!(q.sub&&q.remind!==false)}dis(false)};
-  ids.forEach(i=>$(i).onchange=go);
-  {const d=$('#pdef');if(d)d.onclick=async()=>{d.disabled=true;await setPush(true,false,false,false,true);paint()}}}
+// Hva man kan få varsel om. De tre første slås på med én knapp.
+const PUSHK=[['remind','🔔 Før avtaler','Når avtalen har en påminnelse, for eksempel 30 min før',true],['morning','☀️ God morgen','Kl. 7: dagens avtaler, frister, bursdager og middag',true],['msgs','💬 Meldinger','Når den andre forelderen skriver om barna, eller noen skriver i chatten på en tur',true],
+  ['evening','🎒 Husk til i morgen','Kl. 20: utstyr barna trenger, og D-vitamin til babyen hvis det ikke er gitt',false],['sunday','🗓️ Uka som kommer','Søndag kl. 18: hvor travel uka blir',false]];
+const pushPref=(p,k)=>k==='remind'?p.remind!==false:!!p[k];
+const pushOn=()=>{const p=myPush();return !!(p&&p.sub&&pushOk()&&Notification.permission==='granted')};
+// Android-appen er installert, men siden er åpnet i et nettleservindu (for eksempel fra en lenke). Der kan ikke appen få varsler.
+const pushWrongWindow=()=>/Android/.test(navigator.userAgent)&&!isStandalone()&&!S.pushHere&&ls0('sogni-kilde')==='android';
+const ls0=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const appLink=()=>`intent://${location.host}/?kilde=android&varsler=1#Intent;scheme=https;package=no.sogni.familie;S.browser_fallback_url=${encodeURIComponent(location.origin+'/?varsler=1')};end`;
+async function pushSub(){const r=await navigator.serviceWorker.ready;return await r.pushManager.getSubscription()||await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64key(VAPID_PUBLIC)})}
+const savePush=(pref,sub)=>saveItem(pushId(),Object.assign({type:'note',kind:'push',private:true,owner:S.mid,mid:S.mid,sub:sub.toJSON(),dev:navigator.userAgent.slice(0,80),at:Date.now()},Object.fromEntries(PUSHK.map(([k])=>[k,!!pref[k]]))));
+async function setPush(pref){
+  if(Notification.permission!=='granted'){let p;try{p=await Notification.requestPermission()}catch(e){p='default'}if(p!=='granted'){if(p!=='denied')toast('Trykk på knappen igjen og velg «Tillat».');return false}}
+  let sub;try{sub=await pushSub()}catch(e){toast('Klarte ikke å slå på varsler på denne telefonen.');return false}
+  try{await savePush(pref,sub);ls.set('sogni_push_pref',{fid:S.fid,mid:S.mid,pref})}catch(e){toast('Det ble ikke lagret. Prøv igjen.');return false}
+  return true}
+async function enablePush(){const ok=await setPush(Object.fromEntries(PUSHK.map(([k,,,d])=>[k,d])));if(ok)await testPush();return ok}
+async function disablePush(){const old=myPush();ls.set('sogni_push_pref',null);try{if(old)await Back.delItem(S.fid,old.id)}catch(e){toast('Det ble ikke lagret. Prøv igjen.');return}
+  try{const r=await navigator.serviceWorker.ready,s=await r.pushManager.getSubscription();if(s)await s.unsubscribe()}catch(e){}toast('Varslene er slått av')}
+async function testPush(){let d={};try{const ses=(await SB.auth.getSession()).data.session;const r=await fetch('/api/notify',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+(ses&&ses.access_token||'')},body:JSON.stringify({kind:'test',id:pushId()})});d=await r.json()}catch(e){}
+  toast(d.ok?'Vi har sendt deg et prøvevarsel. Det kommer om noen sekunder.':d.error==='limit'?'Vent litt før du prøver igjen.':'Varslene er på, men prøvevarselet ble ikke sendt. Prøv igjen om litt.')}
+// Telefonen kan bytte varseladresse av seg selv. Da lagres den nye, så varslene ikke stopper uten at noen merker det.
+let pushChecked='';
+async function pushKeep(){if(!S.fam||!S.loaded.items||pushChecked===S.fid)return;pushChecked=S.fid;const w=ls.get('sogni_push_pref',null),p=myPush();
+  if(!pushOk()||Notification.permission!=='granted'||(!p&&!(w&&w.fid===S.fid&&w.mid===S.mid)))return;
+  try{const sub=await pushSub();if(!p||!p.sub||p.sub.endpoint!==sub.endpoint)await savePush(p?Object.fromEntries(PUSHK.map(([k])=>[k,pushPref(p,k)])):w.pref,sub)}catch(e){}}
+setInterval(pushKeep,5000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.fam&&S.tab==='hjem'&&S.hub==='varsler')paint()});
+// Ett trykk fra «I dag» eller fra en avtale. Trengs det mer enn ett trykk, åpnes siden som viser hvordan.
+async function pushQuick(){if(!pushOk()||pushWrongWindow()||Notification.permission==='denied'||(isIOS()&&!isStandalone()))return pushOpen();
+  if(!await enablePush()&&Notification.permission==='denied')return pushOpen();paint()}
+function pushOpen(){closeSheet();S.hub='varsler';setTab('hjem')}
+const pushCan=()=>!pushOn()&&(pushOk()||(isIOS()&&!isStandalone()));
+const pushAskOk=()=>pushCan()&&Date.now()-ls.get('sogni_push_nei',0)>30*864e5;
+function pushCard(){return pushAskOk()?`<div class="card tip" style="margin-top:12px;gap:8px"><b>🔔 Vil du ha beskjed før avtaler?</b><span class="small muted">Da får du også dagens plan om morgenen, selv om appen er lukket.</span>
+  <div class="row" style="gap:8px"><button class="btn sm" id="pcy">Slå på varsler</button><button class="btn sm ghost" id="pcn">Ikke nå</button></div></div>`:''}
+function bindPushCard(){const y=$('#pcy'),n=$('#pcn');if(y)y.onclick=async()=>{y.disabled=true;await pushQuick();y.disabled=false};if(n)n.onclick=()=>{ls.set('sogni_push_nei',Date.now());paint()}}
+function pushAskSheet(){if(!pushAskOk())return;sheet(`<h2>Slå på varsler?</h2><p class="muted" style="margin:0 0 14px">Avtalen har en påminnelse. Slå på varsler, så får du den også når appen er lukket.</p>
+  <div class="stack" style="gap:8px"><button class="btn block" id="pay">🔔 Slå på varsler</button><button class="btn ghost block" id="pan">Ikke nå</button></div>`,()=>{
+  $('#pay').onclick=async()=>{const b=$('#pay');b.disabled=true;await pushQuick();closeSheet()};$('#pan').onclick=()=>{ls.set('sogni_push_nei',Date.now());closeSheet()}})}
+function pushPage(el,back){const p=myPush()||{},head=back+`<div class="sechead"><div><div class="eyebrow">Innstillinger</div><h2>Varsler</h2></div></div>`,box=h=>`<div class="box stack" style="gap:10px">${h}</div>`,ol=l=>`<ol class="small" style="margin:0;padding-left:18px">${l.map(t=>`<li>${t}</li>`).join('')}</ol>`;
+  if(isIOS()&&!isStandalone()){el.innerHTML=head+box(`<b>Legg SOGNI på hjemskjermen først</b><p class="small" style="margin:0">På iPhone kommer varsler bare når appen ligger på hjemskjermen.</p>`+ol(['Åpne appen i Safari.','Trykk på Del-knappen (firkant med pil opp).','Velg «Legg til på Hjem-skjerm».','Åpne SOGNI fra hjemskjermen og kom tilbake hit.']));return}
+  if(pushWrongWindow()){el.innerHTML=head+box(`<b>Åpne SOGNI-appen</b><p class="small" style="margin:0">Du ser SOGNI i et nettleservindu nå. Varslene slås på i selve appen.</p><a class="btn block" href="${esc(appLink())}">Åpne appen</a><p class="muted small" style="margin:0">Skjer det ingenting? Lukk dette vinduet og trykk på SOGNI-ikonet på telefonen.</p><button class="lnk" id="phere" style="align-self:center">Jeg bruker nettleseren</button>`);$('#phere').onclick=()=>{S.pushHere=true;paint()};return}
+  if(!pushOk()){el.innerHTML=head+box('<b>Denne nettleseren kan ikke vise varsler</b><p class="small" style="margin:0">Åpne appen i Chrome eller Samsung Internett, så går det.</p>');return}
+  if(Notification.permission==='denied'){const app=isStandalone();el.innerHTML=head+box(`<b>Varsler er slått av på telefonen</b><p class="small" style="margin:0">Slik slår du dem på:</p>`+ol(app?['Gå til hjemskjermen og hold fingeren på SOGNI-ikonet.','Trykk på ⓘ, og så på «Varsler».','Slå på «Tillat varsler».','Lukk SOGNI helt, og åpne appen igjen. Hjelper ikke det, start telefonen på nytt.']:['Trykk på ikonet til venstre for adressen øverst.','Trykk på «Tillatelser», og så på «Varsler».','Velg «Tillat».'])+`<button class="btn block" id="pagain">Jeg har slått dem på</button>`);$('#pagain').onclick=()=>location.replace('/?varsler=1');return}
+  if(!pushOn()){el.innerHTML=head+box(`<b>Få beskjed selv om appen er lukket</b><p class="small" style="margin:0">Du får påminnelser før avtaler, dagens plan om morgenen og beskjed om nye meldinger.</p><button class="btn block" id="pdef">🔔 Slå på varsler</button><p class="muted small" style="margin:0">Spør telefonen, velger du «Tillat». Hver i familien slår på varsler på sin egen telefon.</p>`);
+    const d=$('#pdef');d.onclick=async()=>{d.disabled=true;d.textContent='Slår på …';await enablePush();paint()};return}
+  const nOn=PUSHK.filter(([k])=>pushPref(p,k)).length;
+  el.innerHTML=head+box(`<b>✅ Varsler er på</b><p class="small" style="margin:0">De kommer på denne telefonen, også når appen er lukket.</p><button class="btn block" id="ptest">Send meg et prøvevarsel</button><p class="muted small" style="margin:0">Kommer det ikke? Sjekk at «Ikke forstyrr» er av på telefonen.</p>`)
+    +`<details style="margin-top:12px" id="pdet" ${S.pushDet?'open':''}><summary class="card" style="cursor:pointer;display:block"><b>Velg hva du vil ha varsel om</b><br><small class="muted">${nOn} av ${PUSHK.length} er på</small></summary><div class="stack" style="margin-top:8px">
+    ${PUSHK.map(([k,t,s])=>`<label class="box row between" style="gap:12px;align-items:center"><span><b>${t}</b><br><small class="muted">${s}</small></span><input type="checkbox" data-pk="${k}" ${pushPref(p,k)?'checked':''} style="width:24px;height:24px;flex:none;accent-color:var(--accent)"></label>`).join('')}</div></details>
+    <button class="btn line block" id="poff" style="margin-top:12px">Slå av alle varsler</button>`;
+  $('#pdet').ontoggle=e=>{S.pushDet=e.target.open};
+  $('#ptest').onclick=async()=>{const b=$('#ptest');b.disabled=true;await testPush();setTimeout(()=>{b.disabled=false},10000)};
+  $('#poff').onclick=async()=>{$('#poff').disabled=true;await disablePush();paint()};
+  const cb=[...el.querySelectorAll('[data-pk]')];cb.forEach(c=>c.onchange=async()=>{const pref=Object.fromEntries(cb.map(x=>[x.dataset.pk,x.checked]));if(!Object.values(pref).some(Boolean)){await disablePush();paint();return}
+    cb.forEach(x=>x.disabled=true);if(await setPush(pref))toast('Lagret');else c.checked=!c.checked;cb.forEach(x=>x.disabled=false)})}
 /* ---------- det norske årshjulet: ferdige lister til riktig tid ---------- */
 const AARSHJUL=[
  ['dekkv','Vinterdekk',[10,1],[11,20],'🚗',['Bestille time for dekkskift','Sjekke mønsterdybde (minst 3 mm om vinteren)','Kjøpe piggdekk-oblat hvis kommunen krever det','Hente vinterdekkene fra lageret','Isskrape og spylervæske for vinter i bilen']],
@@ -1234,7 +1265,7 @@ function eventSheet(pre){const w=weekDays(S.week);const sel=pre||ymd(new Date())
   const pick=(box,attr,fn)=>$(box).querySelectorAll('button').forEach(b=>b.onclick=()=>{$(box).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));fn(b.dataset[attr])});
   pick('#ec','c',v=>col=v);pick('#ev','v',v=>{vis=v;$('#ew').disabled=v!=='alle';if(v!=='alle')$('#ew').value=S.mid});
   $('#ef').onsubmit=e=>{e.preventDefault();const pv=vis!=='alle';const id=uid();const d={type:'event',text:$('#et').value.trim(),date:$('#ed').value,time:$('#eh').value,who:pv?S.mid:$('#ew').value,by:S.mid,at:Date.now(),done:false,private:pv,owner:S.mid,repeat:$('#er').value,remind:+$('#em').value,skip:[],color:col,vis};
-    safe(saveItem(id,d));if(vis==='opptatt')safe(saveItem('opt-'+id,busyOf(d,id)));if(!pv)act(`la til «${d.text}» ${d.repeat?repeatLabel(d):longDate(d.date)}${d.time?' kl. '+d.time:''}`);closeSheet()}})}
+    safe(saveItem(id,d));if(vis==='opptatt')safe(saveItem('opt-'+id,busyOf(d,id)));if(!pv)act(`la til «${d.text}» ${d.repeat?repeatLabel(d):longDate(d.date)}${d.time?' kl. '+d.time:''}`);closeSheet();if(d.remind&&pushAskOk())setTimeout(pushAskSheet,400)}})}
 /* ---------- skolebrev / invitasjon -> avtaler (bildet leses av /api/brev) ---------- */
 /* ---------- bilder på gjøremål og oppgaver: lite JPEG lagret i data.img ---------- */
 const imgOk=s=>typeof s==='string'&&s.length<200000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(s);
@@ -1326,7 +1357,7 @@ function eventActions(id,k){const x=findItem(id);if(!x)return;
   <div class="stack" style="gap:8px;margin-bottom:8px">${featOn('utstyr')?`<button class="btn ghost block" id="dgear">🎒 ${gearRule(x.text)?'Utstyr: '+esc(gearRule(x.text).items.slice(0,3).join(', '))+(gearRule(x.text).items.length>3?' …':''):'Legg til utstyr barnet trenger'}</button>`:''}${featOn('kjoring')?'<button class="btn ghost block" id="dcar">🚗 Lag kjøreliste med andre familier</button>':''}
     ${x.src?'':`<button class="btn line block" id="dcx">${isCx(x,k)?'Ikke avlyst likevel':'Merk som avlyst'+(x.repeat?' (denne gangen)':'')}</button>`}</div>
   <div class="stack" style="gap:8px">${x.src?`<button class="btn line block" id="d1">Skjul denne gangen</button>`:x.repeat?`<button class="btn line block" id="d1">Fjern bare denne gangen</button><button class="btn line block" id="da">Fjern alle gangene</button>`:`<button class="btn line block" id="da">Fjern avtalen</button>`}</div>`,()=>{
-    $('#am').onchange=()=>{safe(saveItem(id,Object.assign({},x,{remind:+$('#am').value})));toast(+$('#am').value&&!(myPush()||{}).sub?'Påminnelsen er endret. Slå på varsler under Hjem → Innstillinger → Varsler for å få den når appen er lukket.':'Påminnelsen er endret')};
+    $('#am').onchange=()=>{safe(saveItem(id,Object.assign({},x,{remind:+$('#am').value})));toast('Påminnelsen er endret');if(+$('#am').value&&pushAskOk())setTimeout(pushAskSheet,300)};
     bindComments(id,x,k);bindSrcWho(id,x);if(x.party)bindParty(x,()=>setTimeout(()=>eventActions(id,k),300));
     {const g=$('#dgear');if(g)g.onclick=()=>{const g2=gearNote(),r=gearRule(x.text),i=r?g2.list.indexOf(r):null;gearSheet(x.text,i)}}
     {const c=$('#dcar');if(c)c.onclick=()=>carpoolSheet(Object.assign({},x,{date:x.repeat?k:x.date}))}
@@ -1631,7 +1662,7 @@ window.addEventListener('unhandledrejection',e=>stuck((e.reason&&e.reason.messag
     else if(kal==='mnd'){S.tab='uke';S.cal='mnd'}
     if(sp.get('ny')){let n=0;const t=setInterval(()=>{if(S.fam&&S.loaded.items&&!$('#app').hidden){clearInterval(t);if(!S.wizard)eventSheet()}else if(++n>60)clearInterval(t)},250)}
     if(w||kal||sp.get('ny'))history.replaceState(null,'','/')}catch(e){}
-  try{const u=new URLSearchParams(location.search).get('uke');if(/^\d{4}-\d\d-\d\d$/.test(u||'')){S.tab='uke';S.cal='uke';S.week=weekOffsetOf(u);S.selDay=u;history.replaceState(null,'','/')}if(new URLSearchParams(location.search).get('utstyr')){S.tab='idag';history.replaceState(null,'','/')}const bn=new URLSearchParams(location.search).get('barn');if(/^[\w-]{1,64}$/.test(bn||'')){S.tab='hjem';S.hub='tohjem';S.hchild=bn;history.replaceState(null,'','/')}const tn=new URLSearchParams(location.search).get('tur');if(/^[\w-]{1,64}$/.test(tn||'')){S.tab='hjem';S.hub='turer';S.tur=tn;S.tseg='chat';history.replaceState(null,'','/')}}catch(e){}
+  try{const u=new URLSearchParams(location.search).get('uke');if(/^\d{4}-\d\d-\d\d$/.test(u||'')){S.tab='uke';S.cal='uke';S.week=weekOffsetOf(u);S.selDay=u;history.replaceState(null,'','/')}if(new URLSearchParams(location.search).get('varsler')){S.tab='hjem';S.hub='varsler';history.replaceState(null,'','/')}if(new URLSearchParams(location.search).get('utstyr')){S.tab='idag';history.replaceState(null,'','/')}const bn=new URLSearchParams(location.search).get('barn');if(/^[\w-]{1,64}$/.test(bn||'')){S.tab='hjem';S.hub='tohjem';S.hchild=bn;history.replaceState(null,'','/')}const tn=new URLSearchParams(location.search).get('tur');if(/^[\w-]{1,64}$/.test(tn||'')){S.tab='hjem';S.hub='turer';S.tur=tn;S.tseg='chat';history.replaceState(null,'','/')}}catch(e){}
   if(data&&data.session)await loginOnce();else welcome();
 })();
 
