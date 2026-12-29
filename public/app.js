@@ -103,7 +103,7 @@ const Back={
 };
 
 /* ---------- state ---------- */
-const S={tw:null,wwho:null,iwho:null,rwho:null,dev:null,selDay:null,listSeg:'handle',hub:null,pack:null,cal:(()=>{try{const v=JSON.parse(localStorage.getItem('sogni_cal'));return ['dag','uke','mnd','ar'].includes(v)?v:'ar'}catch(e){return 'ar'}})(),month:null,year:new Date().getFullYear(),fid:null,mid:null,fam:null,items:[],priv:[],fr:[],acts:[],feeds:[],tab:'idag',week:0,todoWho:'alle',dinMonth:new Date().getMonth()+1,seen:null,unsubs:[],loaded:{fam:false,items:false,acts:false}};
+const S={tw:null,wwho:null,iwho:null,rwho:null,dev:null,selDay:null,listSeg:'handle',hub:null,pack:null,gift:null,cal:(()=>{try{const v=JSON.parse(localStorage.getItem('sogni_cal'));return ['dag','uke','mnd','ar'].includes(v)?v:'ar'}catch(e){return 'ar'}})(),month:null,year:new Date().getFullYear(),fid:null,mid:null,fam:null,items:[],priv:[],fr:[],acts:[],feeds:[],tab:'idag',week:0,todoWho:'alle',dinMonth:new Date().getMonth()+1,seen:null,unsubs:[],loaded:{fam:false,items:false,acts:false}};
 const me=()=>S.fam&&S.fam.members.find(m=>m.id===S.mid);
 const member=id=>S.fam&&S.fam.members.find(m=>m.id===id);
 const mname=id=>{const m=member(id);return m?m.name:'Noen'};
@@ -518,7 +518,7 @@ idag:{
 lister:{
   mount(el){const n=items('shop').filter(x=>!x.done).length,t=items('todo').filter(x=>!x.done).length;
     el.innerHTML=`<div class="sechead"><div><div class="eyebrow">Lister</div><h2>Familiens lister</h2></div></div>
-    <div class="seg seg3" role="tablist">${[['handle','Handleliste'],['gjore','Gjøremål'],['pakk','Pakkeliste'],['notater','Notater']].filter(([k])=>k!=='pakk'||featOn('pakk')||featOn('aarshjul')||S.listSeg==='pakk').map(([k,l])=>`<button data-ls="${k}" aria-pressed="${S.listSeg===k}">${l}</button>`).join('')}</div><div id="lsub"></div>`;
+    <div class="seg seg3" role="tablist">${[['handle','Handleliste'],['gjore','Gjøremål'],['pakk','Pakkeliste'],['notater','Notater'],['gaver','Gaver']].filter(([k])=>k!=='pakk'||featOn('pakk')||featOn('aarshjul')||S.listSeg==='pakk').map(([k,l])=>`<button data-ls="${k}" aria-pressed="${S.listSeg===k}">${l}</button>`).join('')}</div><div id="lsub"></div>`;
     el.querySelectorAll('[data-ls]').forEach(b=>b.onclick=()=>{S.listSeg=b.dataset.ls;setTab('lister')});
     VIEWS[S.listSeg].mount($('#lsub'))},
   paint(){VIEWS[S.listSeg].paint()}},
@@ -552,6 +552,32 @@ notater:{
   paint(){const q=($('#nq').value||'').trim().toLowerCase();const all=items('note').filter(x=>!x.kind).filter(x=>!q||(x.text+' '+(x.body||'')).toLowerCase().includes(q)).sort((a,b)=>(b.at||0)-(a.at||0));
     $('#nlist').innerHTML=all.length?all.map(x=>`<button class="card note" data-n="${x.id}"><b>${x.private?'🔒 ':''}${esc(x.text)}</b>${x.body?`<span>${esc(x.body)}</span>`:''}<span class="muted small">${esc(mname(x.by))} · ${ago(x.at)}</span></button>`).join(''):`<div class="card muted">${q?'Fant ingen notater.':'Ingen notater ennå. Her kan dere samle julegaveønsker, koder, størrelser og annet dere vil huske.'}</div>`;
     $('#nlist').querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>noteSheet(findItem(b.dataset.n)))}},
+gaver:{
+  mount(el){el.innerHTML=`<div class="chips" id="gchips" style="margin-bottom:12px"></div><div id="gbody"></div>`},
+  paint(){const lists=giftLists();if(!lists.find(l=>l.id===S.gift))S.gift=lists.length?lists[0].id:null;
+    const jul='Julegaver '+giftYear(),src=giftNote();
+    $('#gchips').innerHTML=lists.map(l=>`<button class="fchip" data-gl="${l.id}" aria-pressed="${l.id===S.gift}">${l.private?'🔒 ':''}${esc(l.text)}</button>`).join('')
+      +(lists.some(l=>l.text.toLowerCase()===jul.toLowerCase())?'':`<button class="fchip add" data-gt="${esc(jul)}">+ ${esc(jul)}</button>`)+`<button class="fchip add" id="gnew">+ Ny gaveliste</button>`;
+    $('#gchips').querySelectorAll('[data-gl]').forEach(b=>b.onclick=()=>{S.gift=b.dataset.gl;VIEWS.gaver.paint()});
+    $('#gchips').querySelectorAll('[data-gt]').forEach(b=>b.onclick=()=>newGift(b.dataset.gt,[]));
+    $('#gnew').onclick=()=>sheet(`<h2>Ny gaveliste</h2><form class="stack" id="gnf" style="margin-top:10px"><div class="field"><label for="gnn">Hva er gavene til?</label><input class="input" id="gnn" required maxlength="40" placeholder="F.eks. Bursdag til Emma eller Bryllup"></div><button class="btn block">Lag listen</button></form>`,()=>{$('#gnf').onsubmit=e=>{e.preventDefault();const n=$('#gnn').value.trim();if(n){closeSheet();newGift(n,[])}}});
+    const l=lists.find(x=>x.id===S.gift);
+    const imp=src&&!lists.some(x=>x.from===src.id)?`<div class="card" style="margin-bottom:12px"><p style="margin:0 0 10px">Du har notatet <b>«${esc(src.text)}»</b>. Vil du gjøre det om til en gaveliste med avkrysning? Notatet blir liggende som det er.</p><button class="btn block" id="gimp">Lag gaveliste fra notatet</button></div>`:'';
+    if(!l){$('#gbody').innerHTML=imp+`<div class="card muted">Skriv hvem gaven er til og hva du skal kjøpe. Kryss av når den er kjøpt. Gavelistene er bare synlige for deg, så ingen i familien ser hva de får.</div>`;bindGiftImp(src);return}
+    const its=l.list||[],done=its.filter(x=>x.d).length,names=[...new Set(S.fam.members.map(m=>m.name).concat(giftLists().flatMap(x=>(x.list||[]).map(y=>y.n))).filter(Boolean))];
+    $('#gbody').innerHTML=imp+`<div class="row between" style="margin:0 0 10px;gap:8px"><span class="muted small">${done} av ${its.length} kjøpt${l.private?' · 🔒 bare du ser denne':''}</span>${canVis(l)?`<button class="btn sm ghost" id="gvis">${l.private?'👨‍👩‍👧 Del med familien':'🔒 Gjør privat'}</button>`:''}</div>
+      <form class="stack" id="gaf" style="margin-bottom:12px;gap:8px"><div class="row" style="gap:8px"><input class="input" id="gan" style="flex:2;min-width:0" placeholder="Til hvem?" maxlength="40" autocomplete="off" list="gnames" aria-label="Til hvem"><input class="input" id="gag" style="flex:3;min-width:0" placeholder="Hva skal du kjøpe?" maxlength="80" autocomplete="off" aria-label="Gave"></div><datalist id="gnames">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist><button class="btn block">Legg til</button></form>
+      <div class="card" style="padding:4px 14px"><div class="list">${its.length?its.map((x,i)=>`<div class="item ${x.d?'done':''}"><input type="checkbox" class="check" data-gi="${i}" ${x.d?'checked':''} aria-label="${esc((x.n?x.n+': ':'')+x.t)}"><button class="txt gtxt" data-ge="${i}"><div class="main">${x.n?`<b>${esc(x.n)}</b>`:''}${x.n&&x.t?' – ':''}${esc(x.t)}</div></button><button class="x" data-gx="${i}" aria-label="Fjern ${esc(x.t||x.n)}">×</button></div>`).join(''):'<p class="empty" style="padding:10px 0;margin:0">Listen er tom. Skriv navnet og gaven over.</p>'}</div></div>
+      <div class="stack" style="margin-top:12px"><button class="link" id="gdel" style="align-self:center">Slett gavelisten</button></div>`;
+    const put=list=>saveGift(l,list);
+    bindGiftImp(src);
+    const gv=$('#gvis');if(gv)gv.onclick=async()=>{const priv=!l.private;try{const nid=await saveVis(l,Object.assign({},l,priv?{private:true,owner:S.mid}:{private:false,owner:null},{at:Date.now()}));if(nid)S.gift=nid;toast(priv?'Nå er det bare du som ser gavelisten.':'Nå ser hele familien gavelisten. Pass på at ingen ser sin egen gave!')}catch(e){toast('Ble ikke lagret. Prøv igjen.')}};
+    $('#gaf').onsubmit=e=>{e.preventDefault();const n=$('#gan').value.trim(),t=$('#gag').value.trim();if(!n&&!t)return;put(its.concat({n:n.slice(0,40),t:t.slice(0,80),d:false}));setTimeout(()=>{const f=$('#gan');if(f)f.focus()},50)};
+    $('#gbody').querySelectorAll('[data-gi]').forEach(c=>c.onchange=()=>put(its.map((x,i)=>i===+c.dataset.gi?Object.assign({},x,{d:c.checked}):x)));
+    $('#gbody').querySelectorAll('[data-gx]').forEach(b=>b.onclick=()=>put(its.filter((x,i)=>i!==+b.dataset.gx)));
+    $('#gbody').querySelectorAll('[data-ge]').forEach(b=>b.onclick=()=>{const i=+b.dataset.ge,x=its[i];sheet(`<h2>Endre gave</h2><form class="stack" id="gef" style="margin-top:10px"><div class="field"><label for="gen">Til hvem?</label><input class="input" id="gen" maxlength="40" value="${esc(x.n||'')}" list="gnames"></div><div class="field"><label for="geg">Gave</label><input class="input" id="geg" maxlength="80" value="${esc(x.t||'')}"></div><button class="btn block">Lagre</button></form>`,()=>{$('#gef').onsubmit=e=>{e.preventDefault();const n=$('#gen').value.trim(),t=$('#geg').value.trim();if(!n&&!t)return;closeSheet();put(its.map((y,j)=>j===i?Object.assign({},y,{n:n.slice(0,40),t:t.slice(0,80)}):y))}})});
+    $('#gdel').onclick=()=>sheet(`<h2>Slette «${esc(l.text)}»?</h2><p class="muted">${l.private?'Listen blir borte.':'Listen blir borte for hele familien.'}</p><div class="stack"><button class="btn block" id="gdy">Ja, slett</button><button class="btn line block" id="gdn">Avbryt</button></div>`,()=>{$('#gdn').onclick=closeSheet;$('#gdy').onclick=()=>{safe(removeItem(l.id));S.gift=null;closeSheet()}});
+  }},
 hjem:{
   mount(el){el.innerHTML='<div id="hjem"></div>'},
   paint(){const el=$('#hjem');
@@ -622,6 +648,20 @@ async function savePack(l,list){try{await saveItem(l.id,Object.assign({},l,{list
 async function newPack(name,tpl){const id=uid();S.pack=id;
   try{await saveItem(id,{type:'note',kind:'pack',text:name.slice(0,40),list:tpl.map(t=>({t,d:false})),by:S.mid,at:Date.now()});act(`laget pakkelisten «${name}»`)}
   catch(e){toast('Pakkelisten ble ikke lagret. Pakkelister må slås på i lagringen først.')}}
+/* ---------- gavelister: notat kind:'gift' {text, list:[{n: til hvem, t: gave, d: kjøpt}], from: id til notatet den ble laget fra}. Private som standard. ---------- */
+const giftLists=()=>items('note').filter(x=>x.kind==='gift').sort((a,b)=>(b.at0||0)-(a.at0||0)||a.text.localeCompare(b.text,'nb'));
+const giftYear=()=>{const d=new Date();return d.getMonth()===11&&d.getDate()>26?d.getFullYear()+1:d.getFullYear()};
+// Et vanlig notat med «gave» i overskriften kan gjøres om til en gaveliste
+const giftNote=()=>items('note').filter(x=>!x.kind&&/gave/i.test(x.text||'')&&(x.body||'').trim()).sort((a,b)=>(b.at||0)-(a.at||0))[0]||null;
+// «Mamma - panne» → {n:'Mamma', t:'panne'}. Uten bindestrek: første ord er navnet.
+function giftParse(body){return String(body||'').split(/\r?\n/).map(s=>s.replace(/^[\s•*\-–]+/,'').trim()).filter(Boolean).map(s=>{
+  const m=s.match(/^(.+?)\s*[-–—:]\s+(.+)$/)||s.match(/^(.+?)[-–—:]\s*(.+)$/);if(m)return {n:m[1].trim().slice(0,40),t:m[2].trim().slice(0,80),d:false};
+  const w=s.split(/\s+/);return w.length>1?{n:w[0].slice(0,40),t:w.slice(1).join(' ').slice(0,80),d:false}:{n:'',t:s.slice(0,80),d:false}})}
+function bindGiftImp(src){const b=$('#gimp');if(b&&src)b.onclick=()=>newGift(src.text,giftParse(src.body),src.id)}
+async function saveGift(l,list){try{await saveItem(l.id,Object.assign({},l,{list,at:Date.now()}))}catch(e){toast('Gavelisten ble ikke lagret. Prøv igjen.')}}
+async function newGift(name,list,from){const id=uid();S.gift=id;
+  try{await saveItem(id,{type:'note',kind:'gift',text:name.slice(0,40),list,from:from||null,by:S.mid,at:Date.now(),at0:Date.now(),private:true,owner:S.mid});if(from)toast('Gavelisten er laget. Kryss av når du har kjøpt noe.')}
+  catch(e){toast('Gavelisten ble ikke lagret. Prøv igjen.')}}
 /* ---------- bursdager: lagres som notat med kind:'bday' ({text: navn, md:'MM-DD', y: fødselsår eller null}) ---------- */
 const bdays=()=>items('note').filter(x=>x.kind==='bday'&&/^\d\d-\d\d$/.test(x.md||''));
 function nextBday(x,from){const f=from||ymd(new Date()),y=+f.slice(0,4);let k=y+'-'+x.md;
