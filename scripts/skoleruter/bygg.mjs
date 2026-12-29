@@ -42,7 +42,7 @@ export function build({name, region, src, note, f}) {
   for (let q = start; q <= end; q = add(q, 1)) if (weekday(q) && !hol.has(q) && !off.some(o => o[0] <= q && q <= o[1])) n++;
   if (n !== +f.t) throw Error(`${name}: ${n} skoledager, ventet ${f.t}`);
   return {name, fylke: region, src: src.startsWith('FOR-') ? 'https://lovdata.no/dokument/LTII/forskrift/' + src.slice(4) : src,
-    note: note || (f.fylke ? 'Kommunen følger skoleruta til fylkeskommunen. Skolen kan ha egne planleggingsdager.' : undefined), years: [{start, end, off}]};
+    note: note || (f.fylke ? 'Kommunen følger skoleruta til fylkeskommunen. Skolen kan ha andre planleggingsdager, så sjekk skolens egen rute.' : undefined), years: [{start, end, off}]};
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const {out, open} = parse(fs.readFileSync(path.join(DIR, '2026-27.txt'), 'utf8'));

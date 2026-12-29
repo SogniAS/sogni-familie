@@ -86,7 +86,6 @@ Lierne|Trøndelag|FOR-2026-01-29-146|@TD x1221 e1028,0507
 Lillehammer|Innlandet|FOR-2024-11-05-2654|@IN
 Lindesnes|Agder|FOR-2023-12-08-2570|@AG
 Lund|Rogaland|FOR-2025-12-18-2882|s0813 h41 x1218 n0105 v7 p0329 e1113,0507,0518 l0618
-Lunner|Akershus|FOR-2024-12-12-3602|?
 Lurøy|Nordland|FOR-2025-03-19-485|s0817 h40 x1218 n0104 v8 p0330 e0507 l0618
 Lødingen|Nordland|FOR-2025-03-27-607|@NO
 Malvik|Trøndelag|FOR-2025-04-28-717|@TD
@@ -117,7 +116,6 @@ Oslo|Oslo|FOR-2025-06-25-3097|s0817 h40 x1218 n0104 v8 p0330 e0507 l0618
 Porsanger|Finnmark|FOR-2025-04-24-697|s0817 h40 x1218 n0105 v0224-0226 p0329 e1116,1117,0430 l0618
 Rennebu|Trøndelag|FOR-2026-01-29-122|@TD
 Rindal|Trøndelag|FOR-2026-03-25-624|@TD
-Ringsaker|Innlandet|FOR-2024-10-23-2685|?
 Risør|Agder|FOR-2025-11-27-2380|@AG
 Rollag|Buskerud|FOR-2024-12-13-3168|@BU
 Rødøy|Nordland|FOR-2026-04-28-1585|@NO
@@ -126,7 +124,7 @@ Samnanger|Vestland|FOR-2026-03-05-384|s0813 h41 x1218 n0104 v9 p0329 e1106,0129,
 Sandefjord|Vestfold|FOR-2024-06-20-2036|@MR
 Sigdal|Buskerud|FOR-2025-06-26-1496|@BU
 Siljan|Telemark|FOR-2024-06-18-1278|@MR
-Sirdal|Agder|FOR-2024-03-13-2483|@AG
+Sirdal|Agder|FOR-2024-03-13-2483|@AG|Sinnes skule følger ruta til Rogaland, med høstferie 5.–9. oktober og vinterferie 15.–19. februar.
 Skaun|Trøndelag|FOR-2025-09-30-1970|@TD
 Sogndal|Vestland|FOR-2025-08-28-1777|@SO
 Sokndal|Rogaland|FOR-2025-12-11-2924|s0813 h41 x1218 n0105 v7 p0329 e1113,0507,0518 l0618
@@ -142,7 +140,6 @@ Sveio|Vestland|FOR-2026-01-31-1037|s0813 h41 x1218 n0104 v7 p0329 e0921,1106,012
 Sømna|Nordland|FOR-2026-02-12-249|s0817 h40 x1218 n0104 v8 p0329 e0507 l0617
 Søndre Land|Innlandet|FOR-2024-10-14-2646|@IN
 Sør-Aurdal|Innlandet|FOR-2026-04-16-840|@IN
-Sør-Varanger|Finnmark|FOR-2025-12-04-2548|?
 Time|Rogaland|FOR-2025-11-10-2245|s0819 h41 x1222 n0105 v7 p0330 e1113,0507 l0622
 Tinn|Telemark|FOR-2026-10-22-2277|@MR
 Trysil|Innlandet|FOR-2024-12-16-3373|@IN
@@ -265,8 +262,6 @@ Voss|Vestland|https://voss.herad.no/tenester/barn-og-familie/vossaskulen/barneha
 Ålesund|Møre og Romsdal|https://alesund.kommune.no/barnehage-og-skole/skole/skoleruta/|@MR
 Fredrikstad|Østfold|https://ofk.no/tjenester/skole-og-opplaring/opplaring-i-skole/skoledager-ferier-og-fridager/|@OF fylke
 Hvaler|Østfold|https://ofk.no/tjenester/skole-og-opplaring/opplaring-i-skole/skoledager-ferier-og-fridager/|@OF fylke
-Råde|Østfold|https://ofk.no/tjenester/skole-og-opplaring/opplaring-i-skole/skoledager-ferier-og-fridager/|@OF fylke
-Skiptvet|Østfold|https://ofk.no/tjenester/skole-og-opplaring/opplaring-i-skole/skoledager-ferier-og-fridager/|@OF fylke
 Marker|Østfold|https://ofk.no/tjenester/skole-og-opplaring/opplaring-i-skole/skoledager-ferier-og-fridager/|@OF fylke
 Aremark|Østfold|https://ofk.no/tjenester/skole-og-opplaring/opplaring-i-skole/skoledager-ferier-og-fridager/|@OF fylke
 Gol|Buskerud|https://www.gol.kommune.no/meny/barnehage-og-skule/skuletilbod/skuleruter-og-skuleskyss/|@BU
@@ -325,3 +320,18 @@ Senja|Troms|https://www.senja.kommune.no/_f/p1/i85c3a03f-4920-445c-a536-8de03eb5
 Karlsøy|Troms|https://www.karlsoy.kommune.no/download/18.4b470a9a19c47a800454af3/1771317246678/Skole%20og%20SFO%20rute%2026-27.pdf|@TR
 Alta|Finnmark|https://www.alta.kommune.no/tjenester/skole-og-utdanning/skolerute-og-sfo-rute|s0817 h40 x1218 n0105 v0224-0226 p0329 e1116,1117,0430 l0618
 Hasvik|Finnmark|https://www.hasvik.kommune.no/tjenester/oppvekst-og-kultur/grunnskole/skoleruta|s0817 h40 x1218 n0104 v8 p0329 e1116,0507 l0618
+Lyngdal|Agder|https://lyngdal.kommune.no/globalassets/skoleruta/skoleruta-skolearet-2026-2027.pdf|@AG
+Skiptvet|Østfold|https://www.skiptvet.kommune.no/tjenester/oppvekst/skole-og-sfo/skoleruta|@AK e1119,0507
+Sør-Varanger|Finnmark|https://sor-varanger.kommune.no/_f/p2/icb2093b6-1455-48fe-bcc6-699e314fb7a3/skolerute-sor-varanger-kommune-2026-2028.pdf|s0820 h40 x1222 n0105 v8 p0329 e1116,0507 l0622
+Loppa|Finnmark|https://www.loppa.kommune.no/_f/p1/i13155932-24ff-4eba-a7d6-1d8eede0a676/forskrift-skolerute-2026-2027-vedtatt-300426.pdf|s0818 h40 x1218 n0105 v0224-0226 p0329 e0430,0507 l0618
+Lavangen|Troms|https://www.lavangen.kommune.no/toppmeny/tjenester/oppvekst-og-opplaering/skole|@TR
+Hammerfest|Finnmark|https://hammerfest.kommune.no/tjenester/barn-unge-og-opplaring/skole-og-utdanning/skoleruten-ferie-og-fridager/|s0819 h40 x1218 n0105 v0224-0226 p0329 e0507 l0618
+Eigersund|Rogaland|https://www.eigersund.kommune.no/artikler/2018/q4/2018-11-21-skolerute|s0817 h41 x1218 n0104 v7 p0329 e1120,0507 l0618
+Lunner|Akershus|FOR-2024-12-12-3602|@AK e1111 t191|Kommunen har én fridag til i april, men oppgir ikke datoen. Sjekk skolens egen rute.
+Eidsvoll|Akershus|https://www.eidsvoll.kommune.no/tjenester/skole-og-opplaring/felles-informasjon-skole-og-sfo/skoleruta/|@AK e0507 t191|Elevene har én fridag i november også. Datoen er bare vist med farge i kommunens rute, så sjekk den der.
+Ringsaker|Innlandet|FOR-2024-10-23-2685|@IN|Kommunen oppgir 18 skoledager i mai, så 7. mai er regnet som fri, slik som i resten av Innlandet.
+Råde|Østfold|https://www.rade.kommune.no/tjenestemeny/skole-og-barnehage/skole/skoleruten/|@OF
+Tana|Finnmark|https://www.tana.kommune.no/tjenester/oppvekst-og-utdanning/skole-og-sfo/skolerute|s0817 h40 x1218 n0105 v0224-0226 p0329 e1116,1117 l0618 t191|Kommunen har én fridag til i april, men oppgir ikke datoen. Sjekk skolens egen rute.
+Meløy|Nordland|https://www.meloy.kommune.no/innhold/barn-og-skole/skolerute|@NO
+Sørfold|Nordland|https://www.sorfold.kommune.no/nyhetsarkiv/nyheter-forside/2026-07-31-vedtatt-skolerute-for-2026-2027-og-2027-2028|@NO
+Fyresdal|Telemark|https://www.fyresdal.kommune.no/tenester/barnehage-og-skule/gimle-skule/skulerute-2026-2027|@MR
