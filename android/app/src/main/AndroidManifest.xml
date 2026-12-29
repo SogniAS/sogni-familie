@@ -218,6 +218,7 @@
             android:label="@string/launcherName"
             android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar"
             android:excludeFromRecents="true"
+            android:taskAffinity=""
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

@@ -50,7 +50,7 @@ jobs:
           IOS=$(grep -oP '"url":"https://\K[^/?"]+' ios-app/capacitor.config.json)
           echo "iPhone-appen åpner https://$IOS"
           getent hosts "$IOS" || { echo "::error::$IOS finnes ikke i DNS. iPhone-appen vil vise en feilside."; exit 1; }
-          bash scripts/sjekk-adresser.sh "https://$HOST"
+          for i in 1 2 3; do bash scripts/sjekk-adresser.sh "https://$HOST" && break; [ $i = 3 ] && exit 1; echo "Prøver igjen om 20 sekunder"; sleep 20; done
       - name: Bygg debug-APK
         working-directory: android
         run: chmod +x gradlew && ./gradlew --no-daemon assembleDebug -PsogniHost=$TESTHOST -PsogniWidgetApi=http://127.0.0.1:8787/api/widget
