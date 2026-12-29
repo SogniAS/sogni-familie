@@ -455,3 +455,8 @@ body.nightmode .toast{background:#2a0f0a;color:#c0634f}
 .tmsg{align-self:flex-start;text-align:left;font:inherit;color:inherit;padding:10px 12px;border-radius:14px;background:var(--surface);border:1px solid var(--line);max-width:86%;white-space:pre-wrap;overflow-wrap:anywhere}
 .tmsg.me{align-self:flex-end;background:var(--accent-soft)}
 .tmsg small{display:block;color:var(--muted);font-size:12px;margin-bottom:2px}
+/* bruk opp restene */
+.restbox{margin-top:14px;background:var(--fill)}
+.restbox .resth{font-size:16px;color:var(--head)}
+.restl{margin:6px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:3px}
+.restbox .tiprow{padding:10px 0}
