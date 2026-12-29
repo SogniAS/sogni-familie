@@ -335,3 +335,21 @@ Tana|Finnmark|https://www.tana.kommune.no/tjenester/oppvekst-og-utdanning/skole-
 Meløy|Nordland|https://www.meloy.kommune.no/innhold/barn-og-skole/skolerute|@NO
 Sørfold|Nordland|https://www.sorfold.kommune.no/nyhetsarkiv/nyheter-forside/2026-07-31-vedtatt-skolerute-for-2026-2027-og-2027-2028|@NO
 Fyresdal|Telemark|https://www.fyresdal.kommune.no/tenester/barnehage-og-skule/gimle-skule/skulerute-2026-2027|@MR
+Skjåk|Innlandet|https://www.skjaak.kommune.no/_f/p128/iee9f9ecd-c080-4aff-9e5b-1336bbf6266b/skolerute-innlandet-2026-2027.pdf|@IN
+Kvinnherad|Vestland|https://www.kvinnherad.kommune.no/tenester/barnehage-og-skule/grunnskule/skulerute|s0819 h41 x1222 n0104 v8 p0329 e1130,0129,0507,0518 l0622
+Osterøy|Vestland|https://www.osteroy.kommune.no/artikkel/feriar-heilagdagar-og-planleggingsdagar-1727345105513|s0813 h41 x1221 n0105 v9 p0329 e1106,0129,0507 l0617
+Fedje|Vestland|https://www.fedje.kommune.no/artikkel/ferie-og-fridagar-i-barnehagen|s0813 h41 x1218 n0104 v9 p0329 e1106,0129,0507 l0617
+Randaberg|Rogaland|https://www.randaberg.kommune.no/globalassets/dokument/skole/skolerute-2026-2027.pdf|s0813 h41 x1218 n0105 v7 p0330 e1113,0507 l0618
+Bokn|Rogaland|https://www.bokn.kommune.no/tenester/oppvekst/bokn-skule/skulerute/|s0817 h41 x1221 n0105 v7 p0329 e0921,1113,0118,0507,0518 l0623
+Rælingen|Akershus|https://www.ralingen.kommune.no/artikkel/Skolerute-for-Raelingsskolen|s0817 h40 x1218 n0104 v8 p0330 e0507 l0618
+Flatanger|Trøndelag|https://www.flatanger.kommune.no/download/18.52c6e51a19ed47b4cbd1ad0e/1786445995034/skoleruta-for-skolear-2026-2027.pdf|@TD
+Verdal|Trøndelag|https://www.verdal.kommune.no/tjenester/barnehage-og-skole/skole/skoleruta-permisjon-og-fravar/|@TD
+Brønnøy|Nordland|https://www.bronnoy.kommune.no/tjenester/barnehage-skole-og-familie/skole/skoleruta/skoleruta-2026-2027|s0817 h40 x1218 n0105 v8 p0329 e0507 l0617 t189|Kommunens rute oppgir 190 skoledager, men datoene i den gir 189. Spør skolen hvis du er usikker på en dag.
+Træna|Nordland|https://www.trana.kommune.no/tjenester/barn-unge-og-familie/husoy-skole|s0817 h40 x1218 n0104 v8 p0329 e0507 l0617
+Saltdal|Nordland|https://www.saltdal.kommune.no/skolerute.503092.no.html|@LV
+Gratangen|Troms|https://www.gratangen.kommune.no/tjenesteomrader/oppvekst-og-kultur/grunnskole/skolerute-gratangen-skole|@TR
+Rakkestad|Østfold|https://www.rakkestad.kommune.no/nyhetsarkiv/nyheter-forside/2026-05-08-skolerute-for-2026-2027-er-na-klar|@OF fylke
+Gjemnes|Møre og Romsdal|https://www.gjemnes.kommune.no/tjenester/skole-og-utdanning/skolerute-og-soke-om-fri/skolerute/|@MR fylke
+Båtsfjord|Finnmark|https://www.batsfjord.kommune.no/alle-tjenester/skole-og-barnehage/skoleruta/skoleruta|s0817 h40 x1218 n0104 v8 p0329 e1116,1117 l0618
+Beiarn|Nordland|https://www.beiarn.kommune.no/tjenester/barn-og-oppvekst/skolerute|@NO l0618 t191|Kommunens rute sier at siste skoledag er 18. juni, men antall skoledager i den passer med 17. juni. Spør skolen om siste skoledag.
+Vaksdal|Vestland|https://www.vaksdal.kommune.no/artikkel/feriar-heilagdagar-og-planleggingsdagar|s0817 h41 x1222 n0104 v9 p0329 e1116,0212,0412,0507 l0618
