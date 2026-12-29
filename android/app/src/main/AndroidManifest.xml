@@ -213,8 +213,6 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_dag" />
         </receiver>
-        <!-- Åpen for Chrome, som må kunne koble seg til. Tar ikke imot noe og gir ikke noe tilbake. -->
-        <service android:name=".AppOpenService" android:exported="true" />
         <service android:name=".WidgetJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false" />
         <activity android:name=".WidgetSetupActivity"
             android:label="@string/launcherName"

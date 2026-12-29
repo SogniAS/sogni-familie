@@ -4,6 +4,7 @@ import android.Manifest;
 import android.app.Activity;
 import android.app.NotificationManager;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
@@ -49,10 +50,12 @@ public class VarselActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int kode, String[] navn, int[] res) {
         if (paa() || res.length == 0) { avslutt(); return; }
-        // Svar med en gang uten at noe ble vist: Android spør ikke mer, så brukeren må slå det på i innstillingene.
-        boolean ikkeVist = !forklarFor
-                && !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)
-                && SystemClock.elapsedRealtime() - spurt < 700;
+        // Etter et endelig nei viser ikke Android spørsmålet igjen, så da må brukeren slå det på i innstillingene.
+        // Vi husker neiet. Har vi ikke sett det selv, avslorer et svar med en gang at ingenting ble vist.
+        boolean sporIgjen = shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS);
+        boolean ikkeVist = !forklarFor && !sporIgjen
+                && (minne().getBoolean("nei", false) || SystemClock.elapsedRealtime() - spurt < 700);
+        minne().edit().putBoolean("nei", !sporIgjen).apply();
         if (ikkeVist) innstillinger(); else avslutt();
     }
 
@@ -88,12 +91,15 @@ public class VarselActivity extends Activity {
         ut.putLong("spurt", spurt);
     }
 
+    private SharedPreferences minne() { return getSharedPreferences("varsel", MODE_PRIVATE); }
+
     private boolean paa() {
         NotificationManager m = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         return m != null && m.areNotificationsEnabled();
     }
 
     private void avslutt() {
+        if (paa()) minne().edit().remove("nei").apply();
         if (!ferdig && svar != null) {
             Bundle d = new Bundle();
             d.putInt("permissionStatus", paa() ? DelegationService.PAA : DelegationService.SPOR);

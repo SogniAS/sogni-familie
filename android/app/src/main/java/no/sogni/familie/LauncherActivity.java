@@ -55,16 +55,8 @@ public class LauncherActivity
         return uri;
     }
 
-    // Ber Chrome holde kontakt med AppOpenService så lenge SOGNI vises.
-    @Override
-    public void startActivity(Intent i, Bundle options) {
-        if (i.hasExtra("android.support.customtabs.extra.SESSION")) {
-            i.putExtra("android.support.customtabs.extra.KEEP_ALIVE", new Intent(this, AppOpenService.class));
-        }
-        super.startActivity(i, options);
-    }
-
     // Når brukeren går ut av appen, oppdateres kalenderen på hjemskjermen (hvis den er i bruk).
+    // DelegationService fanger opp det samme når Chrome er startet på nytt og ikke lenger kjenner oss.
     @Override
     protected CustomTabsCallback getCustomTabsCallback() {
         return new QualityEnforcer() {

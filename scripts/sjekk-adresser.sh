@@ -23,7 +23,7 @@ grep -q "$FP" /tmp/al.json && grep -q '"no.sogni.familie"' /tmp/al.json && ok "a
 g=$(curl -s --max-time 20 "https://digitalassetlinks.googleapis.com/v1/statements:list?source.web.site=$BASE&relation=delegate_permission/common.handle_all_urls")
 echo "$g" | grep -q "$FP" && ok "Google bekrefter koblingen app <-> $BASE" || bad "Google finner ikke koblingen: $g"
 # API-ene skal svare (ikke 404). De krever innlogging, så 400/401/405 er riktig her.
-for a in /api/brev /api/kalender /api/ical /api/notify /api/recipe /api/manifest /api/widget; do
+for a in /api/brev /api/kalender /api/ical /api/notify /api/varsler /api/recipe /api/manifest /api/widget; do
   k=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$BASE$a")
   case "$k" in 404|5??|000) bad "$a ga $k";; *) ok "$a svarer ($k)";; esac
 done

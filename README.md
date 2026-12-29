@@ -50,7 +50,7 @@ På iPhone-appen (Hjem-skjerm) kan man også holde fingeren på «Sign in» i e-
 - `public/config.js` – adressen og den offentlige nøkkelen til Supabase
 - `supabase/schema.sql` – tabeller, sperrer (Row Level Security) og sanntid
 - `public/ics.js` – leser kalenderlenker (iCal) og finner hva som er nytt, endret eller borte
-- `public/skolerute.js` – ferier og fridager per kommune. Oppdateres hvert år (juni) når kommunene har vedtatt ny skolerute
+- `public/skolerute.js` – ferier og fridager per kommune. Lages av `scripts/skoleruter/`, ikke endre den for hånd. Oppdateres hvert år (juni)
 - `server/` – serverkoden: oppskrifter fra matsider (`/api/recipe`), kalenderlenker (`/api/ical`) og oppdatering av kalenderlenker
 - `functions/api/` – kobler serverkoden til Cloudflare Pages
 - `netlify/functions/` – kobler serverkoden til Netlify (brukes til appen er flyttet)
@@ -58,10 +58,13 @@ På iPhone-appen (Hjem-skjerm) kan man også holde fingeren på «Sign in» i e-
 
 ## Spond og skoleruta
 - **Spond:** Spond legger aktivitetene inn i kalenderen på telefonen. Den kalenderen (Google eller iCloud) har en privat lenke. Lenken limes inn under «Familien → Spond og andre kalendere». Appen forklarer stegene.
-- **Skoleruta:** Velg kommune under «Familien». Ferier vises i uka og årsoversikten. Familien kan legge til egne fridager. Ligger inne for 2026–27: Alver, Austrheim, Bergen, Voss, Oslo, Asker, Bærum, Nordre Follo, Sandnes og Haugesund.
+- **Skoleruta:** Velg kommune under «Familien». Ferier vises i uka og årsoversikten. Familien kan legge til egne fridager. Velg først fylke, så kommune. Datoene for alle kommuner står i `scripts/skoleruter/2026-27.txt` med kilde for hver (Norsk Lovtidend eller kommunens egen side). `node scripts/skoleruter/bygg.mjs` kontrollerer antall skoledager og lager `public/skolerute.js`.
 
 ## Neste steg
-- Varsler på låst telefon (web push)
 - Privat kalenderlenke for Google-, Samsung- og iPhone-kalenderen
 - Betaling med Stripe: 49 kr/mnd for 2 voksne (full app) og 3 barn (barnas app), +5 kr per ekstra barn, +10 kr per ekstra voksen, 30 dager gratis, årspris
 - Personvernerklæring, vilkår og «Slett kontoen min»
+
+## Varsler
+
+Varslene sendes av `/api/varsler` (`server/varsler.mjs`). Databasen kaller den hvert 5. minutt (`supabase/varsler.sql`, kjøres én gang). `push_log` husker hva som er sendt. Workflowen «Varsler» sjekker én gang om dagen at utsendingen lever, og feiler hvis den har stoppet. Test: `node scripts/test-varsler.mjs`.
