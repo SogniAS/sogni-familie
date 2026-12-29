@@ -72,23 +72,39 @@ function msgSheet(x,id){const m=(S.tm[x.id]||[]).find(y=>y.id===id);if(!m)return
       sheet(`<h2>Takk, meldingen er rapportert</h2><p class="muted small">Den er skjult for deg, og SOGNI ser på den. Vil du fortelle mer eller få svar, kan du skrive til oss.</p><div class="stack" style="gap:8px"><a class="btn line block" href="${esc(reportMail(m))}">Skriv til post@sogni.no</a><button class="btn block" id="tmk">Ferdig</button></div>`,()=>{$('#tmk').onclick=closeSheet})};
     const b=$('#tmb');if(b)b.onclick=async()=>{closeSheet();try{await q(SB.from('trip_blocks').insert({family_id:S.fid,item_id:x.id,guest:m.by_guest,name:m.by_name}));toast(esc(m.by_name)+' er blokkert')}catch(e){if(e.code!=='23505')toast('Ble ikke lagret. Prøv igjen.')}loadTblk(x.id)}})}
 
+/* Utgifter på turen (utgifter.js). Tabell trip_exps, bare gjennom trip_money_mine. */
+S.tx=S.tx||{};
+const txRpc=(id,a,x)=>q(SB.rpc('trip_money_mine',{fid:S.fid,iid:id,act:a,x:x||{}}));
+async function loadTx(id){let ch=false;try{const r=await txRpc(id,'view');ch=JSON.stringify(r)!==JSON.stringify(S.tx[id])||S.txOff;S.tx[id]=r;S.txOff=false}
+  catch(e){if(/PGRST202/.test(e&&e.code||'')){ch=!S.txOff;S.txOff=true}}
+  if(ch&&(S.tab==='hjem'||S.tab==='idag'))paint()}
+function txCtx(x){const r=S.tx[x.id]||{exps:[],phones:{}},me='m:'+S.mid,g=x.going||{},used=new Set(r.exps.flatMap(e=>[e.payer,e.to].concat(e.split||[])));
+  const fam=S.fam.members.filter(m=>m.id===S.mid||g[m.id]==='ja'||g[m.id]==='kanskje'||used.has('m:'+m.id)).map(m=>({k:'m:'+m.id,n:m.name,ja:g[m.id]==='ja',adult:isAdult(m)}));
+  const names=new Set(Object.keys(x.guests||{}).filter(n=>x.guests[n]!=='nei'));used.forEach(k=>{if(k&&k.startsWith('g:'))names.add(k.slice(2))});
+  return {me,people:fam.concat([...names].map(n=>({k:'g:'+n,n,ja:(x.guests||{})[n]==='ja'}))),exps:r.exps,phones:r.phones||{},guest:false,esc,toast:m=>toast(esc(m)),need:()=>true,redraw:paint,reload:()=>loadTx(x.id),
+    api:{add:e=>txRpc(x.id,'add',e),del:id=>txRpc(x.id,'del',{id}),img:id=>txRpc(x.id,'img',{id}),phone:(p,person)=>txRpc(x.id,'phone',person?{phone:p,person}:{phone:p})}}}
+const txHtml=x=>S.txOff?'<p class="muted small" style="margin-top:14px">Utgifter er ikke slått på ennå.</p>':S.tx[x.id]?UTG.html(txCtx(x)):'<p class="muted small">Henter utgiftene …</p>';
+setInterval(()=>{if(S.fam&&document.visibilityState==='visible'&&S.tab==='hjem'&&S.hub==='turer'&&S.tur&&S.tseg==='penger')loadTx(S.tur)},10000);
+
 /* Én firkant øverst under Hjem: «Turer og utflukter» med de planlagte turene inni. På I dag vises neste tur når den er nær. */
 const turPlan=()=>{const k=ymd(new Date());return turer().filter(x=>x.from&&!x.been&&(x.to||x.from)>=k)};
 const tLeft=l=>{const n=(l||[]).filter(i=>!i.done).length;return n?n+' igjen':(l||[]).length?'Ferdig ✓':'Legg til'};
 function turCards(near){if(!featOn('turer'))return '';const k=ymd(new Date()),l=near?turPlan().filter(x=>daysTo(x.from)<=14).slice(0,1):turPlan().slice(0,2);
   l.forEach(x=>{if(!S.tm[x.id]&&!S.tmOff&&!(S.tmBusy||{})[x.id]){(S.tmBusy=S.tmBusy||{})[x.id]=1;setTimeout(()=>loadTm(x.id).finally(()=>{delete S.tmBusy[x.id]}),0)}});
+  l.forEach(x=>{if(!S.tx[x.id]&&!S.txOff&&!(S.txBusy||{})[x.id]){(S.txBusy=S.txBusy||{})[x.id]=1;setTimeout(()=>loadTx(x.id),0)}});
   const cards=l.map(x=>{const d=daysTo(x.from),n=S.tmOff?0:tNew(x.id),t=(s,ic,nm,sub,hot)=>`<button data-tc="${x.id}|${s}"><span aria-hidden="true">${ic}</span><b>${nm}</b><small${hot?' class="hot"':''}>${sub}</small></button>`;
     return `<div class="tripi"><button class="triph" data-tc="${x.id}|turen"><span class="tx"><b>${near?'🏔️ ':''}${esc(x.text)}</b><small>${esc(turWhen(x))}${d>0?' · '+daysTxt(d):' · nå'}</small></span><span class="go" aria-hidden="true">›</span></button>
-      <div class="tripg">${t('shop','🛒','Handleliste',tLeft(x.shop))}${t('pack','🎒','Husk',tLeft(x.pack))}${t('gjore','✨','Ting å gjøre',(x.ideas||[]).length?tLeft(x.ideas):'Legg til')}${t('chat','💬','Chat',n?n+(n===1?' ny':' nye'):'Skriv sammen',n)}</div></div>`});
+      <div class="tripg">${t('shop','🛒','Handleliste',tLeft(x.shop))}${t('pack','🎒','Husk',tLeft(x.pack))}${t('gjore','✨','Ting å gjøre',(x.ideas||[]).length?tLeft(x.ideas):'Legg til')}${t('chat','💬','Chat',n?n+(n===1?' ny':' nye'):'Skriv sammen',n)}${S.txOff?'':t('penger','💰','Utgifter',S.tx[x.id]?UTG.status(txCtx(x)):'Del utgiftene likt')}</div></div>`});
   if(near)return cards.length?`<section class="card tripc">${cards[0]}</section>`:'';
   const all=turer(),w=all.filter(x=>!x.been).length-turPlan().length,p=turPlan().length;
   return `<section class="card tripc"><button class="triph" data-tc="|"><span class="tx"><b>🏔️ Turer og utflukter</b><small>${all.length?[p&&p+(p===1?' planlagt tur':' planlagte turer'),w>0&&w+(w===1?' ønske':' ønsker')].filter(Boolean).join(' · ')||'Se turene dere har vært på':'Planlegg en tur, og del den med en venn'}</small></span><span class="go" aria-hidden="true">›</span></button>${cards.join('')}</section>`}
 function bindTurCards(el){el.querySelectorAll('[data-tc]').forEach(b=>b.onclick=()=>{const [id,s]=b.dataset.tc.split('|');S.tur=id||null;S.tseg=s||null;S.hub='turer';if(S.tab==='hjem')paint();else setTab('hjem');window.scrollTo(0,0)})}
 
-const TSEG=[['turen','Turen'],['shop','Handle'],['pack','Husk'],['gjore','Gjøre'],['chat','Chat']];
+const TSEG=[['turen','Turen'],['shop','Handle'],['pack','Husk'],['gjore','Gjøre'],['penger','Penger'],['chat','Chat']];
 function turDetail(el,back,x){const g=x.going||{},ideas=x.ideas||[];if(!TSEG.some(([k])=>k===S.tseg))S.tseg='turen';const sg=S.tseg;
   if(!S.tm[x.id]&&!(S.tmBusy||{})[x.id]){(S.tmBusy=S.tmBusy||{})[x.id]=1;loadTm(x.id).finally(()=>{delete S.tmBusy[x.id]})}
   if(sg==='chat'){if(!S.tblk[x.id]){S.tblk[x.id]=[];loadTblk(x.id)}tSeen(x.id)}
+  if(S.txKey!==x.id){S.txKey=x.id;UTG.reset()}UTG.keep(el.dataset.tur===x.id+'|penger'?el:null);
   // Siden tegnes på nytt når noen andre endrer turen: behold det man holder på å skrive
   const key=x.id+'|'+sg,same=el.dataset.tur===key,foc=document.activeElement&&document.activeElement.id,old=same&&el.querySelector('[id^="tl-"]'),draft=old?old.value:'';el.dataset.tur=key;
   const n=S.tmOff?0:tNew(x.id);
@@ -107,10 +123,12 @@ function turDetail(el,back,x){const g=x.going||{},ideas=x.ideas||[];if(!TSEG.som
   <div class="sechead"><div><div class="eyebrow">${x.been?'Har vært · '+longDate(x.been):esc(turWhen(x))||'Ønske'}${tvisOf(x)!=='alle'?' · '+(tvisOf(x)==='meg'?'🔒 bare meg':'👫 bare de voksne'):''}</div><h2>${esc(x.text)}</h2></div><button class="btn sm ghost" id="tued">Endre</button></div>
   ${x.place?`<p style="margin:-4px 0 8px">📍 ${esc(x.place)}</p>`:''}
   <div class="seg tseg" role="tablist">${TSEG.map(([k,t])=>`<button data-ts="${k}" aria-pressed="${k===sg}">${t}${k==='chat'&&n?`<i>${n}</i>`:''}</button>`).join('')}</div>
-  ${sg==='turen'?turen():sg==='gjore'?gjore():sg==='chat'?chatHtml(x):turListHtml(x,TLISTS.find(t=>t[0]===sg))}`;
+  ${sg==='turen'?turen():sg==='gjore'?gjore():sg==='chat'?chatHtml(x):sg==='penger'?txHtml(x):turListHtml(x,TLISTS.find(t=>t[0]===sg))}`;
   $('#tuback').onclick=()=>{S.tur=null;S.tseg=null;paint();window.scrollTo(0,0)};
   $('#tued').onclick=()=>turSheet(x);
-  el.querySelectorAll('[data-ts]').forEach(b=>b.onclick=()=>{S.tseg=b.dataset.ts;if(S.tseg==='chat')loadTm(x.id);paint()});
+  el.querySelectorAll('[data-ts]').forEach(b=>b.onclick=()=>{S.tseg=b.dataset.ts;if(S.tseg==='chat')loadTm(x.id);if(S.tseg==='penger')loadTx(x.id);paint()});
+  if(sg==='penger'){if(!S.tx[x.id]&&!S.txOff)loadTx(x.id);else if(!S.txOff)UTG.bind(el,txCtx(x))}
+  if(sg==='penger'&&same&&foc&&/^u(w|a|ph)$/.test(foc)&&$('#'+foc))$('#'+foc).focus({preventScroll:true});
   {const i=el.querySelector('[id^="tl-"]');if(i&&same){i.value=draft;if(foc===i.id)i.focus({preventScroll:true})}}
   const save=fn=>{const y=findItem(x.id);if(y)return safe(saveItem(y.id,Object.assign({},y,fn(y),{at:Date.now()})))};
   if(sg==='turen'){const td=$('#tudate');if(td)td.onclick=()=>turSheet(x,null,true);$('#tushare').onclick=()=>turShare(x);

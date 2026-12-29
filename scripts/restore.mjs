@@ -22,10 +22,10 @@ const base = String(process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '').r
 if (!base || !key) throw new Error('Mangler SUPABASE_URL eller SUPABASE_SERVICE_ROLE_KEY');
 const H = { apikey: key, ...(key.startsWith('eyJ') ? { authorization: `Bearer ${key}` } : {}), 'content-type': 'application/json', prefer: 'resolution=merge-duplicates' };
 // Rekkefølgen tar hensyn til fremmednøkler: familier først.
-const ORDER = ['families', 'members', 'items', 'recipes', 'activity', 'feeds', 'child_links', 'child_msgs', 'child_subs', 'kid_links', 'carpools', 'trip_links', 'trip_msgs', 'trip_blocks', 'trip_subs', 'trip_reports', 'child_reports'];
+const ORDER = ['families', 'members', 'items', 'recipes', 'activity', 'feeds', 'child_links', 'child_msgs', 'child_subs', 'kid_links', 'carpools', 'trip_links', 'trip_msgs', 'trip_blocks', 'trip_subs', 'trip_exps', 'trip_phones', 'trip_reports', 'child_reports'];
 // id i activity og child_msgs lages alltid av databasen og kan ikke skrives. De legges inn som nye rader
 // (bruk derfor --skriv-tilbake bare på en tom eller ødelagt database, ellers kan meldinger komme dobbelt).
-const IDENTITY = new Set(['activity', 'child_msgs', 'trip_msgs', 'trip_reports', 'child_reports']);
+const IDENTITY = new Set(['activity', 'child_msgs', 'trip_msgs', 'trip_exps', 'trip_reports', 'child_reports']);
 for (const t of ORDER) {
   const rows = data.tabeller[t] || [];
   for (let i = 0; i < rows.length; i += 500) {

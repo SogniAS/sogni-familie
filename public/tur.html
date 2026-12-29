@@ -16,6 +16,7 @@
 <main class="wrap" id="v"><p class="muted">Henter turen …</p></main>
 <div id="toast" class="toast" hidden></div>
 <script src="/config.js"></script>
+<script src="/utgifter.js"></script>
 <script>
 (()=>{
 const v=document.getElementById('v'),C=window.SOGNI_CONFIG||{},t=new URLSearchParams(location.search).get('t')||'',$=s=>document.querySelector(s);
@@ -34,12 +35,19 @@ const G={ja:['✓','Blir med'],kanskje:['?','Kanskje'],nei:['✕','Blir ikke med
 const okUrl=u=>/^https?:\/\/[^\s<>"]+$/i.test(u||'')?u:'';const host=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return ''}};
 const L=[['shop','🛒 Handleliste for turen','F.eks. pølser og kaffe','Ingenting ennå. Skriv inn det første dere må handle.'],['pack','🎒 Husk til turen','F.eks. fyrstikker og sengetøy','Ingenting ennå. Skriv inn noe dere må huske.']];
 const FIELDS=['nm','it','iu','l-shop','l-pack','ct'];
-let seg='turen';const SEG=[['turen','Turen'],['shop','Handle'],['pack','Husk'],['gjore','Gjøre'],['chat','Chat']];
+let seg='turen';const SEG=[['turen','Turen'],['shop','Handle'],['pack','Husk'],['gjore','Gjøre'],['penger','Penger'],['chat','Chat']];
 const list=([k,name,ph,empty])=>{if(!R[k])return '';const l=R[k].slice().sort((a,b)=>a.done-b.done),left=l.filter(i=>!i.done).length;
   return `<div class="lab" style="margin-top:4px"><span>${name}</span>${l.length?`<span class="muted small">${left?left+' igjen':'Alt er klart ✓'}</span>`:''}</div>
   ${l.length?`<div class="card" style="padding:4px 14px;margin-bottom:8px"><div class="list">${l.map(i=>`<div class="item${i.done?' done':''}"><input type="checkbox" class="check" data-c="${k}|${esc(i.id)}" ${i.done?'checked':''} aria-label="${esc(i.text)}"><div class="txt"><div class="main">${esc(i.text)}</div><div class="meta">${esc(i.by)}</div></div>${i.guest?`<button class="lnk small" data-x="${k}|${esc(i.id)}" aria-label="Fjern ${esc(i.text)}">✕</button>`:''}</div>`).join('')}</div></div>`:`<p class="muted small">${empty}</p>`}
   <form class="addrow" data-f="${k}"><input class="input" id="l-${k}" maxlength="80" autocomplete="off" placeholder="${ph}" aria-label="Legg til: ${name.slice(3)}"><button class="btn">Legg til</button></form>`};
-let R=null,busy=0;
+let R=null,busy=0,M=null,mOff=false;
+// Utgifter (utgifter.js), bare gjennom trip_money
+const money=(act,x)=>rpc('trip_money',{t,g:gid,who:store.get('sogni_tur_navn'),act,x:x||{}});
+async function loadM(){try{const r=await money('view'),ch=mOff||JSON.stringify(r)!==JSON.stringify(M);M=r;mOff=false;if(ch&&R)draw()}catch(e){if(/PGRST202/.test(e.message)&&!mOff){mOff=true;if(R)draw()}}}
+function mctx(name){const n=store.get('sogni_tur_navn').trim().slice(0,30),me=n?'g:'+n:'',names=new Set(Object.keys(R.guests||{}).filter(k=>R.guests[k]!=='nei'));if(n)names.add(n);
+  M.exps.flatMap(e=>[e.payer,e.to].concat(e.split||[])).forEach(k=>{if(k&&k.startsWith('g:'))names.add(k.slice(2))});
+  return {me,people:M.people.concat([...names].map(k=>({k:'g:'+k,n:k,ja:(R.guests||{})[k]==='ja'}))),exps:M.exps,phones:M.phones,guest:true,esc,toast,need:()=>!!name(),redraw:()=>draw(),reload:loadM,
+    api:{add:e=>money('add',e),del:id=>money('del',{id}),img:id=>money('img',{id}),phone:p=>money('phone',{phone:p})}}}
 const msgs=()=>(R&&R.msgs||[]).filter(m=>!jget(hid).includes(m.id)&&(m.mine||!jget(mut).includes(m.name))),seenK='sogni_tur_sett_'+t,nNew=()=>msgs().filter(m=>!m.mine&&m.id>+(store.get(seenK)||0)).length;
 const when=s=>{const d=new Date(s),hm=pad(d.getHours())+':'+pad(d.getMinutes());return ymd(d)===ymd(new Date())?'i dag '+hm:d.getDate()+'. '+MON[d.getMonth()]+' '+hm};
 let ep=store.get('sogni_tur_push_'+t),open=0;
@@ -66,7 +74,7 @@ function bindChat(name){const f=$('#cf');if(!f)return;const box=$('#tmsgs');if(!
 async function put(a,k,id,arg,who){busy++;let ok=true;try{await rpc('trip_list_do',{t,who:who||store.get('sogni_tur_navn'),act:a,lst:k,lid:id||'',arg:arg||'',g:gid})}catch(e){ok=false;toast(/full/.test(e.message)?'Listen er full.':'Ble ikke lagret. Prøv igjen.')}busy--;if(!busy)await load();return ok}
 async function load(){try{const n=await rpc('trip_view',{t,g:gid});if(busy)return;R=n}catch(e){if(R){toast('Får ikke kontakt. Sjekk nettet.');return}v.innerHTML='<h2>Fant ikke turen</h2><p class="muted">Fikk ikke kontakt. Prøv igjen om litt.</p>';return}
   if(!R){v.innerHTML='<h2>Fant ikke turen</h2><p class="muted">Lenken er slettet eller ikke riktig.</p>';return}draw()}
-function draw(){const keep=FIELDS.map(i=>[i,$('#'+i)&&$('#'+i).value]),foc=document.activeElement&&document.activeElement.id;const me=store.get('sogni_tur_navn'),mine=(R.guests||{})[me]||'',when=R.from?(R.to&&R.to!==R.from?ld(R.from)+' – '+ld(R.to):ld(R.from)):(R.when||'');
+function draw(){UTG.keep($('#mny'));const keep=FIELDS.map(i=>[i,$('#'+i)&&$('#'+i).value]),foc=document.activeElement&&document.activeElement.id;const me=store.get('sogni_tur_navn'),mine=(R.guests||{})[me]||'',when=R.from?(R.to&&R.to!==R.from?ld(R.from)+' – '+ld(R.to):ld(R.from)):(R.when||'');
   const ppl=(R.family||[]).map(f=>[f.name,f.v]).concat(Object.entries(R.guests||{}));
   v.innerHTML=`<div class="eyebrow">SOGNI · tur${when?' · '+esc(when):''}</div><h2 style="margin:4px 0 0">🏔️ ${esc(R.text)}</h2>
   ${R.place?`<p style="margin:6px 0 0">📍 ${esc(R.place)}</p>`:''}
@@ -79,7 +87,7 @@ function draw(){const keep=FIELDS.map(i=>[i,$('#'+i)&&$('#'+i).value]),foc=docum
   :seg==='gjore'?`<div class="lab" style="margin-top:4px"><span>Ting vi vil gjøre</span></div>
   ${(R.ideas||[]).length?`<div class="card" style="padding:4px 14px"><div class="list">${R.ideas.map(i=>`<div class="item"><div class="txt"><div class="main"${i.done?' style="text-decoration:line-through;opacity:.6"':''}>${esc(i.text)}</div><div class="meta">${okUrl(i.url)?`<a href="${esc(i.url)}" target="_blank" rel="noopener noreferrer">🔗 ${esc(host(i.url))}</a>`:''}${i.byName?' '+esc(i.byName):''}</div></div></div>`).join('')}</div></div>`:'<p class="muted small">Ingenting ennå. Legg til en skitur, et badested eller noe annet dere vil gjøre.</p>'}
   <form id="idf" class="stack" style="margin-top:10px;gap:8px"><input class="input" id="it" maxlength="80" placeholder="Legg til noe å gjøre"><input class="input" id="iu" maxlength="400" inputmode="url" placeholder="Lenke (valgfritt)"><button class="btn">Legg til</button></form>`
-  :seg==='chat'?chat():R[seg]?list(L.find(x=>x[0]===seg)):'<p class="muted small">Listen er ikke slått på ennå.</p>'}
+  :seg==='chat'?chat():seg==='penger'?(mOff?'<p class="muted small">Utgifter er ikke slått på ennå.</p>':M?`<div id="mny">${UTG.html(mctx())}</div>`:'<p class="muted small">Henter utgiftene …</p>'):R[seg]?list(L.find(x=>x[0]===seg)):'<p class="muted small">Listen er ikke slått på ennå.</p>'}
   <p class="muted small" style="margin-top:28px">Laget med SOGNI familieplanlegger · <a href="/personvern.html">Personvern</a></p>`;
   keep.forEach(([i,x])=>{const e=$('#'+i);if(e&&x)e.value=x;if(e&&foc===i)e.focus({preventScroll:true})});
   const name=()=>{const n=$('#nm').value.trim();if(!n){toast('Skriv navnet ditt først.');$('#nm').focus();return ''}store.set('sogni_tur_navn',n);return n};
@@ -88,12 +96,14 @@ function draw(){const keep=FIELDS.map(i=>[i,$('#'+i)&&$('#'+i).value]),foc=docum
   v.querySelectorAll('[data-c]').forEach(c=>c.onchange=()=>{const [k,id]=c.dataset.c.split('|');put('done',k,id,c.checked?'1':'0')});
   v.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{const [k,id]=b.dataset.x.split('|');put('del',k,id)});
   v.querySelectorAll('[data-f]').forEach(f=>f.onsubmit=async e=>{e.preventDefault();const k=f.dataset.f,i=$('#l-'+k),x=i.value.trim();if(!x)return;const n=name();if(!n)return;i.value='';if(!await put('add',k,'',x,n)){const j=$('#l-'+k);if(j&&!j.value)j.value=x}});
-  v.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{seg=b.dataset.s;open=0;draw()});bindChat(name);
+  v.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{seg=b.dataset.s;open=0;if(seg==='penger')loadM();draw()});bindChat(name);
+  if($('#mny')){UTG.bind($('#mny'),mctx(name));if(/^u(w|a|ph)$/.test(foc||'')&&$('#'+foc))$('#'+foc).focus({preventScroll:true})}
+  $('#nm').onchange=()=>{const n=$('#nm').value.trim();if(n){store.set('sogni_tur_navn',n);setTimeout(()=>{if(seg==='penger')draw()},300)}};
   if($('#idf'))$('#idf').onsubmit=async e=>{e.preventDefault();const n=name();if(!n)return;const x=$('#it').value.trim();if(!x)return;let u=$('#iu').value.trim();if(u&&!/^https?:\/\//i.test(u))u='https://'+u;
     try{await rpc('trip_do',{t,act:'ide',who:n,arg:x,url:okUrl(u),g:gid});$('#it').value='';$('#iu').value='';toast('Lagt til')}catch(er){toast('Ble ikke lagret. Prøv igjen.')}load()}}
 if(!/^[a-f0-9]{24,64}$/.test(t)){v.innerHTML='<h2>Fant ikke turen</h2><p class="muted">Lenken er ikke riktig.</p>';return}
 if(new URLSearchParams(location.search).get('chat'))seg='chat';
-load();setInterval(()=>{if(document.visibilityState==='visible'&&!busy)load()},10000);
+load();setInterval(()=>{if(document.visibilityState==='visible'&&!busy){load();if(seg==='penger')loadM()}},10000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!busy)load()});
 })();
 </script>
