@@ -44,4 +44,9 @@
         \"target\": {\"namespace\": \"web\", \"site\": \"https://app.sogni.no\"}
     }]
   </string>  
+  <string name="widget_maned_navn">SOGNI: Måneden</string>
+  <string name="widget_dag_navn">SOGNI: Dagen i dag</string>
+  <string name="widget_maned_om">Hele måneden med familiens avtaler og ukenummer</string>
+  <string name="widget_dag_om">Dagens avtaler, middagen og de neste dagene</string>
+  <string name="widget_ny">Ny avtale</string>
 </resources>

@@ -10,6 +10,8 @@ on:
       - 'ios-app/capacitor.config.json'
       - 'scripts/sjekk-adresser.sh'
       - 'scripts/e2e-android.mjs'
+      - 'scripts/e2e-widget.mjs'
+      - 'server/widget.mjs'
       - '.github/workflows/android-test.yml'
 concurrency:
   group: android-e2e-testkonto
@@ -38,6 +40,12 @@ jobs:
       - name: Sjekk at adressene appen åpner virker
         run: |
           HOST=$(grep -oP "hostName: '\K[^']+" android/app/build.gradle)
+          # På en gren testes appen mot forhåndsvisningen av samme gren, så app og nettside hører sammen.
+          if [ "$GITHUB_REF_NAME" != main ]; then
+            HOST="$(echo "$GITHUB_REF_NAME" | tr 'A-Z' 'a-z' | sed 's/[^a-z0-9]/-/g' | cut -c1-28 | sed 's/-*$//').$HOST"
+            for i in $(seq 1 30); do curl -s "https://$HOST/sw.js" | cmp -s - public/sw.js && break; echo "Venter på forhåndsvisningen …"; sleep 10; done
+          fi
+          echo "TESTHOST=$HOST" >> "$GITHUB_ENV"
           echo "Android-appen åpner https://$HOST"
           getent hosts "$HOST" || { echo "::error::$HOST finnes ikke i DNS. Appen vil vise en feilside."; exit 1; }
           IOS=$(grep -oP '"url":"https://\K[^/?"]+' ios-app/capacitor.config.json)
@@ -46,7 +54,7 @@ jobs:
           bash scripts/sjekk-adresser.sh "https://$HOST"
       - name: Bygg debug-APK
         working-directory: android
-        run: chmod +x gradlew && ./gradlew --no-daemon assembleDebug
+        run: chmod +x gradlew && ./gradlew --no-daemon assembleDebug -PsogniHost=$TESTHOST
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -64,7 +72,7 @@ jobs:
             mkdir -p /tmp/ut
             adb install -r android/app/build/outputs/apk/debug/*.apk
             adb shell am set-debug-app --persistent com.android.chrome
-            adb shell 'echo "_ --disable-fre --no-default-browser-check --no-first-run" > /data/local/tmp/chrome-command-line'
+            adb shell 'echo "_ --disable-fre --no-default-browser-check --no-first-run --disable-digital-asset-link-verification-for-url=https://'$TESTHOST'" > /data/local/tmp/chrome-command-line'
             adb logcat -c
             adb shell monkey -p no.sogni.familie -c android.intent.category.LAUNCHER 1
             sleep 20
@@ -83,13 +91,14 @@ jobs:
             adb forward tcp:9222 localabstract:chrome_devtools_remote
             node scripts/e2e-android.mjs igjen 2>&1 | tee /tmp/ut/e2e-igjen.txt
             adb shell screencap -p /sdcard/c.png && adb pull /sdcard/c.png /tmp/ut/3-apnet-igjen.png
+            node scripts/e2e-widget.mjs 2>&1 | tee /tmp/ut/e2e-widget.txt
             adb logcat -d > /tmp/ut/logcat.txt
             adb logcat -d -b crash > /tmp/ut/crash.txt
       - name: Sjekk resultatet
         run: |
           cat /tmp/ut/topp1.txt /tmp/ut/topp2.txt
           if grep -q "no.sogni.familie" /tmp/ut/crash.txt; then echo "::error::Appen krasjet"; grep -A25 "FATAL" /tmp/ut/crash.txt | head -60; exit 1; fi
-          if grep -q "::error::" /tmp/ut/e2e-login.txt /tmp/ut/e2e-igjen.txt; then echo "::error::Testerreisen feilet:"; cat /tmp/ut/e2e-login.txt /tmp/ut/e2e-igjen.txt; exit 1; fi
+          if grep -q "::error::" /tmp/ut/e2e-login.txt /tmp/ut/e2e-igjen.txt /tmp/ut/e2e-widget.txt; then echo "::error::Testerreisen feilet:"; cat /tmp/ut/e2e-*.txt; exit 1; fi
           grep -h "OK:" /tmp/ut/e2e-login.txt /tmp/ut/e2e-igjen.txt || { echo "::error::Testerreisen ga ikke OK"; cat /tmp/ut/e2e-*.txt; exit 1; }
           if ! grep -q "com.android.chrome" /tmp/ut/topp1.txt; then echo "::error::SOGNI ble ikke åpnet i Chrome (første start)"; exit 1; fi
           if ! grep -q "com.android.chrome" /tmp/ut/topp2.txt; then echo "::error::SOGNI ble ikke åpnet i Chrome (andre start)"; exit 1; fi

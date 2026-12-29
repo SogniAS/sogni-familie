@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lik i layout/ og layout-night/, bortsett fra hvilket bilde som vises. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/rot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+    <ImageView android:id="@+id/lys" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:scaleType="fitCenter" android:importantForAccessibility="no" android:visibility="gone" />
+    <ImageView android:id="@+id/mork" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:scaleType="fitCenter" android:importantForAccessibility="no" android:visibility="visible" />
+    <ImageView android:id="@+id/ny" android:layout_width="72dp" android:layout_height="64dp"
+        android:layout_gravity="top|end" android:contentDescription="@string/widget_ny" android:visibility="gone" />
+</FrameLayout>

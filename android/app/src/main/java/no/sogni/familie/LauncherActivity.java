@@ -19,6 +19,8 @@ import android.content.pm.ActivityInfo;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import androidx.browser.customtabs.CustomTabsCallback;
+import com.google.androidbrowserhelper.trusted.QualityEnforcer;
 
 
 
@@ -50,5 +52,16 @@ public class LauncherActivity
         
 
         return uri;
+    }
+
+    // Når brukeren går ut av appen, oppdateres kalenderen på hjemskjermen (hvis den er i bruk).
+    @Override
+    protected CustomTabsCallback getCustomTabsCallback() {
+        return new QualityEnforcer() {
+            @Override
+            public void onNavigationEvent(int event, Bundle extras) {
+                if (event == TAB_HIDDEN) WidgetJob.schedule(getApplicationContext(), 1500);
+            }
+        };
     }
 }
