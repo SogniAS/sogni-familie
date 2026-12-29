@@ -7,11 +7,11 @@ const adb = (...a) => execFileSync('adb', a, { encoding: 'utf8', maxBuffer: 2e7 
 const prøv = f => { try { return f(); } catch (e) { return ''; } };
 const bilde = n => prøv(() => writeFileSync(`/tmp/ut/widget-${n}.png`, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 3e7 })));
 const fil = n => prøv(() => adb('shell', 'run-as', 'no.sogni.familie', 'cat', 'no_backup/' + n));
-let feil = 0; const sjekk = (ok, t) => { console.log((ok ? 'OK: ' : '::error::') + t); if (!ok) feil++; return ok; };
-async function vent(f, sek) { for (let i = 0; i < sek; i++) { const v = await f(); if (v) return v; await sleep(1000); } return null; }
+const T0 = Date.now(); let feil = 0; const sjekk = (ok, t) => { console.log((ok ? 'OK: ' : '::error::') + t + ` [${Math.round((Date.now() - T0) / 1000)} s]`); if (!ok) feil++; return ok; };
+async function vent(f, sek) { const slutt = Date.now() + sek * 1000; do { const v = await f(); if (v) return v; await sleep(1000); } while (Date.now() < slutt); return null; }
 
 function knapper() {
-  prøv(() => adb('shell', 'uiautomator', 'dump', '/sdcard/ui.xml'));
+  prøv(() => adb('shell', 'rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml'));
   const x = prøv(() => adb('exec-out', 'cat', '/sdcard/ui.xml'));
   return [...x.matchAll(/<node [^>]*>/g)].map(m => { const a = k => (new RegExp(` ${k}="([^"]*)"`).exec(m[0]) || [])[1] || ''; const b = a('bounds').match(/\d+/g) || [0, 0, 0, 0];
     return { t: a('text') || a('content-desc'), x: (+b[0] + +b[2]) >> 1, y: (+b[1] + +b[3]) >> 1 }; });
@@ -21,6 +21,8 @@ async function trykk(re, sek = 20, rull) {
   if (k) adb('shell', 'input', 'tap', String(k.x), String(k.y)); else console.log('Fant ikke', String(re), 'blant', knapper().map(n => n.t).filter(Boolean).join(' | ').slice(0, 600));
   return !!k;
 }
+setTimeout(() => { console.log('::error::testen brukte mer enn 9 minutter'); process.exit(1); }, 9 * 60000).unref();
+const status = () => console.log(prøv(() => adb('shell', 'dumpsys activity activities | grep -E "topResumedActivity"; dumpsys appwidget | grep -B2 -A8 no.sogni.familie | head -60')));
 let ws, id = 0; const kø = new Map();
 async function koble() {
   prøv(() => adb('forward', 'tcp:9222', 'localabstract:chrome_devtools_remote'));
@@ -30,7 +32,7 @@ async function koble() {
   ws = new WebSocket(p.webSocketDebuggerUrl); await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
   ws.onmessage = m => { const d = JSON.parse(m.data); if (kø.has(d.id)) { kø.get(d.id)(d); kø.delete(d.id); } };
 }
-const js = async e => { const i = ++id; const d = await Promise.race([new Promise(r => { kø.set(i, r); ws.send(JSON.stringify({ id: i, method: 'Runtime.evaluate', params: { expression: e, awaitPromise: true, returnByValue: true, userGesture: true } })); }), sleep(20000).then(() => ({}))]);
+const js = async e => { const i = ++id; const d = await Promise.race([new Promise(r => { kø.set(i, r); ws.send(JSON.stringify({ id: i, method: 'Runtime.evaluate', params: { expression: e, awaitPromise: true, returnByValue: true, userGesture: true } })); }), sleep(5000).then(() => ({}))]);
   if (d.result?.exceptionDetails) throw new Error(JSON.stringify(d.result.exceptionDetails.exception?.description || '')); return d.result?.result?.value; };
 const jsVent = (e, sek) => vent(async () => { try { return await js(e); } catch (x) { return null; } }, sek);
 const start = () => adb('shell', 'monkey', '-p', 'no.sogni.familie', '-c', 'android.intent.category.LAUNCHER', '1');
@@ -52,9 +54,9 @@ try {
   await js(`document.querySelector('#wgo').click()`);
   sjekk(await trykk(/Legg ut «Måneden»/, 30), 'SOGNI-appen åpnet valgsiden'); await sleep(2500); bilde('2-legg-ut');
   const LEGG = /^(Add to home screen|Add automatically|Add)$/i;
-  sjekk(await trykk(LEGG), 'måneden lagt ut'); await sleep(3000);
+  sjekk(await trykk(LEGG), 'måneden lagt ut'); await sleep(5000); bilde('2b-etter'); status();
   sjekk(await trykk(/Legg ut «Dagen i dag»/, 20, true), 'valgsiden er fortsatt åpen'); await sleep(2500);
-  sjekk(await trykk(LEGG), 'dagen i dag lagt ut');
+  sjekk(await trykk(LEGG), 'dagen i dag lagt ut'); await sleep(3000); status();
   const d = await vent(() => fil('widget-data').includes('"days"') && fil('widget-data'), 60);
   sjekk(d && d.includes('Tannlege') && d.includes('Fotball'), 'telefonen hentet kalenderen'); sjekk(d && !d.includes('Hemmelig'), 'private avtaler er ikke med');
   await hjem(); await sleep(4000); bilde('3-hjemskjerm');
@@ -76,6 +78,7 @@ try {
   sjekk(await vent(() => !fil('widget-token') && !fil('widget-data'), 90), 'nøkkel og kopi slettet fra telefonen når den slås av'); await sleep(3000); bilde('8-slatt-av');
 } catch (e) { sjekk(false, 'testen stoppet: ' + e.message); bilde('feil'); }
 finally {
+  prøv(() => writeFileSync('/tmp/ut/widget-logcat.txt', adb('logcat', '-d')));
   try { start(); await sleep(10000); await koble(); await jsVent(`!!(S.fam&&S.loaded.items)`, 40);
     await js(`(async()=>{for(const x of S.items.filter(i=>/^e2e-w/.test(i.id)||i.e2e||i.id===widgetId()))await removeItem(x.id);return 1})()`); console.log('Ryddet opp i testkontoen'); } catch (e) { console.log('::warning::Klarte ikke å rydde opp: ' + e.message); }
 }
