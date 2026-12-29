@@ -1,0 +1,272 @@
+# Skoleruter 2026–27. En linje per kommune: Navn | fylke | kilde | felt
+# Felt: en mal (@XX) og/eller s=første skoledag, h=høstferie, x=siste dag før jul, n=første dag etter jul,
+# v=vinterferie, p=siste dag i påskeferien, e=andre elevfrie dager, l=siste skoledag, t=antall skoledager når det ikke er 190.
+# h40/h41 og v7/v8/v9 er ukenummer. Kilde: Lovdata-nummer (FOR-…) eller nettadresse.
+@AG s0813 h40 x1218 n0105 v8 p0330 e1106,0507 l0618
+@IN s0817 h41 x1218 n0104 v8 p0329 e1127,0507 l0618
+@TD s0817 h41 x1222 n0105 v8 p0329 e1028,0416,0507 l0618
+@TR s0817 h0930-1002 x1218 n0104 v8 p0329 e1116,1117,0430,0507 l0618
+@MR s0817 h41 x1218 n0105 v8 p0329 e0507 l0618
+@BU s0817 h40 x1218 n0104 v9 p0329 e1111,0507 l0618
+@NO s0813 h40 x1218 n0104 v8 p0330 e1120,0507 l0617
+@LV s0817 h40 x1218 n0104 v8 p0329 e1120,0507 l0618
+@NR s0820 h41 x1222 n0104 v7 p0329 e0921,1113,0118,0430,0507 l0624
+@SO s0817 h41 x1218 n0104 v8 p0329 e1106,0507 l0618
+@OF s0817 h40 x1218 n0104 v8 p0329 e1119 l0617
+@AK s0817 h40 x1218 n0104 v8 p0329 e1111,0507 l0618
+
+# Egen forskrift for skoleåret i Norsk Lovtidend
+Alver|Vestland|FOR-2026-01-20-184|s0813 h41 x1218 n0104 v9 p0329 e1106,0129,0507 l0617
+Andøy|Nordland|FOR-2024-06-17-1075|@LV
+Asker|Akershus|FOR-2024-06-11-1452|s0817 h40 x1218 n0104 v8 p0330 e0507 l0618
+Askøy|Vestland|FOR-2025-09-24-3024|s0817 h41 x1222 n0104 v9 p0329 e0914,1106,0129,0507 l0618
+Aurland|Vestland|FOR-2026-03-26-641|@SO e1105,1106
+Austevoll|Vestland|FOR-2025-10-22-3089|s0817 h41 x1222 n0104 v9 p0329 e1106,0129,0507,0607 l0618
+Austrheim|Vestland|FOR-2025-10-30-3100|s0813 h41 x1218 n0104 v9 p0329 e1106,0129,0507 l0617
+Balsfjord|Troms|FOR-2026-11-02-2603|@TR
+Bergen|Vestland|FOR-2025-06-03-980|s0814 h41 x1222 n0104 v9 p0329 e0907,1106,0129,0507,0528 l0618
+Berlevåg|Finnmark|FOR-2026-04-24-1533|s0820 h40 x1218 n0104 v0224-0226 p0329 e1116,1117,0430,0507 l0623
+Bjerkreim|Rogaland|FOR-2026-01-13-52|s0813 h41 x1218 n0105 v7 p0329 e1113,0507 l0617
+Bjørnafjorden|Vestland|FOR-2026-02-19-267|s0819 h41 x1221 n0104 v9 p0329 e1106,0507,0528 l0622
+Bodø|Nordland|FOR-2026-02-05-215|@NO
+Bremanger|Vestland|FOR-2025-12-18-2961|@SO
+Bykle|Agder|FOR-2024-11-19-2796|@AG
+Bærum|Akershus|FOR-2025-01-21-3088|s0817 h40 x1218 n0105 v8 p0329 e0507 l0618
+Bø|Nordland|FOR-2024-06-20-1738|@LV
+Drammen|Buskerud|FOR-2024-11-20-3658|s0817 h40 x1218 n0104 v9 p0330 e0507 l0618
+Dønna|Nordland|FOR-2024-06-25-1442|@NO s0819 l0623
+Eidfjord|Vestland|FOR-2026-02-02-153|s0817 h41 x1222 n0104 v8 p0329 e1106,0312,0507 l0617
+Enebakk|Akershus|FOR-2026-04-13-605|@AK
+Etnedal|Innlandet|FOR-2026-04-24-655|@IN
+Evenes|Nordland|FOR-2026-06-16-1270|@TR
+Evje og Hornnes|Agder|FOR-2025-01-21-1648|@AG
+Farsund|Agder|FOR-2024-11-20-3693|@AG
+Fauske|Nordland|FOR-2025-02-27-1298|@NO
+Fitjar|Vestland|FOR-2026-02-19-282|s0813 h41 x1218 n0104 v7 p0329 e1106,0129,0412,0507 l0618
+Fjord|Møre og Romsdal|FOR-2026-04-16-606|@MR
+Flesberg|Buskerud|FOR-2025-02-20-346|@BU
+Flå|Buskerud|FOR-2025-12-11-2574|@BU
+Frosta|Trøndelag|FOR-2025-02-25-360|@TD
+Gildeskål|Nordland|FOR-2026-03-11-386|@LV
+Gjesdal|Rogaland|FOR-2025-12-15-2948|s0819 h41 x1221 n0104 v7 p0330 e1113,0507 l0622
+Gjøvik|Innlandet|FOR-2024-11-28-3044|@IN
+Gran|Innlandet|FOR-2024-12-19-3568|@IN h40
+Grong|Trøndelag|FOR-2026-03-26-531|@TD
+Gulen|Vestland|FOR-2025-10-14-2040|s0813 h41 x1218 n0104 v9 p0329 e1106,0129,0507 l0617
+Hadsel|Nordland|FOR-2025-02-12-206|@LV
+Halden|Østfold|FOR-2026-06-16-1476|s0817 h40 x1218 n0104 v8 p0329 e1119 l0617
+Hamar|Innlandet|FOR-2025-02-19-2476|@IN
+Hattfjelldal|Nordland|FOR-2026-04-09-1626|@NO
+Haugesund|Rogaland|FOR-2025-03-05-494|@NR
+Heim|Trøndelag|FOR-2025-04-03-842|@TD
+Hemnes|Nordland|FOR-2024-06-18-1569|@NO
+Hemsedal|Buskerud|FOR-2025-11-12-2293|@BU
+Hjartdal|Telemark|FOR-2026-02-24-698|s0817 h41 x1218 n0105 v8 p0329 e0402,0507 l0618 t189
+Hjelmeland|Rogaland|FOR-2025-12-11-2939|s0817 h41 x1218 n0105 v7 p0329 e1113,0507 l0621
+Hol|Buskerud|FOR-2026-09-03-1874|@BU
+Holtålen|Trøndelag|FOR-2025-10-22-2104|@TD
+Hustadvika|Møre og Romsdal|FOR-2026-06-18-1586|@MR
+Hå|Rogaland|FOR-2026-01-21-65|s0819 h41 x1222 n0104 v7 p0329 e1113,0507 l0618
+Hægebostad|Agder|FOR-2025-05-08-789|@AG
+Høyanger|Vestland|FOR-2026-02-26-433|s0817 h41 x1218 n0104 v8 p0329 e0925,1106,1120,0129,0312,0416,0507 l0618 t185
+Høylandet|Trøndelag|FOR-2026-01-29-1601|@TD
+Indre Fosen|Trøndelag|FOR-2025-04-02-609|@TD
+Karmøy|Rogaland|FOR-2025-09-25-2018|@NR
+Klepp|Rogaland|FOR-2026-02-09-188|s0819 h41 x1222 n0105 v7 p0330 e1113,0507 l0622
+Kongsberg|Buskerud|FOR-2025-02-19-1601|s0817 h40 x1218 n0105 v9 p0329 e0507 l0618
+Kristiansund|Møre og Romsdal|FOR-2024-06-13-1707|@MR
+Kvæfjord|Troms|FOR-2026-02-05-187|@TR
+Kvænangen|Troms|FOR-2025-06-24-1434|@TR
+Kåfjord|Troms|FOR-2025-04-09-1541|@TR
+Larvik|Vestfold|FOR-2024-11-13-2760|@MR
+Leirfjord|Nordland|FOR-2026-01-14-89|@NO
+Levanger|Trøndelag|FOR-2025-01-31-163|@TD
+Lier|Buskerud|FOR-2024-12-03-3188|s0817 h40 x1218 n0104 v9 p0330 e0507 l0618
+Lierne|Trøndelag|FOR-2026-01-29-146|@TD x1221 e1028,0507
+Lillehammer|Innlandet|FOR-2024-11-05-2654|@IN
+Lindesnes|Agder|FOR-2023-12-08-2570|@AG
+Lund|Rogaland|FOR-2025-12-18-2882|s0813 h41 x1218 n0105 v7 p0329 e1113,0507,0518 l0618
+Lunner|Akershus|FOR-2024-12-12-3602|?
+Lurøy|Nordland|FOR-2025-03-19-485|s0817 h40 x1218 n0104 v8 p0330 e0507 l0618
+Lødingen|Nordland|FOR-2025-03-27-607|@NO
+Malvik|Trøndelag|FOR-2025-04-28-717|@TD
+Masfjorden|Vestland|FOR-2025-12-11-3095|?
+Melhus|Trøndelag|FOR-2026-04-17-2206|@TD
+Midtre Gauldal|Trøndelag|FOR-2025-03-25-514|@TD
+Modalen|Vestland|FOR-2026-03-19-1002|s0813 h41 x1218 n0104 v9 p0329 e1106,0129,0507 l0617
+Modum|Buskerud|FOR-2024-10-21-3803|@BU
+Moskenes|Nordland|FOR-2025-06-10-1721|@LV
+Målselv|Troms|FOR-2026-02-05-155|@TR
+Namsskogan|Trøndelag|FOR-2026-04-23-720|@TD
+Narvik|Nordland|FOR-2026-03-26-523|@LV v7
+Nes|Akershus|FOR-2025-02-25-970|@AK
+Nesbyen|Buskerud|FOR-2025-05-08-3056|@BU
+Nesodden|Akershus|FOR-2025-01-29-121|@AK
+Nesseby|Finnmark|FOR-2026-02-12-373|s0817 h40 x1218 n0105 v0224-0226 p0329 e1116,1117,0430 l0618
+Nittedal|Akershus|FOR-2025-02-04-137|s0817 h40 x1218 n0104 v8 p0329 e0507 l0617
+Nord-Aurdal|Innlandet|FOR-2024-09-12-2216|@IN
+Nord-Odal|Innlandet|FOR-2026-05-06-1159|@IN
+Nordkapp|Finnmark|FOR-2026-02-10-287|s0820 h40 x1218 n0104 v0225-0226 p0329 e1116,1117 l0618
+Nordre Follo|Akershus|FOR-2025-03-26-553|@AK e1113,0507
+Nordre Land|Innlandet|FOR-2024-09-26-2402|@IN
+Nordreisa|Troms|FOR-2025-02-20-302|@TR
+Nore og Uvdal|Buskerud|FOR-2025-02-03-124|@BU
+Nærøysund|Trøndelag|FOR-2025-12-11-3094|@TD
+Oppdal|Trøndelag|FOR-2025-06-26-1572|@TD
+Oslo|Oslo|FOR-2025-06-25-3097|s0817 h40 x1218 n0104 v8 p0330 e0507 l0618
+Porsanger|Finnmark|FOR-2025-04-24-697|s0817 h40 x1218 n0105 v0224-0226 p0329 e1116,1117,0430 l0618
+Rennebu|Trøndelag|FOR-2026-01-29-122|@TD
+Rindal|Trøndelag|FOR-2026-03-25-624|@TD
+Ringsaker|Innlandet|FOR-2024-10-23-2685|?
+Risør|Agder|FOR-2025-11-27-2380|@AG
+Rollag|Buskerud|FOR-2024-12-13-3168|@BU
+Rødøy|Nordland|FOR-2026-04-28-1585|@NO
+Røros|Trøndelag|FOR-2025-09-18-2147|@TD n0104 e1028,0219,0416,0507
+Samnanger|Vestland|FOR-2026-03-05-384|s0813 h41 x1218 n0104 v9 p0329 e1106,0129,0507 l0617
+Sandefjord|Vestfold|FOR-2024-06-20-2036|@MR
+Sigdal|Buskerud|FOR-2025-06-26-1496|@BU
+Siljan|Telemark|FOR-2024-06-18-1278|@MR
+Sirdal|Agder|FOR-2024-03-13-2483|@AG
+Skaun|Trøndelag|FOR-2025-09-30-1970|@TD
+Sogndal|Vestland|FOR-2025-08-28-1777|@SO
+Sokndal|Rogaland|FOR-2025-12-11-2924|s0813 h41 x1218 n0105 v7 p0329 e1113,0507,0518 l0618
+Sola|Rogaland|FOR-2024-11-14-2817|s0817 h41 x1218 n0104 v7 p0329 e1113,0507 l0618
+Stad|Vestland|FOR-2026-06-18-1277|@SO
+Stord|Vestland|FOR-2025-06-30-1390|s0813 h41 x1218 n0104 v7 p0329 e1106,0129,0412,0507 l0618
+Storfjord|Troms|FOR-2025-01-03-6|@TR
+Strand|Rogaland|FOR-2026-09-30-1993|s0820 h41 x1218 n0105 v7 p0329 e1113,0507 l0624
+Sula|Møre og Romsdal|FOR-2026-02-05-161|@MR
+Sunnfjord|Vestland|FOR-2026-03-26-586|@SO
+Surnadal|Møre og Romsdal|FOR-2024-06-19-2035|@MR
+Sveio|Vestland|FOR-2026-01-31-1037|s0813 h41 x1218 n0104 v7 p0329 e0921,1106,0129,0507 l0618
+Sømna|Nordland|FOR-2026-02-12-249|s0817 h40 x1218 n0104 v8 p0329 e0507 l0617
+Søndre Land|Innlandet|FOR-2024-10-14-2646|@IN
+Sør-Aurdal|Innlandet|FOR-2026-04-16-840|@IN
+Sør-Varanger|Finnmark|FOR-2025-12-04-2548|?
+Time|Rogaland|FOR-2025-11-10-2245|s0819 h41 x1222 n0105 v7 p0330 e1113,0507 l0622
+Tinn|Telemark|FOR-2026-10-22-2277|@MR
+Trysil|Innlandet|FOR-2024-12-16-3373|@IN
+Tvedestrand|Agder|FOR-2026-02-11-872|@AG
+Tydal|Trøndelag|FOR-2025-09-11-1879|@TD
+Tysvær|Rogaland|FOR-2026-07-01-1539|@NR
+Ullensvang|Vestland|FOR-2025-10-20-2077|s0824 h41 x1222 n0105 v9 p0329 e0507 l0623
+Ulvik|Vestland|FOR-2025-10-22-2469|s0817 h41 x1222 n0105 v8 p0329 e1106,0312,0507 l0618
+Utsira|Rogaland|FOR-2025-10-29-2997|@NR
+Vadsø|Finnmark|FOR-2026-02-26-585|s0820 h40 x1218 n0105 v0224-0226 p0329 e1116,1117,0430 l0623
+Valle|Agder|FOR-2025-11-06-2225|@AG p0329 l0617
+Vang|Innlandet|FOR-2026-04-01-565|@IN
+Vardø|Finnmark|FOR-2026-02-25-1571|s0819 h40 x1218 n0105 v0224-0226 p0329 e1116,1117,0507 l0622
+Vegårshei|Agder|FOR-2025-06-17-1635|@AG
+Vennesla|Agder|FOR-2026-02-12-1062|@AG
+Vestre Slidre|Innlandet|FOR-2026-06-25-1537|@IN
+Vestre Toten|Innlandet|FOR-2024-08-20-3810|@IN
+Vestvågøy|Nordland|FOR-2025-02-18-239|@LV
+Vevelstad|Nordland|FOR-2025-02-27-483|?
+Vik|Vestland|FOR-2025-06-01-1685|@SO
+Vindafjord|Rogaland|FOR-2025-06-17-1163|@NR
+Våler (Innlandet)|Innlandet|FOR-2025-04-07-629|@IN
+Værøy|Nordland|FOR-2025-06-17-1269|?
+Ål|Buskerud|FOR-2025-09-23-2030|@BU
+Årdal|Vestland|FOR-2025-09-25-1955|@SO
+Ås|Akershus|FOR-2024-06-05-3719|@AK e1113,0507
+Åseral|Agder|FOR-2024-01-23-3360|@AG
+Åsnes|Innlandet|FOR-2025-09-01-3078|@IN
+Ørland|Trøndelag|FOR-2026-03-19-725|@TD
+Ørsta|Møre og Romsdal|FOR-2025-05-22-858|@MR
+Østre Toten|Innlandet|FOR-2024-10-02-2578|@IN
+Øvre Eiker|Buskerud|FOR-2025-12-18-2794|@BU
+Øystre Slidre|Innlandet|FOR-2025-04-03-611|@IN
+
+# Forskrift som sier at kommunen følger fylkeskommunens skolerute (f=fylkets forskrift)
+Smøla|Møre og Romsdal|FOR-2024-06-12-1032|@MR fylke
+Sunndal|Møre og Romsdal|FOR-2024-06-12-2129|@MR fylke
+Sande|Møre og Romsdal|FOR-2024-06-18-1153|@MR fylke
+Volda|Møre og Romsdal|FOR-2024-06-20-1955|@MR fylke
+Ulstein|Møre og Romsdal|FOR-2024-06-27-1542|@MR fylke
+Tingvoll|Møre og Romsdal|FOR-2024-09-05-2086|@MR fylke
+Vanylven|Møre og Romsdal|FOR-2024-09-09-2138|@MR fylke
+Aure|Møre og Romsdal|FOR-2024-10-24-2571|@MR fylke
+Lyngen|Troms|FOR-2024-06-13-1092|@TR fylke
+Bardu|Troms|FOR-2024-12-04-3761|@TR fylke
+Sørreisa|Troms|FOR-2025-03-11-407|@TR fylke
+Ibestad|Troms|FOR-2025-05-08-849|@TR fylke
+Hole|Buskerud|FOR-2024-06-17-1331|@BU fylke
+Steigen|Nordland|FOR-2024-09-18-2314|?
+Leka|Trøndelag|FOR-2024-09-26-2464|@TD fylke
+Orkland|Trøndelag|FOR-2025-03-25-1937|@TD fylke
+Meråker|Trøndelag|FOR-2026-12-14-3242|@TD fylke
+Selbu|Trøndelag|FOR-2026-06-29-1613|@TD fylke
+
+# Kommunens egen nettside
+Sarpsborg|Østfold|https://www.sarpsborg.com/barn-og-skole/skole-og-sfo/skolerute/|@OF
+Moss|Østfold|https://www.moss.kommune.no/alle-tjenester/skole-og-barnehage/skole-og-utdanning/skolearet-og-permisjon/skolerute|@OF
+Indre Østfold|Østfold|https://www.io.kommune.no/tjenester/skole-og-utdanning/ferie-og-fridager-skoleruta/skoleruta-2026-2027/|@OF
+Vestby|Akershus|https://www.vestby.kommune.no/download/18.52c6e51a19ed47b4cbd6b4b/1782895417089/Skolerute%2026-27%20med%20plandager.pdf|@AK
+Lillestrøm|Akershus|https://www.lillestrom.kommune.no/skole-og-utdanning/ferie-og-fridager-i-skolen/skoleruta-for-lillestromskolen/|@AK p0330 e0507|Blaker skole har fri 4. januar i stedet for 30. mars, og Kjeller skole har skoledag lørdag 17. april i stedet for tirsdag 18. mai.
+Ullensaker|Akershus|https://www.ullensaker.kommune.no/contentassets/aad7f63f7ca14aaab998367a6a2520f2/skoleruta-26-27.pdf|@AK
+Nannestad|Akershus|https://www.nannestad.kommune.no/contentassets/bc5e2481ce404b2c852d53d3a8ccf66c/skolerute-for-nannestadskolen-skolearet-26-27.pdf|@AK
+Aurskog-Høland|Akershus|https://ahk.no/globalassets/bilder-og-dokumenter/barn-skole-familie/skole/generell-informasjon/skolerute-2026-2027-revidert.pdf|@AK n0105 e0507
+Lørenskog|Akershus|https://www.lorenskog.kommune.no/tjenester/barnehage-og-skole/skole/ferie-og-fridager-i-skolen/|@AK e1030,0507
+Ringerike|Buskerud|https://www.ringerike.kommune.no/innhold/skole/felles-for-skolene/skolerute/|@BU
+Jevnaker|Akershus|https://www.jevnaker.kommune.no/tjenester/skole/skoleruta|@AK
+Tønsberg|Vestfold|https://www.tonsberg.kommune.no/tjenester/barnehage-og-skole/skole/ferie-fri-og-planleggingsdager-skoleruta/2026-2027/|@MR
+Trondheim|Trøndelag|https://trondheim.kommune.no/contentassets/156b5608026d44cfb5d5865504fd3e6b/m1948-skoleruta-ny-3.pdf|s0817 h41 x1218 n0104 v8 p0329 e0129,0507 l0618
+Bindal|Nordland|https://www.bindal.kommune.no/tjenester/barnehage-skole-og-integrering/skole-sfo/terrak-skole/skolerute-2026-2027|s0817 h40 x1218 n0104 v8 p0329 e0507 l0617
+Hurdal|Akershus|https://www.hurdal.kommune.no/globalassets/pdf/skolerute-for-skolearet-2026-2027-1.pdf|@AK n0105 e1111
+Gjerdrum|Akershus|https://www.gjerdrum.kommune.no/contentassets/ad0f9f082b55459b8ca19a1c4b6c4cb8/skolerute-2026-2027-farger-til-hjemmeside.pdf|@AK n0105 e1111
+Horten|Vestfold|https://www.horten.kommune.no/barnehage-og-skole/hortenskolen/ferie-og-fridager/|@MR
+Færder|Vestfold|https://faerder.kommune.no/tjenester/barnehage-skole-og-familie/skole/skoleruta-ferie-og-fridager/|@MR
+Holmestrand|Vestfold|https://holmestrand.kommune.no/innbyggerhjelpen/skole-og-utdanning/skoleruter-ferier-og-fridager/|@MR
+Bamble|Telemark|https://www.bamble.kommune.no/barnehage-og-skole/skole/skolerute/|@MR
+Porsgrunn|Telemark|https://porsgrunn.kommune.no/skole-og-barnehage/ferie-og-fridager-skoleruta|@MR|Noen skoler i Porsgrunn har egne fridager. Sjekk skolens egen rute.
+Løten|Innlandet|https://www.loten.kommune.no/barnehage-og-skole/skole/skoleruta-ferie-og-fridager/|@IN
+Kongsvinger|Innlandet|https://www.kongsvinger.kommune.no/barnehage-skole-utdanning/skoleruta-ferie-og-fridager-artikkel|@IN
+Sør-Odal|Innlandet|https://www.sor-odal.kommune.no/barnehage-skole/ferie-og-fridager-skoleruta/|@IN
+Elverum|Innlandet|https://www.elverum.kommune.no/_f/p1/i598e905a-3674-4a16-abc4-a091916648fa/skolerute-2026-2027-m-elverum-kommune-logo.pdf|@IN
+Eidskog|Innlandet|https://www.eidskog.kommune.no/_f/p6/i22f5bf5b-4c1e-40e7-98cb-36d764f024de/skolerute-2024-2025.pdf|@IN
+Stor-Elvdal|Innlandet|https://www.stor-elvdal.kommune.no/tjenester/oppvekst-og-utdanning/skole/ferie-fri-og-planleggingsdager-skoleruta/|@IN
+Åmot|Innlandet|https://www.amot.kommune.no/tjenester/barnehage-og-skole/skole/ferie-og-fridager-i-skolen/|@IN
+Grue|Innlandet|https://www.grue.kommune.no/getfile.php/13173464-1786617595/grue-kommune/filer/politikk-organisasjon/Skolerute%20Innlandet%202026-2027.pdf|@IN
+Stange|Innlandet|https://www.stange.kommune.no/barnehage-og-skole/skoler/ferie-og-fridager/|@IN
+Seljord|Telemark|https://www.seljord.kommune.no/download/18.1693bc4319d9a7ac14357de/1777287063442/skulerute%202026-27.pdf|@MR x1221 e0911,0507
+Nissedal|Telemark|https://www.nissedal.kommune.no/tenester/oppvekst-barn-og-utdanning/skule/skuleruta-2026-2027|@MR e0507,0518 t189|18. mai er avspasering for kveldsarrangement gjennom året.
+Kragerø|Telemark|https://www.kragero.kommune.no/tjenester/oppvekst-og-utdanning/barnehage-og-skole/ferie-og-fridager-i-skole-sfo-og-barnehage-skoleruta/|@MR
+Øyer|Innlandet|https://oyer.kommune.no/barnehage-og-skole/skole/ferie-og-fridager-i-skolen/|@IN
+Nord-Fron|Innlandet|https://www.nord-fron.kommune.no/tjenester/skole-og-barnehage/skole/skolerute/|@IN
+Vågå|Innlandet|https://www.vaga.kommune.no/barnehage-og-skule/barneskule/skuleruta-2/|@IN
+Lom|Innlandet|https://www.lom.kommune.no/barnehage-og-skule/skuleruta/|@IN
+Sel|Innlandet|https://www.sel.kommune.no/tjenester/skole-og-barnehage/skoleruta/|@IN
+Os|Innlandet|https://www.os.kommune.no/tjenester/oppvekst/skole/ferie-og-fridager-i-skolen/|@IN
+Gausdal|Innlandet|https://gausdal.kommune.no/barnehage-og-skole/skole/skoleruta/|@IN
+Lesja|Innlandet|https://www.lesja.kommune.no/tjenester/barnehage-og-skole/skole/skoleruta/|@IN
+Tynset|Innlandet|https://www.tynset.kommune.no/_f/p1/iaa3ec1f7-7051-4a9e-9ff5-38b3f4aa631b/skolerute-2026-2027-innlandet-002.pdf|@IN
+Skien|Telemark|https://www.skien.kommune.no/skole-og-utdanning/skolerute/skoleaaret-2026-27/|@MR
+Midt-Telemark|Telemark|https://midt-telemark.kommune.no/vare-tjenester/skole/skolerute-og-barnehagerute/skole-og-barnehagerute-2026-2027.132785.aspx|@MR
+Folldal|Innlandet|https://www.folldal.kommune.no/tjenester/skole-barnehage-og-flyktningetjenesten/folldal-skole/skoleruta/|@IN
+Sør-Fron|Innlandet|https://www.sor-fron.kommune.no/tjenester/barnehage-skole-og-oppvekst/grunnskule/|@IN
+Arendal|Agder|https://www.arendal.kommune.no/tjenester/barnehage-og-skole/skole/ferie-og-fridager-i-skolen/|@AG
+Grimstad|Agder|https://www.grimstad.kommune.no/tjenester/barn-unge-og-familie/skole/ferie-og-fridager-skolerute/|@AG|Holviga barneskole har egne dager ved skolestart, i januar og i mai.
+Froland|Agder|https://www.froland.kommune.no/tjenester/skole-og-barnehage/skole/ferier-og-fridager/skoleruta/skoleruta-2026-2027/|@AG
+Flekkefjord|Agder|https://www.flekkefjord.kommune.no/tjenester/barnehage-og-skole/skole/ferie-og-fridager-i-skolen/|@AG
+Kristiansand|Agder|https://www.kristiansand.kommune.no/navigasjon/barnehage-og-skole/skole-og-sfo/skoleruta/|@AG
+Suldal|Rogaland|https://www.suldal.kommune.no/tenester/barn-unge-og-familie/skule/ferie-og-fridagar/skulearet-26-27/|@NR
+Tolga|Innlandet|https://www.tolga.kommune.no/tjenester/skole-og-barnehage/skole/tolga-skole/|@IN
+Engerdal|Innlandet|https://www.engerdal.kommune.no/ebus/tjenester/skole/skoleruta/|@IN
+Rendalen|Innlandet|https://www.rendalen.kommune.no/tjenester/oppvekst/skolene-i-rendalen/informasjon-skole/|@IN
+Ringebu|Innlandet|https://www.ringebu.kommune.no/barnehage-og-skole/skole/skolerute/|@IN e1127,0301,0507 t189|Lørdag 6. mars er obligatorisk skoledag.
+Nome|Telemark|https://www.nome.kommune.no/tjenester/barnehage-og-skole/skolerute-og-barnehagerute/|@MR
+Drangedal|Telemark|https://www.drangedal.kommune.no/navigasjon/skole-og-barnehage/skolerute/|@MR
+Åmli|Agder|https://www.amli.kommune.no/tenester/barnehage-og-skule/skule/skuleruta-ferie-og-fridagar/|@AG
+Kvinesdal|Agder|https://www.kvinesdal.kommune.no/tjenester/barnehage-og-skole/skole/ferie-og-fridager-i-skolen/|@AG
+Iveland|Agder|FOR-2024-06-13-2510|@AG
+Sandnes|Rogaland|FOR-2025-12-15-2699|s0813 h41 x1218 n0105 v7 p0330 e1113,0507 l0618
+Øygarden|Vestland|https://www.oygarden.kommune.no/_f/p1/idcda8011-6fe1-4fd7-8c30-71c1bcfe0b0d/skulerute-2026-2027.pdf|s0813 h41 x1218 n0104 v9 p0329 e1106,0129,0507 l0617
+Kvam|Vestland|https://www.kvam.no/tenester/barn-ungdom-og-familie/barnehage/barnehage-og-skulerute/|s0817 h41 x1222 n0105 v9 p0329 e1106,0312,0507 l0618
+Voss|Vestland|https://voss.herad.no/tenester/barn-og-familie/vossaskulen/barnehage-og-skuleruta/barnehage-og-skuleruta-2026-2027/|s0817 h41 x1222 n0105 v8 p0329 e1106,0312,0507 l0618
+Ålesund|Møre og Romsdal|https://alesund.kommune.no/barnehage-og-skole/skole/skoleruta/|@MR
+Fredrikstad|Østfold|https://ofk.no/tjenester/skole-og-opplaring/opplaring-i-skole/skoledager-ferier-og-fridager/|@OF fylke
+Hvaler|Østfold|https://ofk.no/tjenester/skole-og-opplaring/opplaring-i-skole/skoledager-ferier-og-fridager/|@OF fylke
+Råde|Østfold|https://ofk.no/tjenester/skole-og-opplaring/opplaring-i-skole/skoledager-ferier-og-fridager/|@OF fylke
+Skiptvet|Østfold|https://ofk.no/tjenester/skole-og-opplaring/opplaring-i-skole/skoledager-ferier-og-fridager/|@OF fylke
+Marker|Østfold|https://ofk.no/tjenester/skole-og-opplaring/opplaring-i-skole/skoledager-ferier-og-fridager/|@OF fylke
+Aremark|Østfold|https://ofk.no/tjenester/skole-og-opplaring/opplaring-i-skole/skoledager-ferier-og-fridager/|@OF fylke

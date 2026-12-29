@@ -1336,15 +1336,19 @@ function importCalSheet(){
 
 /* ---------- skoleruta i «Familien» ---------- */
 function schoolBox(){const c=schoolCfg(),kd=c&&SR[c.kommune];
-  const opts=Object.entries(SR).sort((a,b)=>a[1].name.localeCompare(b[1].name,'nb')).map(([k,v])=>`<option value="${k}"${c&&c.kommune===k?' selected':''}>${esc(v.name)}</option>`).join('');
+  const fy=S.skFylke!=null?S.skFylke:kd?kd.fylke:'',by=(a,b)=>a.localeCompare(b,'nb');
+  const fopts=[...new Set(Object.values(SR).map(v=>v.fylke))].sort(by).map(f=>`<option${f===fy?' selected':''}>${esc(f)}</option>`).join('');
+  const opts=Object.entries(SR).filter(e=>e[1].fylke===fy).sort((a,b)=>by(a[1].name,b[1].name)).map(([k,v])=>`<option value="${k}"${c&&c.kommune===k?' selected':''}>${esc(v.name)}</option>`).join('');
   return `<div class="box stack" style="gap:8px"><div class="eyebrow">Skoleruta</div><b>Ferier og fridager fra skolen</b>
-    <div class="field"><label for="skk">Kommune</label><select class="select" id="skk"><option value="">Ingen valgt</option>${opts}</select></div>
-    ${kd?`<p class="small muted" style="margin:0">${kd.note?esc(kd.note)+' ':''}<a href="${esc(kd.src)}" target="_blank" rel="noopener">Se kommunens skolerute</a></p>`:`<p class="small muted" style="margin:0">Vi har ${Object.keys(SR).length} kommuner nå, og legger inn flere hele tiden. Finner du ikke din? <button class="lnk" id="skwish">Si fra hvilken kommune</button>, så kommer den. Til da kan dere legge inn fridagene selv.</p>`}
+    <div class="field"><label for="skfy">Fylke</label><select class="select" id="skfy"><option value="">Ingen valgt</option>${fopts}</select></div>
+    ${fy?`<div class="field"><label for="skk">Kommune</label><select class="select" id="skk"><option value="">Velg kommune</option>${opts}</select></div>`:''}
+    ${kd?`<p class="small muted" style="margin:0">${kd.note?esc(kd.note)+' ':''}<a href="${esc(kd.src)}" target="_blank" rel="noopener">Se kommunens skolerute</a></p>`:`<p class="small muted" style="margin:0">Velg fylke og så kommune. Vi har ${Object.keys(SR).length} av landets 357 kommuner. Finner du ikke din? <button class="lnk" id="skwish">Si fra hvilken kommune</button>, så kommer den. Til da kan dere legge inn fridagene selv.</p>`}
     ${(c&&c.extra||[]).length?`<div class="list">${c.extra.map((e,i)=>`<div class="feedrow"><div class="txt"><b>${esc(e.name)}</b><div class="muted small">${rangeTxt(e.from,e.to)} ${MONTHS[parseYmd(e.to).getMonth()]} ${parseYmd(e.to).getFullYear()}</div></div><button class="x" data-skx="${i}" aria-label="Fjern ${esc(e.name)}">×</button></div>`).join('')}</div>`:''}
     <button class="btn line block" id="skadd">+ Legg til fridag (f.eks. planleggingsdag)</button></div>`}
 function saveSchool(c,msg){safe(saveItem('skole',Object.assign({type:'school',kommune:'',extra:[],hide:[],by:S.mid,at:Date.now()},c)));if(msg)act(msg)}
 function bindSchool(){const c=schoolCfg()||S.items.find(i=>i.type==='school')||{};
-  $('#skk').onchange=()=>{const k=$('#skk').value;saveSchool(Object.assign({},c,{kommune:k}),k?`valgte skoleruta for ${SR[k].name}`:'fjernet skoleruta')};
+  $('#skfy').onchange=()=>{S.skFylke=$('#skfy').value;if(!S.skFylke&&c.kommune){S.skFylke=null;saveSchool(Object.assign({},c,{kommune:''}),'fjernet skoleruta')}paint()};
+  if($('#skk'))$('#skk').onchange=()=>{S.skFylke=null;const k=$('#skk').value;saveSchool(Object.assign({},c,{kommune:k}),k?`valgte skoleruta for ${SR[k].name}`:'fjernet skoleruta')};
   document.querySelectorAll('[data-skx]').forEach(b=>b.onclick=()=>{const ex=(c.extra||[]).slice();ex.splice(+b.dataset.skx,1);saveSchool(Object.assign({},c,{extra:ex}))});
   {const w=$('#skwish');if(w)w.onclick=()=>sheet(`<h2>Hvilken kommune bor dere i?</h2><p class="muted small" style="margin:0 0 12px">Vi legger inn skoleruta for kommunen din så fort vi kan. Du får se den her når den er klar.</p><form class="stack" id="skwf"><input class="input" id="skwn" maxlength="40" placeholder="F.eks. Stavanger" aria-label="Kommune"><button class="btn block">Send</button></form>`,()=>{
     $('#skwf').onsubmit=e=>{e.preventDefault();const n=$('#skwn').value.trim();if(!n)return;closeSheet();location.href='mailto:post@sogni.no?subject='+encodeURIComponent('Skolerute for '+n)+'&body='+encodeURIComponent('Hei! Vi vil gjerne ha skoleruta for '+n+' i SOGNI-appen.');toast('Takk! E-posten er klar til å sendes.')}})}
