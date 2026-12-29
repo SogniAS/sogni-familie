@@ -61,6 +61,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      # Play Store slås av i emulatoren. Ellers oppdaterer den Google Play-tjenester midt i testen, og da lukker Android Chrome.
       - name: Start appen og logg inn som en tester
         uses: reactivecircus/android-emulator-runner@v2
         env:
@@ -75,6 +76,7 @@ jobs:
           disable-animations: true
           script: |
             mkdir -p /tmp/ut
+            adb shell pm disable-user --user 0 com.android.vending || true
             adb install -r android/app/build/outputs/apk/debug/*.apk
             adb shell am set-debug-app --persistent com.android.chrome
             adb shell 'echo "_ --disable-fre --no-default-browser-check --no-first-run --disable-digital-asset-link-verification-for-url=https://'$TESTHOST'" > /data/local/tmp/chrome-command-line'
