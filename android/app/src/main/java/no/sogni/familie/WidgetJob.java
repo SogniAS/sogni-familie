@@ -6,6 +6,7 @@ import android.app.job.JobScheduler;
 import android.app.job.JobService;
 import android.content.ComponentName;
 import android.content.Context;
+import android.util.Log;
 
 // Henter ny kalender når telefonen har nett, og tegner widgetene på nytt.
 public class WidgetJob extends JobService {
@@ -15,6 +16,7 @@ public class WidgetJob extends JobService {
         if (WidgetData.token(c) == null || !WidgetBase.any(c)) return;
         JobScheduler js = (JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE);
         if (js == null) return;
+        Log.i("SOGNI", "kalender: henter om " + delayMs + " ms");
         try {
             js.schedule(new JobInfo.Builder(ID, new ComponentName(c, WidgetJob.class))
                 .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
@@ -30,6 +32,7 @@ public class WidgetJob extends JobService {
         new Thread(new Runnable() {
             @Override public void run() {
                 boolean ok = WidgetData.fetch(getApplicationContext());
+                Log.i("SOGNI", "kalender: hentet " + ok);
                 try { WidgetBase.drawAll(getApplicationContext()); } catch (RuntimeException ignored) { }
                 jobFinished(p, !ok);
             }

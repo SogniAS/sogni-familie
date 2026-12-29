@@ -1,7 +1,7 @@
 // Tester kalenderen på hjemskjermen i emulator (etter scripts/e2e-android.mjs login). Kjøres av .github/workflows/android-test.yml.
 // Slår på widgeten i appen, legger ut begge, sjekker at data hentes, oppdateres når appen lukkes, og slettes når den slås av.
 import { sleep, adb, prøv, bilde, fil, sjekk, status, sveip, js, jsVent, start, hjem, vent, trykk, koble, feil } from './e2e-felles.mjs';
-import { writeFileSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
 
 try {
   await koble().catch(async () => { console.log('Chrome svarte ikke, starter appen på nytt'); start(); await sleep(10000); await koble(); });
@@ -29,9 +29,16 @@ try {
   adb('shell', 'cmd', 'uimode', 'night', 'yes'); await sleep(5000); bilde('widget-5-morkt'); sveip(0.09, 0.42, 0.83, 0.42); await sleep(2000); bilde('widget-6-morkt-forste'); adb('shell', 'cmd', 'uimode', 'night', 'no'); await sleep(4000);
 
   // Ny avtale i appen -> hjem -> widgeten oppdateres av seg selv
+  // Verste tilfelle: Android har lukket Chrome mens appen lå i bakgrunnen. Da får ikke appen beskjed fra Chrome når den lukkes.
+  // Krever at Chrome har bekreftet appen, og det er den bare på testgrener med android/test-nokkel.p12.
+  if (existsSync('android/test-nokkel.p12')) { await sleep(8000); prøv(() => adb('shell', 'am', 'kill', 'com.android.chrome')); await sleep(2000); console.log('Chrome i gang før åpning:', prøv(() => adb('shell', 'pidof', 'com.android.chrome')).trim() || 'nei'); }
   start(); await sleep(12000); await koble(); await jsVent(`!!(S.fam&&S.loaded.items)`, 40);
   await js(`saveItem('e2e-w4',{type:'event',text:'Nyavtale',date:ymd(new Date()),time:'12:00',who:'alle',by:S.mid,at:Date.now()}).then(()=>1)`); await hjem();
   const t0 = Date.now(); sjekk(await vent(() => fil('widget-data').includes('Nyavtale'), 90), `oppdatert av seg selv etter at appen ble lukket (${Math.round((Date.now() - t0) / 1000)} s)`);
+  // Vanlig tilfelle: åpne igjen med en gang, og lukk
+  start(); await sleep(6000); await koble(); await jsVent(`!!(S.fam&&S.loaded.items)`, 40);
+  await js(`removeItem('e2e-w4').then(()=>1)`); await hjem();
+  sjekk(await vent(() => { const d = fil('widget-data'); return d.includes('"days"') && !d.includes('Nyavtale'); }, 90), 'oppdatert igjen neste gang appen ble lukket');
 
   // Trykk på widgeten åpner appen
   let åpnet = false; for (let i = 0; i < 3 && !åpnet; i++) { åpnet = await trykk(/^SOGNI-kalender\. I dag/, 4); if (!åpnet) { sveip(0.83, 0.42, 0.09, 0.42); await sleep(2000); } }

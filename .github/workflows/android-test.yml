@@ -4,6 +4,10 @@
 name: Test Android-app i emulator
 on:
   workflow_dispatch:
+    inputs:
+      api:
+        description: 'Android-versjoner (JSON-liste)'
+        default: '[34, 35, 36]'
   push:
     paths:
       - 'android/**'
@@ -25,7 +29,7 @@ jobs:
       # Én om gangen: alle bruker samme testkonto, og en ny innloggingskode gjør den forrige ugyldig.
       max-parallel: 1
       matrix:
-        api: [34, 35, 36]
+        api: ${{ fromJSON(inputs.api || '[34, 35, 36]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -97,6 +101,7 @@ jobs:
             nohup node scripts/widget-testserver.mjs > /tmp/ut/widget-server.txt 2>&1 &
             node scripts/e2e-widget.mjs 2>&1 | tee /tmp/ut/e2e-widget.txt
             adb logcat -d > /tmp/ut/logcat.txt
+            adb shell dumpsys jobscheduler no.sogni.familie > /tmp/ut/jobber.txt || true
             adb logcat -d -b crash > /tmp/ut/crash.txt
       - name: Sjekk resultatet
         run: |
