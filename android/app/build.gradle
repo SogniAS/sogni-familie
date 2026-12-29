@@ -89,6 +89,9 @@ android {
         // handle Intents to open host url of the application.
         resValue "string", "hostName", twaManifest.hostName
 
+        // Her henter kalenderen på hjemskjermen dataene. Testen i GitHub bytter adressen med -PsogniWidgetApi.
+        resValue "string", "widgetApi", project.hasProperty('sogniWidgetApi') ? project.property('sogniWidgetApi') : "https://" + twaManifest.hostName + "/api/widget"
+
         // This attribute sets the status bar color for the TWA. It can be either set here or in
         // `res/values/colors.xml`. Setting in both places is an error and the app will not
         // compile. If not set, the status bar color defaults to #FFFFFF - white.

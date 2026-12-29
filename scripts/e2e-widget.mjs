@@ -45,6 +45,6 @@ try {
 finally {
   prøv(() => writeFileSync('/tmp/ut/widget-logcat.txt', adb('logcat', '-d')));
   try { start(); await sleep(10000); await koble(); await jsVent(`!!(S.fam&&S.loaded.items)`, 40);
-    await js(`(async()=>{for(const x of S.items.filter(i=>/^e2e-w/.test(i.id)||i.e2e||i.id===widgetId()))await removeItem(x.id);return 1})()`); console.log('Ryddet opp i testkontoen'); } catch (e) { console.log('::warning::Klarte ikke å rydde opp: ' + e.message); }
+    await js(`(async()=>{for(const x of S.items.filter(i=>/^e2e-w/.test(i.id)||i.e2e||i.kind==='widget'))await removeItem(x.id);return 1})()`); console.log('Ryddet opp i testkontoen'); } catch (e) { console.log('::warning::Klarte ikke å rydde opp: ' + e.message); }
 }
 process.exit(feil ? 1 : 0);

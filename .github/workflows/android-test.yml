@@ -53,7 +53,7 @@ jobs:
           bash scripts/sjekk-adresser.sh "https://$HOST"
       - name: Bygg debug-APK
         working-directory: android
-        run: chmod +x gradlew && ./gradlew --no-daemon assembleDebug -PsogniHost=$TESTHOST
+        run: chmod +x gradlew && ./gradlew --no-daemon assembleDebug -PsogniHost=$TESTHOST -PsogniWidgetApi=http://127.0.0.1:8787/api/widget
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -93,6 +93,8 @@ jobs:
             node scripts/e2e-android.mjs igjen 2>&1 | tee /tmp/ut/e2e-igjen.txt
             adb shell screencap -p /sdcard/c.png && adb pull /sdcard/c.png /tmp/ut/3-apnet-igjen.png
             node scripts/e2e-varsel.mjs 2>&1 | tee /tmp/ut/e2e-varsel.txt
+            adb reverse tcp:8787 tcp:8787
+            nohup node scripts/widget-testserver.mjs > /tmp/ut/widget-server.txt 2>&1 &
             node scripts/e2e-widget.mjs 2>&1 | tee /tmp/ut/e2e-widget.txt
             adb logcat -d > /tmp/ut/logcat.txt
             adb logcat -d -b crash > /tmp/ut/crash.txt

@@ -70,7 +70,7 @@ final class WidgetData {
         if (t == null) return true;
         HttpURLConnection h = null;
         try {
-            h = (HttpURLConnection) new URL("https://" + c.getString(R.string.hostName) + "/api/widget").openConnection();
+            h = (HttpURLConnection) new URL(c.getString(R.string.widgetApi)).openConnection();
             h.setConnectTimeout(15000);
             h.setReadTimeout(20000);
             h.setInstanceFollowRedirects(false);
