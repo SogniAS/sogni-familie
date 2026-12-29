@@ -66,6 +66,13 @@ public class WidgetSetupActivity extends Activity {
         choice("Dagen i dag", R.drawable.widget_dag, DayWidget.class);
     }
 
+    // Går brukeren videre til noe annet, lukkes siden, så den ikke ligger igjen oppå SOGNI.
+    @Override
+    protected void onStop() {
+        super.onStop();
+        if (!isChangingConfigurations()) finish();
+    }
+
     private int dp(int n) { return Math.round(n * getResources().getDisplayMetrics().density); }
 
     private void label(String s, int size, String light, String night, Typeface t) {

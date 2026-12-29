@@ -17,7 +17,9 @@ try {
   await js(`navigator.serviceWorker.ready.then(r=>r.showNotification('SOGNI-test')).then(()=>1)`);
   sjekk(await vent(() => /pkg=no\.sogni\.familie/.test(prøv(() => adb('shell', 'dumpsys', 'notification', '--noredact'))), 15), 'varselet kommer fra SOGNI'); bilde('varsel-2-varsel');
 
-  adb('shell', 'pm', 'revoke', 'no.sogni.familie', 'android.permission.POST_NOTIFICATIONS'); await sleep(2000); await åpne();
+  adb('shell', 'pm', 'revoke', 'no.sogni.familie', 'android.permission.POST_NOTIFICATIONS');
+  for (const a of ['no.sogni.familie', 'com.android.chrome']) adb('shell', 'am', 'force-stop', a);
+  await sleep(5000); await åpne();
   p = await tillatt(); sjekk(p === 'default', `slått av: «${p}» (skal ikke være denied)`);
   let innst = false;
   for (let i = 1; i <= 4 && !innst; i++) {
