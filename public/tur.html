@@ -23,33 +23,78 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const pad=n=>String(n).padStart(2,'0'),ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),P=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
 const store={get(k){try{return localStorage.getItem(k)||''}catch(e){return ''}},set(k,x){try{localStorage.setItem(k,x)}catch(e){}}};
 const toast=m=>{const e=$('#toast');e.textContent=m;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,3500)};
-const rpc=async(fn,body)=>{const r=await fetch(C.supabaseUrl+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:C.supabaseAnonKey,'content-type':'application/json'},body:JSON.stringify(body)});if(!r.ok){const e=new Error(await r.text());e.status=r.status;throw e}const x=await r.text();return x?JSON.parse(x):null};
+// Tilfeldig id for denne telefonen, så vennen kan slette egne meldinger og familien kan blokkere
+const gid=(()=>{let x=store.get('sogni_tur_id');if(!/^[a-f0-9]{32}$/.test(x)){x=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');store.set('sogni_tur_id',x)}return x})();
+const jget=k=>{try{return JSON.parse(store.get(k)||'[]')}catch(e){return []}},hid='sogni_tur_skjult',mut='sogni_tur_dempet_'+t;
+const VAPID='BOFZV7PF7s6UsuXiWz_crptZK4OkPnhlW1DLyHlPfaAAU536K6LSgsSoG3ASzFTmn8j_qoNJ4Vv5lGU9l0j5qEQ',pushOk='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const rpc=async(fn,body)=>{const r=await fetch(C.supabaseUrl+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:C.supabaseAnonKey,'content-type':'application/json'},body:JSON.stringify(body)});if(!r.ok){const m=await r.text();if(r.status===404&&/PGRST202/.test(m)&&'g' in body){const {g,...old}=body;return rpc(fn,old)} /* eldre database uten chat */const e=new Error(m);e.status=r.status;throw e}const x=await r.text();return x?JSON.parse(x):null};
 const MON=['januar','februar','mars','april','mai','juni','juli','august','september','oktober','november','desember'];
 const ld=k=>{const d=P(k);return d.getDate()+'. '+MON[d.getMonth()]+' '+d.getFullYear()};
 const G={ja:['✓','Blir med'],kanskje:['?','Kanskje'],nei:['✕','Blir ikke med']};
 const okUrl=u=>/^https?:\/\/[^\s<>"]+$/i.test(u||'')?u:'';const host=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return ''}};
-let R=null;
-async function load(){try{R=await rpc('trip_view',{t})}catch(e){v.innerHTML='<h2>Fant ikke turen</h2><p class="muted">Fikk ikke kontakt. Prøv igjen om litt.</p>';return}
+const L=[['shop','🛒 Handleliste for turen','F.eks. pølser og kaffe','Ingenting ennå. Skriv inn det første dere må handle.'],['pack','🎒 Husk til turen','F.eks. fyrstikker og sengetøy','Ingenting ennå. Skriv inn noe dere må huske.']];
+const FIELDS=['nm','it','iu','l-shop','l-pack','ct'];
+let seg='turen';const SEG=[['turen','Turen'],['shop','Handle'],['pack','Husk'],['gjore','Gjøre'],['chat','Chat']];
+const list=([k,name,ph,empty])=>{if(!R[k])return '';const l=R[k].slice().sort((a,b)=>a.done-b.done),left=l.filter(i=>!i.done).length;
+  return `<div class="lab" style="margin-top:4px"><span>${name}</span>${l.length?`<span class="muted small">${left?left+' igjen':'Alt er klart ✓'}</span>`:''}</div>
+  ${l.length?`<div class="card" style="padding:4px 14px;margin-bottom:8px"><div class="list">${l.map(i=>`<div class="item${i.done?' done':''}"><input type="checkbox" class="check" data-c="${k}|${esc(i.id)}" ${i.done?'checked':''} aria-label="${esc(i.text)}"><div class="txt"><div class="main">${esc(i.text)}</div><div class="meta">${esc(i.by)}</div></div>${i.guest?`<button class="lnk small" data-x="${k}|${esc(i.id)}" aria-label="Fjern ${esc(i.text)}">✕</button>`:''}</div>`).join('')}</div></div>`:`<p class="muted small">${empty}</p>`}
+  <form class="addrow" data-f="${k}"><input class="input" id="l-${k}" maxlength="80" autocomplete="off" placeholder="${ph}" aria-label="Legg til: ${name.slice(3)}"><button class="btn">Legg til</button></form>`};
+let R=null,busy=0;
+const msgs=()=>(R&&R.msgs||[]).filter(m=>!jget(hid).includes(m.id)&&(m.mine||!jget(mut).includes(m.name))),seenK='sogni_tur_sett_'+t,nNew=()=>msgs().filter(m=>!m.mine&&m.id>+(store.get(seenK)||0)).length;
+const when=s=>{const d=new Date(s),hm=pad(d.getHours())+':'+pad(d.getMinutes());return ymd(d)===ymd(new Date())?'i dag '+hm:d.getDate()+'. '+MON[d.getMonth()]+' '+hm};
+let ep=store.get('sogni_tur_push_'+t),open=0;
+function chat(){if(!R.msgs)return '<p class="muted small">Chatten er ikke slått på ennå.</p>';const l=msgs(),all=R.msgs;if(all.length)store.set(seenK,all[all.length-1].id);
+  return `<div class="tmsgs" id="tmsgs">${l.length?l.map(m=>`<button type="button" class="tmsg${m.mine?' me':''}" data-m="${m.id}"><small>${m.mine?'Deg':esc(m.name)+(m.guest?' · venn':'')} · ${when(m.at)}</small>${esc(m.text)}</button>${open===m.id?`<div class="row small" style="gap:14px;flex-wrap:wrap;${m.mine?'align-self:flex-end':''}">${m.mine?`<button class="lnk small" data-md="${m.id}">Slett</button>`:`<button class="lnk small" data-mr="${m.id}">Rapporter</button><button class="lnk small" data-mm="${m.id}">Blokker ${esc(m.name)}</button>`}</div>`:''}`).join(''):'<p class="muted small">Ingen meldinger ennå. Skriv den første!</p>'}</div>
+  <form id="cf" class="addrow" style="align-items:flex-end"><textarea class="input" id="ct" rows="2" maxlength="500" placeholder="Skriv en melding …" aria-label="Melding" style="min-height:48px"></textarea><button class="btn">Send</button></form>
+  <p class="muted small" style="margin:8px 0 0">Alle som er med på turen, ser chatten. Trykk på en melding for å slette, rapportere eller blokkere. Når du skriver, godtar du <a href="/vilkar.html#chat">reglene for chat</a>.</p>
+  ${jget(mut).length?`<p class="small" style="margin:8px 0 0">Blokkert: ${jget(mut).map(esc).join(', ')} <button class="lnk small" id="um">Opphev</button></p>`:''}
+  ${pushOk?`<button class="btn sm ghost" id="pu" style="margin-top:10px">${ep?'🔕 Slå av varsler':'🔔 Få varsel når noen skriver'}</button>`:''}`}
+async function pushToggle(){try{if(ep){await rpc('trip_unsubscribe',{t,ep});ep='';store.set('sogni_tur_push_'+t,'');toast('Varsler er slått av');draw();return}
+    if(await Notification.requestPermission()!=='granted'){toast('Du må tillate varsler i nettleseren.');return}
+    await navigator.serviceWorker.register('/sw.js');const r=await navigator.serviceWorker.ready,k=atob(VAPID.replace(/-/g,'+').replace(/_/g,'/')+'='),s=await r.pushManager.getSubscription()||await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(k,c=>c.charCodeAt(0))});
+    await rpc('trip_subscribe',{t,g:gid,s:s.toJSON()});ep=s.endpoint;store.set('sogni_tur_push_'+t,ep);toast('Varsler er slått på');draw()}catch(e){toast('Klarte ikke å endre varsler her.')}}
+function bindChat(name){const f=$('#cf');if(!f)return;const box=$('#tmsgs');if(!open)box.scrollTop=box.scrollHeight;const by=id=>R.msgs.find(m=>m.id===+id);
+  v.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{open=open===+b.dataset.m?0:+b.dataset.m;const y=box.scrollTop;draw();$('#tmsgs').scrollTop=y});
+  v.querySelectorAll('[data-md]').forEach(b=>b.onclick=async()=>{try{await rpc('trip_unpost',{t,g:gid,mid:+b.dataset.md})}catch(e){toast('Prøv igjen.')}open=0;load()});
+  v.querySelectorAll('[data-mr]').forEach(b=>b.onclick=async()=>{const m=by(b.dataset.mr);try{await rpc('trip_report',{mid:m.id,t,g:gid})}catch(e){toast('Ble ikke sendt. Prøv igjen.');return}store.set(hid,JSON.stringify(jget(hid).concat(m.id).slice(-300)));open=0;toast('Takk. Meldingen er rapportert til SOGNI og skjult for deg.');draw()});
+  v.querySelectorAll('[data-mm]').forEach(b=>b.onclick=()=>{store.set(mut,JSON.stringify([...new Set(jget(mut).concat(by(b.dataset.mm).name))]));open=0;toast('Du ser ikke lenger meldinger fra denne personen.');draw()});
+  if($('#um'))$('#um').onclick=()=>{store.set(mut,'[]');draw()};if($('#pu'))$('#pu').onclick=pushToggle;
+  f.onsubmit=async e=>{e.preventDefault();const i=$('#ct'),x=i.value.trim();if(!x)return;const n=name();if(!n)return;i.value='';open=0;
+    try{const id=await rpc('trip_post',{t,g:gid,who:n,msg:x});fetch('/api/notify',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({kind:'tmsg',id,ep})}).catch(()=>{})}
+    catch(er){const j=$('#ct');if(j&&!j.value)j.value=x;toast(/bad_words/.test(er.message)?'Meldingen bryter reglene for chat og ble ikke sendt.':/too_many/.test(er.message)?'For mange meldinger på kort tid. Vent litt.':'Ble ikke sendt. Prøv igjen.');return}load()}}
+// Lagre én endring i en liste. Henter ikke på nytt før alt som er på vei er lagret, så avkrysninger ikke blinker.
+async function put(a,k,id,arg,who){busy++;let ok=true;try{await rpc('trip_list_do',{t,who:who||store.get('sogni_tur_navn'),act:a,lst:k,lid:id||'',arg:arg||'',g:gid})}catch(e){ok=false;toast(/full/.test(e.message)?'Listen er full.':'Ble ikke lagret. Prøv igjen.')}busy--;if(!busy)await load();return ok}
+async function load(){try{const n=await rpc('trip_view',{t,g:gid});if(busy)return;R=n}catch(e){if(R){toast('Får ikke kontakt. Sjekk nettet.');return}v.innerHTML='<h2>Fant ikke turen</h2><p class="muted">Fikk ikke kontakt. Prøv igjen om litt.</p>';return}
   if(!R){v.innerHTML='<h2>Fant ikke turen</h2><p class="muted">Lenken er slettet eller ikke riktig.</p>';return}draw()}
-function draw(){const me=store.get('sogni_tur_navn'),mine=(R.guests||{})[me]||'',when=R.from?(R.to&&R.to!==R.from?ld(R.from)+' – '+ld(R.to):ld(R.from)):(R.when||'');
+function draw(){const keep=FIELDS.map(i=>[i,$('#'+i)&&$('#'+i).value]),foc=document.activeElement&&document.activeElement.id;const me=store.get('sogni_tur_navn'),mine=(R.guests||{})[me]||'',when=R.from?(R.to&&R.to!==R.from?ld(R.from)+' – '+ld(R.to):ld(R.from)):(R.when||'');
   const ppl=(R.family||[]).map(f=>[f.name,f.v]).concat(Object.entries(R.guests||{}));
   v.innerHTML=`<div class="eyebrow">SOGNI · tur${when?' · '+esc(when):''}</div><h2 style="margin:4px 0 0">🏔️ ${esc(R.text)}</h2>
-  ${R.place?`<p style="margin:6px 0 0">📍 ${esc(R.place)}</p>`:''}${okUrl(R.url)?`<a class="btn line block" style="margin-top:10px" href="${esc(R.url)}" target="_blank" rel="noopener noreferrer">🔗 Åpne ${esc(host(R.url))}</a>`:''}
+  ${R.place?`<p style="margin:6px 0 0">📍 ${esc(R.place)}</p>`:''}
+  <div class="field" style="margin:14px 0 12px"><label for="nm">Ditt navn</label><input class="input" id="nm" maxlength="30" value="${esc(me)}" placeholder="F.eks. Kari"></div>
+  <div class="seg tseg">${SEG.map(([k,x])=>`<button data-s="${k}" aria-pressed="${k===seg}">${x}${k==='chat'&&nNew()?`<i>${nNew()}</i>`:''}</button>`).join('')}</div>
+  ${seg==='turen'?`${okUrl(R.url)?`<a class="btn line block" href="${esc(R.url)}" target="_blank" rel="noopener noreferrer">🔗 Åpne ${esc(host(R.url))}</a>`:''}
   ${R.note?`<p class="small" style="white-space:pre-wrap">${esc(R.note)}</p>`:''}
-  <div class="field" style="margin:16px 0 10px"><label for="nm">Ditt navn</label><input class="input" id="nm" maxlength="30" value="${esc(me)}" placeholder="F.eks. Kari"></div>
-  <div class="lab"><span>Blir du med?</span></div><div class="row" style="gap:6px;flex-wrap:wrap">${Object.entries(G).map(([k,x])=>`<button class="btn sm${mine===k?'':' line'}" data-g="${k}">${x[0]} ${x[1]}</button>`).join('')}</div>
-  ${ppl.length?`<div class="card" style="padding:4px 14px;margin-top:12px"><div class="list">${ppl.map(([n,x])=>`<div class="item"><div class="txt"><div class="main">${esc(n)}</div><div class="meta">${G[x]?G[x][1]:''}</div></div><span class="tgo">${G[x]?G[x][0]:'–'}</span></div>`).join('')}</div></div>`:''}
-  <div class="lab" style="margin-top:16px"><span>Ting vi vil oppleve</span></div>
-  ${(R.ideas||[]).length?`<div class="card" style="padding:4px 14px"><div class="list">${R.ideas.map(i=>`<div class="item"><div class="txt"><div class="main"${i.done?' style="text-decoration:line-through;opacity:.6"':''}>${esc(i.text)}</div><div class="meta">${okUrl(i.url)?`<a href="${esc(i.url)}" target="_blank" rel="noopener noreferrer">🔗 ${esc(host(i.url))}</a>`:''}${i.byName?' '+esc(i.byName):''}</div></div></div>`).join('')}</div></div>`:'<p class="muted small">Ingenting ennå. Legg til en restaurant, en utsikt eller noe dere må gjøre.</p>'}
-  <form id="idf" class="stack" style="margin-top:10px;gap:8px"><input class="input" id="it" maxlength="80" placeholder="Legg til noe å oppleve"><input class="input" id="iu" maxlength="400" inputmode="url" placeholder="Lenke (valgfritt)"><button class="btn">Legg til</button></form>
-  <p class="muted small" style="margin-top:28px">Laget med SOGNI familieplanlegger</p>`;
+  <div class="lab" style="margin-top:10px"><span>Blir du med?</span></div><div class="row" style="gap:6px;flex-wrap:wrap">${Object.entries(G).map(([k,x])=>`<button class="btn sm${mine===k?'':' line'}" data-g="${k}">${x[0]} ${x[1]}</button>`).join('')}</div>
+  ${ppl.length?`<div class="card" style="padding:4px 14px;margin-top:12px"><div class="list">${ppl.map(([n,x])=>`<div class="item"><div class="txt"><div class="main">${esc(n)}</div><div class="meta">${G[x]?G[x][1]:''}</div></div><span class="tgo">${G[x]?G[x][0]:'–'}</span></div>`).join('')}</div></div>`:''}`
+  :seg==='gjore'?`<div class="lab" style="margin-top:4px"><span>Ting vi vil gjøre</span></div>
+  ${(R.ideas||[]).length?`<div class="card" style="padding:4px 14px"><div class="list">${R.ideas.map(i=>`<div class="item"><div class="txt"><div class="main"${i.done?' style="text-decoration:line-through;opacity:.6"':''}>${esc(i.text)}</div><div class="meta">${okUrl(i.url)?`<a href="${esc(i.url)}" target="_blank" rel="noopener noreferrer">🔗 ${esc(host(i.url))}</a>`:''}${i.byName?' '+esc(i.byName):''}</div></div></div>`).join('')}</div></div>`:'<p class="muted small">Ingenting ennå. Legg til en skitur, et badested eller noe annet dere vil gjøre.</p>'}
+  <form id="idf" class="stack" style="margin-top:10px;gap:8px"><input class="input" id="it" maxlength="80" placeholder="Legg til noe å gjøre"><input class="input" id="iu" maxlength="400" inputmode="url" placeholder="Lenke (valgfritt)"><button class="btn">Legg til</button></form>`
+  :seg==='chat'?chat():R[seg]?list(L.find(x=>x[0]===seg)):'<p class="muted small">Listen er ikke slått på ennå.</p>'}
+  <p class="muted small" style="margin-top:28px">Laget med SOGNI familieplanlegger · <a href="/personvern.html">Personvern</a></p>`;
+  keep.forEach(([i,x])=>{const e=$('#'+i);if(e&&x)e.value=x;if(e&&foc===i)e.focus({preventScroll:true})});
   const name=()=>{const n=$('#nm').value.trim();if(!n){toast('Skriv navnet ditt først.');$('#nm').focus();return ''}store.set('sogni_tur_navn',n);return n};
   v.querySelectorAll('[data-g]').forEach(b=>b.onclick=async()=>{const n=name();if(!n)return;const a=b.dataset.g===((R.guests||{})[n])?'':b.dataset.g;
-    try{await rpc('trip_do',{t,act:'svar',who:n,arg:a,url:''});toast(a?'Takk for svaret!':'Svaret er fjernet')}catch(e){toast('Ble ikke lagret. Prøv igjen.')}load()});
-  $('#idf').onsubmit=async e=>{e.preventDefault();const n=name();if(!n)return;const x=$('#it').value.trim();if(!x)return;let u=$('#iu').value.trim();if(u&&!/^https?:\/\//i.test(u))u='https://'+u;
-    try{await rpc('trip_do',{t,act:'ide',who:n,arg:x,url:okUrl(u)});toast('Lagt til')}catch(er){toast('Ble ikke lagret. Prøv igjen.')}load()}}
+    try{await rpc('trip_do',{t,act:'svar',who:n,arg:a,url:'',g:gid});toast(a?'Takk for svaret!':'Svaret er fjernet')}catch(e){toast('Ble ikke lagret. Prøv igjen.')}load()});
+  v.querySelectorAll('[data-c]').forEach(c=>c.onchange=()=>{const [k,id]=c.dataset.c.split('|');put('done',k,id,c.checked?'1':'0')});
+  v.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{const [k,id]=b.dataset.x.split('|');put('del',k,id)});
+  v.querySelectorAll('[data-f]').forEach(f=>f.onsubmit=async e=>{e.preventDefault();const k=f.dataset.f,i=$('#l-'+k),x=i.value.trim();if(!x)return;const n=name();if(!n)return;i.value='';if(!await put('add',k,'',x,n)){const j=$('#l-'+k);if(j&&!j.value)j.value=x}});
+  v.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{seg=b.dataset.s;open=0;draw()});bindChat(name);
+  if($('#idf'))$('#idf').onsubmit=async e=>{e.preventDefault();const n=name();if(!n)return;const x=$('#it').value.trim();if(!x)return;let u=$('#iu').value.trim();if(u&&!/^https?:\/\//i.test(u))u='https://'+u;
+    try{await rpc('trip_do',{t,act:'ide',who:n,arg:x,url:okUrl(u),g:gid});$('#it').value='';$('#iu').value='';toast('Lagt til')}catch(er){toast('Ble ikke lagret. Prøv igjen.')}load()}}
 if(!/^[a-f0-9]{24,64}$/.test(t)){v.innerHTML='<h2>Fant ikke turen</h2><p class="muted">Lenken er ikke riktig.</p>';return}
-load();setInterval(()=>{if(document.visibilityState==='visible'&&!['nm','it','iu'].includes(document.activeElement&&document.activeElement.id))load()},30000);
+if(new URLSearchParams(location.search).get('chat'))seg='chat';
+load();setInterval(()=>{if(document.visibilityState==='visible'&&!busy)load()},10000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!busy)load()});
 })();
 </script>
 </body>
