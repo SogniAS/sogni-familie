@@ -441,3 +441,17 @@ body.nightmode .toast{background:#2a0f0a;color:#c0634f}
 .hgrp .gi.two{font-size:21px;letter-spacing:-3px}
 
 .card.choice{gap:4px;padding:16px;cursor:pointer}.card.choice b{font-size:16px}.card.choice:active{transform:scale(.99)}
+/* Turer: egen firkant på forsiden, faner og chat */
+.tripc{gap:10px;margin:12px 0}
+.triph{display:flex;align-items:center;gap:8px;background:none;border:none;padding:0;text-align:left;font:inherit;color:inherit;width:100%}
+.triph .tx{flex:1;min-width:0}.triph b{display:block;color:var(--head);font-size:18px;overflow-wrap:anywhere}.triph small{color:var(--muted);font-size:14px}.triph .go{color:var(--soft);font-size:24px;line-height:1}
+.tripi{display:flex;flex-direction:column;gap:10px}.triph+.tripi,.tripi+.tripi{border-top:1px solid var(--line);padding-top:12px}.tripi .triph b{font-size:17px}
+.tripg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tripg button{display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:center;text-align:left;border:none;border-radius:14px;background:var(--accent-soft);padding:10px 12px;font:inherit;color:var(--head);min-width:0}
+.tripg span{grid-row:span 2;font-size:20px}.tripg b{font-size:14px}.tripg small{font-size:12px;color:var(--muted)}.tripg small.hot{color:var(--accent);font-weight:800}
+.tseg{margin-top:4px}.tseg button{font-size:13px;padding:9px 1px;position:relative}
+.tseg i{font-style:normal;font-size:11px;background:var(--accent);color:var(--on-accent);border-radius:999px;padding:0 5px;margin-left:3px}
+.tmsgs{display:flex;flex-direction:column;gap:8px;margin:4px 0 12px;max-height:52vh;overflow-y:auto}
+.tmsg{align-self:flex-start;text-align:left;font:inherit;color:inherit;padding:10px 12px;border-radius:14px;background:var(--surface);border:1px solid var(--line);max-width:86%;white-space:pre-wrap;overflow-wrap:anywhere}
+.tmsg.me{align-self:flex-end;background:var(--accent-soft)}
+.tmsg small{display:block;color:var(--muted);font-size:12px;margin-bottom:2px}
