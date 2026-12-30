@@ -16,9 +16,12 @@
 package no.sogni.familie;
 
 import android.content.pm.ActivityInfo;
+import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import androidx.browser.customtabs.CustomTabsCallback;
+import com.google.androidbrowserhelper.trusted.QualityEnforcer;
 
 
 
@@ -50,5 +53,26 @@ public class LauncherActivity
         
 
         return uri;
+    }
+
+    // Ber nettleseren holde kontakt med AppOpenService så lenge SOGNI vises.
+    @Override
+    public void startActivity(Intent i, Bundle options) {
+        if (i.hasExtra("android.support.customtabs.extra.SESSION")) {
+            i.putExtra("android.support.customtabs.extra.KEEP_ALIVE", new Intent(this, AppOpenService.class));
+        }
+        super.startActivity(i, options);
+    }
+
+    // Når brukeren går ut av appen, oppdateres kalenderen på hjemskjermen (hvis den er i bruk).
+    // DelegationService fanger opp det samme når Chrome er startet på nytt og ikke lenger kjenner oss.
+    @Override
+    protected CustomTabsCallback getCustomTabsCallback() {
+        return new QualityEnforcer() {
+            @Override
+            public void onNavigationEvent(int event, Bundle extras) {
+                if (event == TAB_HIDDEN) WidgetJob.schedule(getApplicationContext(), 1500);
+            }
+        };
     }
 }

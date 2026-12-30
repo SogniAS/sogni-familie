@@ -24,6 +24,8 @@
 
     
         <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+        <uses-permission android:name="android.permission.INTERNET"/>
+        <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     
 
     
@@ -187,6 +189,9 @@
                 <meta-data
                     android:name="android.support.customtabs.trusted.SMALL_ICON"
                     android:resource="@drawable/ic_notification_icon" />
+                <meta-data
+                    android:name="androidx.browser.trusted.USE_HIGH_PRI_NOTIFICATIONS"
+                    android:value="true" />
             
 
             <intent-filter>
@@ -197,11 +202,32 @@
 
         
             <activity android:name="com.google.androidbrowserhelper.trusted.NotificationPermissionRequestActivity" />
-        
+            <activity android:name=".VarselActivity" android:exported="false" android:excludeFromRecents="true" />
 
-        
-            
- 
-        
+        <!-- Kalenderen på hjemskjermen -->
+        <receiver android:name=".MonthWidget" android:label="@string/widget_maned_navn" android:exported="false">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_maned" />
+        </receiver>
+        <receiver android:name=".DayWidget" android:label="@string/widget_dag_navn" android:exported="false">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_dag" />
+        </receiver>
+        <!-- Åpen for nettleseren, som må kunne koble seg til. Tar ikke imot noe og gir ikke noe tilbake. -->
+        <service android:name=".AppOpenService" android:exported="true" />
+        <service android:name=".WidgetJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false" />
+        <activity android:name=".WidgetSetupActivity"
+            android:label="@string/launcherName"
+            android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="sogni-widget" android:host="koble" />
+            </intent-filter>
+        </activity>
     </application>
 </manifest>

@@ -63,7 +63,7 @@ function ago(t){const s=(Date.now()-t)/1000;if(s<60)return 'nå nettopp';if(s<36
 /* ---------- storage: Supabase (database + realtime) ---------- */
 let SB=null,USER=null,SAMPLE=null,IMGOK=false;const DB=true,UID=true;
 // Åpnet fra appen i Google Play (TWA) eller App Store? Da må betaling gå gjennom appbutikken.
-const IN_STORE_APP=(()=>{try{const sp=new URLSearchParams(location.search).get('kilde');if(sp==='android'||sp==='ios'||document.referrer.startsWith('android-app://'))localStorage.setItem('sogni-kilde',sp||'android');return !!localStorage.getItem('sogni-kilde')}catch(e){return false}})();
+const IN_STORE_APP=(()=>{try{const sp=new URLSearchParams(location.search).get('kilde');if(sp==='android'||sp==='ios'||document.referrer.startsWith('android-app://'))localStorage.setItem('sogni-kilde',sp||'android');const av=new URLSearchParams(location.search).get('app');if(/^\d{1,5}$/.test(av||''))localStorage.setItem('sogni-app',av);return !!localStorage.getItem('sogni-kilde')}catch(e){return false}})();
 const q=async p=>{const {data,error}=await p;if(error)throw error;return data};
 const RELOAD=new Set();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')RELOAD.forEach(f=>f())});
@@ -310,7 +310,7 @@ function deleteAccountSheet(){const owner=S.fam&&S.fam.owner===(USER&&USER.id);c
       const b=$('#delok');b.disabled=true;b.textContent='Sletter …';
       try{await q(SB.rpc('delete_my_account'));closeSheet();S.unsubs.forEach(u=>{try{u()}catch(e){}});S.unsubs=[];S.fam=null;try{await SB.auth.signOut({scope:'local'})}catch(e){}try{localStorage.clear()}catch(e){}welcome();toast('Kontoen din er slettet. Takk for at du brukte SOGNI.')}
       catch(e){b.disabled=false;b.textContent='Slett kontoen min';$('#delerr').hidden=false;$('#delerr').textContent='Klarte ikke å slette kontoen. Prøv igjen, eller skriv til post@sogni.no.'}}})}
-async function logout(){closeSheet();S.unsubs.forEach(u=>{try{u()}catch(e){}});S.unsubs=[];S.fam=null;try{await SB.auth.signOut()}catch(e){}welcome()}
+async function logout(){closeSheet();const w=S.fam&&myWidget();if(w)try{await Promise.race([Back.delItem(S.fid,w.id),new Promise(r=>setTimeout(r,3000))])}catch(e){}S.unsubs.forEach(u=>{try{u()}catch(e){}});S.unsubs=[];S.fam=null;try{await SB.auth.signOut()}catch(e){}welcome()}
 
 /* ---------- tabs ---------- */
 // Kalenderen husker visningen (dag/uke/måned/år), men åpner alltid på dagen i dag.
@@ -606,6 +606,7 @@ hjem:{
     else if(S.hub==='rutiner'||S.hub==='oppgaver'||S.hub==='barnapp'){S.bseg=S.hub;S.hub='barnas';paint();return}
     else if(S.hub==='barnas'){barnasPage(el,back)}
     else if(S.hub==='data'){dataPage(el,back)}
+    else if(S.hub==='widget'){widgetPage(el,back)}
     else if(S.hub==='aarshjul'){S.hub=null;S.listSeg='pakk';setTab('lister');return}
     else if(S.hub==='varsler'){pushPage(el,back)}
     else if(S.hub==='turnus'){jobPage(el,back)}
@@ -824,11 +825,11 @@ function bindTip(el){el.querySelectorAll('[data-tipy]').forEach(b=>b.onclick=asy
 /* ---------- Hjem: samlet i grupper (Barna, Kalender og skole, Hverdagen, Familien, Innstillinger) ---------- */
 const HGROUPS=[
   {k:'barna',name:'Barna',ic:'👧👦',desc:'Baby, rutiner, ukepenger, lekser, to hjem og barnas app',items:['baby','barnas','lekser','utstyr','tohjem']},
-  {k:'kalender',name:'Kalender og skole',ic:'📅',desc:'Skoleruta, Spond, bursdager, kjøreliste, jobb og reiser',items:['skole','kalendere','bursdager','kjoring','turnus']},
+  {k:'kalender',name:'Kalender og skole',ic:'📅',desc:'Skoleruta, Spond, bursdager, kjøreliste, jobb og reiser',items:['widget','skole','kalendere','bursdager','kjoring','turnus']},
   {k:'hverdag',name:'Hverdagen',ic:'🧾',desc:'Frister, husk-datoer og ønskelister',items:['frister','onsker']},
   {k:'familien',name:'Familien',ic:'👨‍👩‍👧',desc:'Hvem som er med og familiekort',items:['familie','info']},
   {k:'innst',name:'Innstillinger',ic:'⚙️',desc:'Endre det dere har lagt inn, varsler og abonnement',items:['endre','varsler','abonnement','data']}];
-const hubOn=k=>['familie','varsler','abonnement','endre','data'].includes(k)||(k==='barnas'?BSEG.some(([x])=>featOn(x)):k==='frister'?featOn(k)||items('note').some(x=>x.kind==='info'&&(x.dates||[]).length):featOn(k));
+const hubOn=k=>k==='widget'?widgetOk():['familie','varsler','abonnement','endre','data'].includes(k)||(k==='barnas'?BSEG.some(([x])=>featOn(x)):k==='frister'?featOn(k)||items('note').some(x=>x.kind==='info'&&(x.dates||[]).length):featOn(k));
 /* Avtalene ut i mobilkalenderen: privat notat 'calfeed-<mid>' {token}. Serveren lager kalenderen på /api/kalender?t=token */
 const calFeed=()=>findItem('calfeed-'+S.mid);
 const calUrl=t=>location.origin+'/api/kalender?t='+t;
@@ -842,6 +843,22 @@ function bindCalFeed(){const make=async(old)=>{const b=crypto.getRandomValues(ne
     try{await saveItem('calfeed-'+S.mid,{type:'note',kind:'calfeed',text:'Kalenderlenke',who:S.mid,token:t,private:true,owner:S.mid,by:S.mid,at:Date.now()});toast(old?'Ny lenke er laget. Den gamle virker ikke lenger.':'Lenken er klar');paint()}catch(e){toast('Ble ikke lagret. Prøv igjen.')}};
   {const m=$('#cfmake');if(m)m.onclick=()=>make(false)}{const n=$('#cfnew');if(n)n.onclick=()=>make(true)}
   {const c=$('#cfcp');if(c)c.onclick=async()=>{const u=calUrl(calFeed().token);try{await navigator.clipboard.writeText(u);toast('Lenken er kopiert')}catch(e){sheet(`<h2>Kopier lenken</h2><input class="input" readonly value="${esc(u)}" onfocus="this.select()">`)}}}}
+/* Kalenderen på hjemskjermen (Android-appen fra versjon 6): privat notat 'widget-<enhet>' {token, priv}. Android-appen henter dataene fra /api/widget. */
+const widgetOk=()=>{try{return /Android/.test(navigator.userAgent)&&localStorage.getItem('sogni-kilde')==='android'&&+localStorage.getItem('sogni-app')>=6}catch(e){return false}};
+const widgetId=()=>pushId().replace('push-','widget-');
+const myWidget=()=>findItem(widgetId());
+const widgetLink=t=>`intent://koble?t=${t}#Intent;scheme=sogni-widget;package=no.sogni.familie;S.browser_fallback_url=${encodeURIComponent(location.origin+'/?widget=feil')};end`;
+const newToken=()=>btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(24)))).replace(/\+/g,'-').replace(/\//g,'_');
+const saveWidget=(token,priv)=>saveItem(widgetId(),{type:'note',kind:'widget',text:'Kalender på hjemskjermen',private:true,owner:S.mid,mid:S.mid,by:S.mid,token,priv,at:Date.now()});
+function widgetPage(el,back){const x=myWidget();el.innerHTML=back+`<div class="sechead"><div><div class="eyebrow">Hjem</div><h2>Kalender på hjemskjermen</h2></div></div>
+  <div class="stack"><div class="box stack" style="gap:10px"><b>Se familiens dag uten å åpne appen</b><p class="small" style="margin:0">Du kan legge ut hele måneden, dagen i dag, eller begge. Vil du bare bruke appen, trenger du ikke gjøre noe her.</p>
+  ${x?`<a class="btn block" id="wgo" href="${esc(widgetLink(x.token))}">Legg ut kalenderen</a>`:'<button class="btn block" id="wmake">Slå på kalender på hjemskjermen</button>'}</div>
+  ${x?`<label class="box row between" style="gap:12px;align-items:center"><span><b>Vis mine private avtaler</b><br><small class="muted">Husk at andre som ser telefonen din, også kan se dem</small></span><input type="checkbox" id="wpriv" ${x.priv?'checked':''} style="width:24px;height:24px;accent-color:var(--accent)"></label>
+  <button class="btn line block" id="woff">Slå av</button><p class="muted small" style="margin:0">Kalenderen oppdaterer seg når du lukker appen, og ellers omtrent hver halvtime når telefonen har nett. For å flytte den eller gjøre den større, holder du fingeren på den.</p>`:''}</div>`;
+  const run=async(b,f)=>{b.disabled=true;try{await f();return true}catch(e){toast('Ble ikke lagret. Prøv igjen.');b.disabled=false;return false}};
+  {const b=$('#wmake');if(b)b.onclick=()=>run(b,async()=>{await saveWidget(newToken(),false);toast('Slått på. Trykk «Legg ut kalenderen».')})}
+  {const b=$('#wpriv');if(b)b.onchange=()=>run(b,()=>saveWidget(x.token,b.checked)).then(ok=>{if(!ok)b.checked=!b.checked})}
+  {const b=$('#woff');if(b)b.onclick=()=>run(b,async()=>{await removeItem(x.id);toast('Slått av. Hold fingeren på kalenderen for å fjerne den fra hjemskjermen.')})}}
 // Last ned familiens data (GDPR: rett til innsyn og dataportabilitet)
 function dataPage(el,back){el.innerHTML=back+`<div class="sechead"><div><div class="eyebrow">Innstillinger</div><h2>Last ned familiens data</h2></div></div>
   <div class="box stack" style="gap:10px"><p class="small" style="margin:0">Her får du alt familien har lagt inn i appen som én fil: personer, avtaler, middager, lister, familiekort, baby og alt det andre. Det du har markert som privat, er med for deg, men ikke det andre har markert som privat.</p>
@@ -870,6 +887,7 @@ function hubInfo(k){const c=schoolCfg(),kd=c&&SR[c.kommune],n=S.fam.members.leng
     tohjem:['home2','To hjem',homesAll().length?homesAll().map(x=>`${esc(mname(x.who))} hos ${esc(homeOf(x,ymd(new Date())).at)}`).join(' · '):'Hvilken uke barna bor hvor'],
     barnapp:['phone','Barnas app','En enkel app på barnas mobil. Dere velger hva de ser'],
     skole:['bag','Skoleruta',kd?esc(kd.name)+' · ferier og fridager':'Velg kommune, så vises skolefri i kalenderen'],
+    widget:['phone','Kalender på hjemskjermen',myWidget()?'Slått på for denne telefonen':'Se måneden eller dagen uten å åpne appen'],
     kalendere:['link','Spond og mobilkalenderen',S.feeds.length?`${S.feeds.length} koblet til · oppdateres av seg selv`:'Hent fra Spond, og se avtalene i mobilkalenderen'],
     bursdager:['cake','Bursdager og invitasjoner',(()=>{const l=bdays().map(x=>[x,nextBday(x)]).sort((a,b)=>a[1].days-b[1].days);return l.length?`Neste: ${esc(l[0][0].text)} ${daysTxt(l[0][1].days)}`:'Bursdager å huske, og invitasjoner med svarfrist'})()],
     kjoring:['car','Kjøreliste','Del kjøringen med andre familier'],
@@ -897,7 +915,7 @@ function groupSum(g){const k=ymd(new Date()),out=[];
   if(g.k==='hverdag'){const r=remindDates().length;if(r)out.push(`📌 ${r} ${r===1?'dato':'datoer'} å huske`)}
   return out.slice(0,3)}
 // Liten tekst under hver gruppe: hva som ligger inni (bare det dere har slått på)
-const GSHORT={baby:'Baby',rutiner:'Rutiner',oppgaver:'Ukepenger',lekser:'Lekser',utstyr:'Utstyr',barnas:'Oppgaver',tohjem:'To hjem',barnapp:'Barnas app',skole:'Skoleruta',kalendere:'Spond',bursdager:'Bursdager',kjoring:'Kjøreliste',turnus:'Jobb',frister:'Frister',onsker:'Ønskelister',familie:'Hvem er med',info:'Familiekort',turer:'Turer'};
+const GSHORT={widget:'Hjemskjermen',baby:'Baby',rutiner:'Rutiner',oppgaver:'Ukepenger',lekser:'Lekser',utstyr:'Utstyr',barnas:'Oppgaver',tohjem:'To hjem',barnapp:'Barnas app',skole:'Skoleruta',kalendere:'Spond',bursdager:'Bursdager',kjoring:'Kjøreliste',turnus:'Jobb',frister:'Frister',onsker:'Ønskelister',familie:'Hvem er med',info:'Familiekort',turer:'Turer'};
 const grpInside=g=>{const l=g.items.filter(hubOn).map(k=>GSHORT[k]||k).map((t,i)=>i&&t!=='Spond'?t.toLowerCase():t);return l.length>1?l.slice(0,-1).join(', ')+' og '+l[l.length-1]:l.join('')};
 function hjemGroups(el){const gk=S.hub&&S.hub.slice(2),g=HGROUPS.find(x=>x.k===gk);
   const card=k=>{const i=hubInfo(k);return `<button class="card hub" data-hub="${k}"><span class="hi">${HI[i[0]]}</span><span class="tx"><b>${i[1]}</b><small>${i[2]}</small></span><span class="go" aria-hidden="true">›</span></button>`};
@@ -1642,6 +1660,12 @@ window.addEventListener('unhandledrejection',e=>stuck((e.reason&&e.reason.messag
   let res;try{res=await Promise.race([SB.auth.getSession(),new Promise(r=>setTimeout(()=>r('slow'),10000))])}catch(e){res={}}
   if(res==='slow'){stuck('slow');return}
   const data=res&&res.data;
+  // Fra kalenderen på hjemskjermen: ?widget=1 (oppsett), ?kal=mnd (måneden), ?kal=dag&ny=1 (ny avtale)
+  try{const sp=new URLSearchParams(location.search),w=sp.get('widget'),kal=sp.get('kal');
+    if(w){S.tab='hjem';S.hub=widgetOk()?'widget':null;if(w==='feil')setTimeout(()=>toast('Oppdater SOGNI i Google Play for å bruke kalenderen på hjemskjermen.'),2500)}
+    else if(kal==='mnd'){S.tab='uke';S.cal='mnd'}
+    if(sp.get('ny')){let n=0;const t=setInterval(()=>{if(S.fam&&S.loaded.items&&!$('#app').hidden){clearInterval(t);if(!S.wizard)eventSheet()}else if(++n>60)clearInterval(t)},250)}
+    if(w||kal||sp.get('ny'))history.replaceState(null,'','/')}catch(e){}
   try{const u=new URLSearchParams(location.search).get('uke');if(/^\d{4}-\d\d-\d\d$/.test(u||'')){S.tab='uke';S.cal='uke';S.week=weekOffsetOf(u);S.selDay=u;history.replaceState(null,'','/')}if(new URLSearchParams(location.search).get('varsler')){S.tab='hjem';S.hub='varsler';history.replaceState(null,'','/')}if(new URLSearchParams(location.search).get('utstyr')){S.tab='idag';history.replaceState(null,'','/')}const bn=new URLSearchParams(location.search).get('barn');if(/^[\w-]{1,64}$/.test(bn||'')){S.tab='hjem';S.hub='tohjem';S.hchild=bn;history.replaceState(null,'','/')}const tn=new URLSearchParams(location.search).get('tur');if(/^[\w-]{1,64}$/.test(tn||'')){S.tab='hjem';S.hub='turer';S.tur=tn;S.tseg='chat';history.replaceState(null,'','/')}}catch(e){}
   if(data&&data.session)await loginOnce();else welcome();
 })();
