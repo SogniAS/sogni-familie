@@ -16,7 +16,7 @@ export function knapper() {
     return { t: a('text') || a('content-desc'), x: (+b[0] + +b[2]) >> 1, y: (+b[1] + +b[3]) >> 1 }; });
 }
 export async function trykk(re, sek = 20, rull) {
-  const k = await vent(() => { const h = knapper().find(n => re.test(n.t)); if (!h && rull) prøv(() => sveip(0.46, 0.67, 0.46, 0.29)); return h; }, sek);
+  const k = await vent(() => { const h = knapper().find(n => re.test(n.t) && (!rull || n.y < 0.9 * H)); /* helt nederst treffer trykket Androids egen sveipelinje */ if (!h && rull) prøv(() => sveip(0.46, 0.67, 0.46, 0.29)); return h; }, sek);
   if (k) adb('shell', 'input', 'tap', String(k.x), String(k.y)); else console.log('Fant ikke', String(re), 'blant', knapper().map(n => n.t).filter(Boolean).join(' | ').slice(0, 600));
   return !!k;
 }

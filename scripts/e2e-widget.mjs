@@ -34,11 +34,11 @@ try {
   if (existsSync('android/test-nokkel.p12')) { await sleep(8000); prøv(() => adb('shell', 'am', 'kill', 'com.android.chrome')); await sleep(2000); console.log('Chrome i gang før åpning:', prøv(() => adb('shell', 'pidof', 'com.android.chrome')).trim() || 'nei'); }
   start(); await sleep(12000); await koble(); await jsVent(`!!(S.fam&&S.loaded.items)`, 40);
   await js(`saveItem('e2e-w4',{type:'event',text:'Nyavtale',date:ymd(new Date()),time:'12:00',who:'alle',by:S.mid,at:Date.now()}).then(()=>1)`); await hjem();
-  const t0 = Date.now(); sjekk(await vent(() => fil('widget-data').includes('Nyavtale'), 90), `oppdatert av seg selv etter at appen ble lukket (${Math.round((Date.now() - t0) / 1000)} s)`);
+  const t0 = Date.now(); const kom = sjekk(await vent(() => fil('widget-data').includes('Nyavtale'), 90), `oppdatert av seg selv etter at appen ble lukket (${Math.round((Date.now() - t0) / 1000)} s)`);
   // Vanlig tilfelle: åpne igjen med en gang, og lukk
   start(); await sleep(6000); await koble(); await jsVent(`!!(S.fam&&S.loaded.items)`, 40);
   await js(`removeItem('e2e-w4').then(()=>1)`); await hjem();
-  sjekk(await vent(() => { const d = fil('widget-data'); return d.includes('"days"') && !d.includes('Nyavtale'); }, 90), 'oppdatert igjen neste gang appen ble lukket');
+  if (kom) sjekk(await vent(() => { const d = fil('widget-data'); return d.includes('"days"') && !d.includes('Nyavtale'); }, 90), 'oppdatert igjen neste gang appen ble lukket');
 
   // Trykk på widgeten åpner appen
   let åpnet = false; for (let i = 0; i < 3 && !åpnet; i++) { åpnet = await trykk(/^SOGNI-kalender\. I dag/, 4); if (!åpnet) { sveip(0.83, 0.42, 0.09, 0.42); await sleep(2000); } }
