@@ -130,7 +130,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 function banner(text){$('#banner').hidden=!text;$('#bannerText').textContent=text||''}
 
 /* ---------- login ---------- */
-function logoBlock(){return `<div class="stack" style="gap:6px;margin-bottom:28px"><div class="logo">SOGNI</div><div class="tagline">dream it, plan it, live it</div><div class="eyebrow" style="margin-top:14px">Familieplanlegger</div></div>`}
+function logoBlock(){return `<div class="cover"><div class="logo">SOGNI</div><div class="tagline">dream it, plan it, live it</div><div class="eyebrow">Familieplanlegger</div></div>`}
 function showAuth(html){$('#app').hidden=true;const a=$('#auth');a.hidden=false;a.innerHTML=`<div class="auth">${logoBlock()}${html}</div>`;return a}
 // Invitasjonskoden huskes en uke, så den ikke forsvinner om innloggingen åpner appen på nytt.
 const inviteCode=()=>{try{const u=(new URLSearchParams(location.search).get('kode')||'').toUpperCase().slice(0,6);if(u){localStorage.setItem('sogni_inv',JSON.stringify({c:u,t:Date.now()}));return u}
