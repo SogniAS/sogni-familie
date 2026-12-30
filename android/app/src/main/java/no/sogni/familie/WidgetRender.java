@@ -46,16 +46,16 @@ final class WidgetRender {
         this.w = w;
         this.h = h;
         fs = Math.max(1f, Math.min(1.25f, c.getResources().getConfiguration().fontScale));
-        bg = Color.parseColor(dark ? "#211b17" : "#f8f5f0");
-        surface = Color.parseColor(dark ? "#2a231e" : "#fcfaf6");
-        line = Color.parseColor(dark ? "#473b32" : "#e3d9cf");
-        ink = Color.parseColor(dark ? "#ece2d7" : "#4a3c33");
-        head = Color.parseColor(dark ? "#e2cfbd" : "#7e6a5a");
-        muted = Color.parseColor(dark ? "#b9a593" : "#8a7666");
-        rose = Color.parseColor(dark ? "#dc9d94" : "#b7766e");
-        accent = Color.parseColor(dark ? "#c99aa0" : "#4c1f23");
-        onAccent = Color.parseColor(dark ? "#2a1214" : "#ffffff");
-        card = Color.parseColor(dark ? "#4c1f23" : "#4c1f23");
+        bg = Color.parseColor(dark ? "#1e1411" : "#fdfaf6");
+        surface = Color.parseColor(dark ? "#291c18" : "#ffffff");
+        line = Color.parseColor(dark ? "#4d3a32" : "#e8ddd3");
+        ink = Color.parseColor(dark ? "#f3eae2" : "#34211b");
+        head = Color.parseColor(dark ? "#c6d5e4" : "#682638");
+        muted = Color.parseColor(dark ? "#bda99f" : "#775f55");
+        rose = Color.parseColor(dark ? "#e79aa6" : "#b8435a");
+        accent = Color.parseColor(dark ? "#a4bcd4" : "#682638");
+        onAccent = Color.parseColor(dark ? "#34211b" : "#ffffff");
+        card = Color.parseColor("#682638");
         bmp = Bitmap.createBitmap(Math.max(1, Math.round(w * px)), Math.max(1, Math.round(h * px)), Bitmap.Config.ARGB_8888);
         cv = new Canvas(bmp);
         cv.scale(px, px);
@@ -255,7 +255,7 @@ final class WidgetRender {
         }
         if (dh > 0 && y + dh <= bottom + 1) {
             box(x, y, r, y + dh, 13, card);
-            small("Middag i dag", x + 14, y + 20 * fs, Color.parseColor("#e6d5d2"));
+            small("Middag i dag", x + 14, y + 20 * fs, Color.parseColor("#a4bcd4"));
             text(din, x + 14, y + 46 * fs, 24 * fs, display, Color.WHITE, Paint.Align.LEFT, r - x - 28, true);
             y += dh + 8;
         }

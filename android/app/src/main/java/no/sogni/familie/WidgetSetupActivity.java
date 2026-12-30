@@ -39,7 +39,7 @@ public class WidgetSetupActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(20), dp(24), dp(20), dp(24));
         ScrollView sv = new ScrollView(this);
-        sv.setBackgroundColor(Color.parseColor(dark ? "#211b17" : "#f8f5f0"));
+        sv.setBackgroundColor(Color.parseColor(dark ? "#1e1411" : "#fdfaf6"));
         sv.addView(root);
         sv.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
             @Override public WindowInsets onApplyWindowInsets(View v, WindowInsets i) {
@@ -52,15 +52,15 @@ public class WidgetSetupActivity extends Activity {
             sv.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         }
 
-        label("Kalender på hjemskjermen", 30, "#7e6a5a", "#e2cfbd", Typeface.createFromAsset(getAssets(), "fonts/CormorantGaramond-SemiBold.ttf"));
+        label("Kalender på hjemskjermen", 30, "#682638", "#c6d5e4", Typeface.createFromAsset(getAssets(), "fonts/CormorantGaramond-SemiBold.ttf"));
         if (WidgetBase.any(this)) {
-            label("Du har allerede SOGNI på hjemskjermen.", 16, "#5c4d43", "#ece2d7", null);
+            label("Du har allerede SOGNI på hjemskjermen.", 16, "#34211b", "#f3eae2", null);
             button("Koble den til familiens kalender", new Runnable() {
                 @Override public void run() { save(); done("Kalenderen er koblet til"); }
             });
-            label("Eller legg ut en til:", 16, "#5c4d43", "#ece2d7", null);
+            label("Eller legg ut en til:", 16, "#34211b", "#f3eae2", null);
         } else {
-            label("Velg hva du vil se. Du kan legge ut begge.", 16, "#5c4d43", "#ece2d7", null);
+            label("Velg hva du vil se. Du kan legge ut begge.", 16, "#34211b", "#f3eae2", null);
         }
         choice("Måneden", R.drawable.widget_maned, MonthWidget.class);
         choice("Dagen i dag", R.drawable.widget_dag, DayWidget.class);
@@ -90,9 +90,9 @@ public class WidgetSetupActivity extends Activity {
         b.setText(s);
         b.setAllCaps(false);
         b.setTextSize(16);
-        b.setTextColor(Color.parseColor(dark ? "#2a1214" : "#ffffff"));
+        b.setTextColor(Color.parseColor(dark ? "#34211b" : "#ffffff"));
         GradientDrawable g = new GradientDrawable();
-        g.setColor(Color.parseColor(dark ? "#c99aa0" : "#4c1f23"));
+        g.setColor(Color.parseColor(dark ? "#a4bcd4" : "#682638"));
         g.setCornerRadius(dp(14));
         b.setBackground(g);
         b.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { r.run(); } });

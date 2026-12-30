@@ -169,7 +169,7 @@ textarea.input{resize:vertical;min-height:90px;line-height:1.4}
 /* auth */
 .auth{min-height:100%;display:flex;flex-direction:column;justify-content:center;padding-block:32px}
 .cover{background:var(--hero);color:var(--blue);border-radius:22px;padding:38px 16px 32px;text-align:center;margin-bottom:26px;display:flex;flex-direction:column;gap:8px}
-.logo{font-family:var(--display);font-size:clamp(44px,15vw,60px);letter-spacing:.14em;margin-right:-.14em;font-weight:600;line-height:1}
+.logo{display:block;width:min(78%,290px);height:auto;margin:0 auto 4px}
 .tagline{font-family:var(--display);font-style:italic;font-size:20px}
 .cover .eyebrow{color:var(--on-hero);margin-top:12px}
 .memberpick{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:1px solid var(--line);background:var(--surface);border-radius:12px;text-align:left}

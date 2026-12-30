@@ -26,13 +26,13 @@ def twaManifest = [
     launchUrl: '/?kilde=android', // The start path for the TWA. Must be relative to the domain.
     name: 'SOGNI Familieplanlegger', // The application name.
     launcherName: 'SOGNI', // The name shown on the Android Launcher.
-    themeColor: '#F8F5F0', // The color used for the status bar.
-    themeColorDark: '#1F1A17', // The color used for the dark status bar.
-    navigationColor: '#F8F5F0', // The color used for the navigation bar.
-    navigationColorDark: '#1F1A17', // The color used for the dark navbar.
-    navigationDividerColor: '#F8F5F0', // The navbar divider color.
-    navigationDividerColorDark: '#1F1A17', // The dark navbar divider color.
-    backgroundColor: '#F8F5F0', // The color used for the splash screen background.
+    themeColor: '#FDFAF6', // The color used for the status bar.
+    themeColorDark: '#1E1411', // The color used for the dark status bar.
+    navigationColor: '#FDFAF6', // The color used for the navigation bar.
+    navigationColorDark: '#1E1411', // The color used for the dark navbar.
+    navigationDividerColor: '#FDFAF6', // The navbar divider color.
+    navigationDividerColorDark: '#1E1411', // The dark navbar divider color.
+    backgroundColor: '#682638', // The color used for the splash screen background.
     enableNotifications: true, // Set to true to enable notification delegation.
     // Every shortcut must include the following fields:
     // - name: String that will show up in the shortcut.
@@ -59,8 +59,8 @@ android {
         applicationId "no.sogni.familie"
         minSdkVersion 24
         targetSdkVersion 36
-        versionCode 6
-        versionName "1.0.5"
+        versionCode 7
+        versionName "1.0.6"
 
         // The name for the application
         resValue "string", "appName", twaManifest.name

@@ -7,7 +7,7 @@ export const onRequestGet = ({ request }) => {
   const m = kid
     ? { id: '/meg/' + k.slice(0, 8), name: 'Min SOGNI', short_name: 'Min SOGNI', start_url: '/meg.html?k=' + k }
     : { id: '/barn/' + t.slice(0, 8), name: 'SOGNI · barnets plan', short_name: 'Barnets plan', start_url: '/barn.html?t=' + t };
-  Object.assign(m, { lang: 'nb', scope: '/', display: 'standalone', background_color: '#fdfaf6', theme_color: '#fdfaf6',
+  Object.assign(m, { lang: 'nb', scope: '/', display: 'standalone', background_color: '#682638', theme_color: '#fdfaf6',
     icons: [{ src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' }, { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' }] });
   return new Response(JSON.stringify(m), { headers: { 'content-type': 'application/manifest+json', 'cache-control': 'no-store' } });
 };
