@@ -22,3 +22,21 @@ jobs:
       - name: Bygg for simulator
         working-directory: ios-app/ios/App
         run: xcodebuild -project App.xcodeproj -scheme App -sdk iphonesimulator -configuration Release -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -30
+      - name: Start appen i simulator og sjekk at den ikke krasjer
+        working-directory: ios-app/ios/App
+        run: |
+          APP=build/Build/Products/Release-iphonesimulator/App.app
+          ls -la "$APP" | head -5
+          DEV=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];l=[x for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')];print(l[-1]['udid'])")
+          echo "Simulator: $DEV"; xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b
+          xcrun simctl install "$DEV" "$APP"
+          xcrun simctl launch "$DEV" no.sogni.familie
+          sleep 25
+          xcrun simctl spawn "$DEV" launchctl list | grep -i sogni || echo "APPEN KJØRER IKKE"
+          xcrun simctl io "$DEV" screenshot /tmp/skjerm.png
+          sips -Z 320 /tmp/skjerm.png --out /tmp/liten.png >/dev/null; echo "BILDE_START"; base64 -i /tmp/liten.png; echo "BILDE_SLUTT"
+          echo "===== Krasjrapporter ====="
+          find ~/Library/Logs/DiagnosticReports -name "App*" -newer "$APP" -exec head -120 {} \; 2>/dev/null || true
+          echo "===== Logg ====="
+          xcrun simctl spawn "$DEV" log show --last 2m --predicate 'process == "App"' --style compact 2>/dev/null | tail -80
+          xcrun simctl spawn "$DEV" launchctl list | grep -qi sogni
