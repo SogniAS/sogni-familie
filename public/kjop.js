@@ -98,7 +98,7 @@ const KJOP=(()=>{
   function wallOff(){const w=document.getElementById('wall');if(w)w.remove()}
   function wallOn(){let w=document.getElementById('wall');if(!w){w=document.createElement('div');w.id='wall';w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');document.body.appendChild(w)}
     const n=size(),t=tierFor(n),pm=prods&&prods[t.m],pa=prods&&prods[t.a],fam=S.fam&&S.fam.name||'Familien';
-    w.innerHTML=`<div class="wallin"><div class="walllogo">SOGNI</div><h1>Prøvemåneden er over</h1>
+    w.innerHTML=`<div class="wallin"><div class="walllogo">${LOGO}</div><h1>Prøvemåneden er over</h1>
       <p class="walllead">${esc(fam)} har brukt SOGNI i ${TRIAL_DAYS} dager. Alt dere har lagt inn er trygt lagret og venter på dere.</p>
       <div class="wallplan"><div class="wallrow"><b>${esc(t.name)}</b><span class="walltag">Opptil ${t.max} personer</span></div>
         <div class="wallrow" style="margin-top:6px"><span class="wallprice">${pm?esc(pm.price):'…'}</span><span class="muted small">i måneden</span></div>
