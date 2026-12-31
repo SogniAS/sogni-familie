@@ -71,8 +71,8 @@ function live(table,filter,load,onChange){let alive=true;const run=()=>alive&&lo
   const ch=SB.channel(table+'-'+uid()).on('postgres_changes',{event:'*',schema:'public',table,filter},p=>alive&&onChange(p)).subscribe(st=>{if(st==='SUBSCRIBED')run()});
   RELOAD.add(run);run();return()=>{alive=false;RELOAD.delete(run);SB.removeChannel(ch)}}
 const Back={
-  watchFamily(f,cb,err){const load=async()=>{try{const [fam,mem]=await Promise.all([q(SB.from('families').select('id,name,code,owner_user').eq('id',f).maybeSingle()),q(SB.from('members').select('id,name,color,user_id').eq('family_id',f).order('created_at'))]);
-      cb(fam?{name:fam.name,code:fam.code,owner:fam.owner_user,members:mem}:null,{fromCache:false})}catch(e){err&&err(e)}};
+  watchFamily(f,cb,err){const load=async()=>{try{const [fam,mem]=await Promise.all([q(SB.from('families').select('id,name,code,owner_user,created_at').eq('id',f).maybeSingle()),q(SB.from('members').select('id,name,color,user_id').eq('family_id',f).order('created_at'))]);
+      cb(fam?{name:fam.name,code:fam.code,owner:fam.owner_user,created:fam.created_at,members:mem}:null,{fromCache:false})}catch(e){err&&err(e)}};
     const a=live('members','family_id=eq.'+f,load,load),b=live('families','id=eq.'+f,()=>{},load);return()=>{a();b()}},
   watchItems(f,cb,err){const map=new Map(),emit=()=>cb([...map.values()],{fromCache:false});
     const row=r=>Object.assign({},r.data,{id:r.id,private:r.private});
@@ -273,6 +273,7 @@ function enter(fid,mid){
     S.fam=fam;S.loaded.fam=true;
     if(!me()){onboarding();toast('Du er ikke lenger med i familien.');return}
     header();if(S.mounted!==S.tab)setTab(S.tab);else paint();
+    if(window.KJOP&&KJOP.gate)KJOP.gate();
   },fail));
   S.unsubs.push(Back.watchItems(fid,(arr,meta)=>{S.items=arr;setTimeout(checkReminders,1500);if(!meta.fromCache){S.loaded.items=true;clearTimeout(slow);banner('')}paint();if(S.wizard&&S.loaded.items&&S.fam){S.wizard=false;setTimeout(()=>wizard(1),400)}},fail));
   S.unsubs.push(Back.watchRecipes(fid,arr=>{S.fr=arr.sort((a,b)=>b.at-a.at);paint()},()=>{}));

@@ -14,12 +14,12 @@ const KJOP=(()=>{
   const size=()=>S.fam&&S.fam.members?S.fam.members.length:1;
   const tierFor=n=>TIERS.find(t=>n<=t.max)||TIERS[TIERS.length-1];
   const tierOf=pid=>TIERS.find(t=>t.m===pid||t.a===pid);
-  let prods=null,sub=undefined,synced=false;
+  let prods=null,sub=undefined,synced=false,subFid=null;
   const fmtDate=s=>{const d=new Date(s);return `${d.getDate()}. ${MONTHS[d.getMonth()]} ${d.getFullYear()}`};
   const isActive=r=>r&&['active','grace','billing'].includes(r.status)&&(!r.expires_at||new Date(r.expires_at)>new Date());
 
   async function loadProducts(){if(prods)return prods;try{const r=await plug().products({ids:ALL});prods={};(r.products||[]).forEach(p=>prods[p.id]=p)}catch(e){prods=null}return prods}
-  async function loadSub(){try{const {data}=await SB.from('store_subs').select('*').eq('family_id',S.fid).order('expires_at',{ascending:false});sub=(data||[]).find(isActive)||(data||[])[0]||null}catch(e){sub=null}return sub}
+  async function loadSub(){subFid=S.fid;try{const {data}=await SB.from('store_subs').select('*').eq('family_id',S.fid).order('expires_at',{ascending:false});sub=(data||[]).find(isActive)||(data||[])[0]||null}catch(e){sub=null}return sub}
 
   async function tell(t){ // gi serveren beskjed om et kjøp
     const ses=(await SB.auth.getSession()).data.session;
@@ -29,7 +29,7 @@ const KJOP=(()=>{
   // Ved oppstart: meld fra om aktive kjøp (fanger fornyelser), og lytt etter nye.
   async function syncNow(){if(synced||!on()||!USER||!S.fid)return;synced=true;
     try{const r=await plug().current();for(const t of (r.items||[]))if(ALL.includes(t.productId))await tell(t).catch(()=>{})}catch(e){}
-    try{plug().addListener('transaction',t=>{if(ALL.includes(t.productId))tell(t).then(()=>{sub=undefined;if(S.hub==='abonnement')paint()}).catch(()=>{})})}catch(e){}}
+    try{plug().addListener('transaction',t=>{if(ALL.includes(t.productId))tell(t).then(()=>{sub=undefined;if(S.hub==='abonnement')paint();gate()}).catch(()=>{})})}catch(e){}}
   setInterval(()=>{if(!synced&&USER&&S.fid)syncNow()},2000);
 
   const priceLine=(p,unit)=>p?`${esc(p.price)} ${unit==='a'?'i året':'i måneden'}`:'';
@@ -42,7 +42,7 @@ const KJOP=(()=>{
 
   async function buy(pid,btn){const old=btn.textContent;btn.disabled=true;btn.textContent='Venter på App Store …';
     try{const r=await plug().purchase({id:pid,account:USER.id});
-      if(r.status==='ok'){btn.textContent='Lagrer …';await tell(r);sub=undefined;toast('Takk! Abonnementet er i orden 🎉');paint();return}
+      if(r.status==='ok'){btn.textContent='Lagrer …';await tell(r);sub=undefined;toast('Takk! Abonnementet er i orden 🎉');paint();gate();return}
       if(r.status==='pending'){toast('Kjøpet venter på godkjenning (for eksempel «Spør om kjøp»).');}
       else if(r.status!=='cancelled')toast('Kjøpet gikk ikke gjennom. Prøv igjen.')}
     catch(e){toast(/other_account/.test(e.message)?'Dette kjøpet hører til en annen SOGNI-konto.':'Noe gikk galt. Du er ikke trukket to ganger. Prøv «Gjenopprett kjøp».')}
@@ -50,7 +50,7 @@ const KJOP=(()=>{
 
   async function restore(btn){btn.disabled=true;btn.textContent='Henter …';let n=0;
     try{const r=await plug().restore();for(const t of (r.items||[]))if(ALL.includes(t.productId)){await tell(t);n++}}catch(e){}
-    sub=undefined;toast(n?'Kjøpet er hentet tilbake.':'Fant ingen aktive kjøp på denne Apple-kontoen.');paint()}
+    sub=undefined;toast(n?'Kjøpet er hentet tilbake.':'Fant ingen aktive kjøp på denne Apple-kontoen.');paint();gate()}
 
   function page(el,back){
     el.innerHTML=back+`<div class="sechead"><div><div class="eyebrow">Hjem</div><h2>Abonnement</h2></div></div><div id="kjopBox"><div class="box muted">Henter fra App Store …</div></div>`;
@@ -81,7 +81,42 @@ const KJOP=(()=>{
 
   function note(){const n=size(),now=tierFor(n),nx=tierFor(n+1);return nx!==now?`Med en person til blir dere ${n+1}, og da trengs ${nx.name} (opptil ${nx.max} personer).`:`${now.name} gjelder opptil ${now.max} personer, så dette barnet er inkludert.`}
 
+
+  /* Betalingsmur (bare iPhone-appen): etter 30 gratis dager må familien ha et aktivt abonnement.
+     Dagene telles fra familien ble laget, men tidligst fra WALL_FROM, så de som brukte appen fra før får 30 nye dager. */
+  const WALL_FROM='2027-01-01T00:00:00+01:00',TRIAL_DAYS=30;
+  const trialEnd=()=>{const c=S.fam&&S.fam.created?new Date(S.fam.created):new Date(),f=new Date(WALL_FROM);return new Date(Math.max(c,f)+TRIAL_DAYS*864e5)};
+  const daysLeft=()=>Math.ceil((trialEnd()-Date.now())/864e5);
+  let gating=false,free=false,freeFid=null;
+  async function loadFree(){freeFid=S.fid;try{const {data,error}=await SB.from('free_families').select('family_id').eq('family_id',S.fid).maybeSingle();free=!error&&!!data}catch(e){free=false}}
+  async function gate(){if(!on()||!S.fam||!S.fid||gating)return;
+    if(daysLeft()>0){wallOff();return}
+    if(subFid!==S.fid)sub=undefined;
+    gating=true;try{if(freeFid!==S.fid)await loadFree();if(sub===undefined)await loadSub()}finally{gating=false}
+    if(free||isActive(sub)){wallOff();return}
+    await loadProducts();wallOn()}
+  function wallOff(){const w=document.getElementById('wall');if(w)w.remove()}
+  function wallOn(){let w=document.getElementById('wall');if(!w){w=document.createElement('div');w.id='wall';w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');document.body.appendChild(w)}
+    const n=size(),t=tierFor(n),pm=prods&&prods[t.m],pa=prods&&prods[t.a],fam=S.fam&&S.fam.name||'Familien';
+    w.innerHTML=`<div class="wallin"><div class="walllogo">SOGNI</div><h1>Prøvemåneden er over</h1>
+      <p class="walllead">${esc(fam)} har brukt SOGNI i ${TRIAL_DAYS} dager. Alt dere har lagt inn er trygt lagret og venter på dere.</p>
+      <div class="wallplan"><div class="wallrow"><b>${esc(t.name)}</b><span class="walltag">Opptil ${t.max} personer</span></div>
+        <div class="wallrow" style="margin-top:6px"><span class="wallprice">${pm?esc(pm.price):'…'}</span><span class="muted small">i måneden</span></div>
+        <ul class="small"><li>Felles kalender, middag og lister</li><li>Varsler, To hjem og barnas app</li><li>Hele familien bruker samme abonnement</li></ul></div>
+      ${pm?`<button class="btn block wallbuy" data-buy="${pm.id}">${trial(pm)?esc(trial(pm))+', så '+esc(pm.price)+' i måneden':'Fortsett for '+esc(pm.price)+' i måneden'}</button>`:`<div class="box small muted">Fikk ikke hentet prisene fra App Store. Sjekk nettet.</div><button class="btn block" id="wretry">Prøv igjen</button>`}
+      ${pa?`<button class="btn line block" data-buy="${pa.id}">${trial(pa)?esc(trial(pa))+', så '+esc(pa.price)+' i året':'Betal for et år: '+esc(pa.price)}</button>`:''}
+      <p class="muted small" style="text-align:center;margin:0">Det holder at én i familien betaler.</p>
+      <button class="btn ghost block sm" id="wrest">Jeg har betalt før – gjenopprett kjøp</button>
+      ${legal()}
+      <div class="walllinks"><button class="link small" id="wlo">Logg ut</button><button class="link small" id="wdel">Slett kontoen</button></div></div>`;
+    w.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>buy(b.dataset.buy,b));
+    $('#wrest').onclick=e=>restore(e.target);
+    const r=$('#wretry');if(r)r.onclick=()=>{prods=null;sub=undefined;gate()};
+    $('#wlo').onclick=()=>{wallOff();logout()};
+    $('#wdel').onclick=()=>deleteAccountSheet()}
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){sub=undefined;freeFid=null;gate()}});
+
   if(on())loadProducts();
-  return {on,page,label,sizeSheet,note,TIERS};
+  return {on,page,label,sizeSheet,note,TIERS,gate,daysLeft};
 })();
 window.KJOP=KJOP;
