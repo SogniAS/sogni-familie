@@ -42,6 +42,19 @@ workflows:
       - name: Hent Swift-pakker
         script: |
           cd ios-app/ios/App && xcodebuild -resolvePackageDependencies -project App.xcodeproj -scheme App
+      - name: Test at appen starter i nyeste iPhone-simulator
+        script: |
+          # Stopper bygget hvis appen krasjer ved oppstart (slik bygg 10 gjorde på iOS 27).
+          cd ios-app/ios/App
+          xcodebuild -project App.xcodeproj -scheme App -sdk iphonesimulator -configuration Release -derivedDataPath /tmp/simbygg CODE_SIGNING_ALLOWED=NO build -quiet
+          DEV=$(xcrun simctl list devices available -j | python3 -c "import json,sys,re;d=json.load(sys.stdin)['devices'];ks=sorted([k for k in d if 'iOS' in k and d[k]],key=lambda k:[int(n) for n in re.findall(r'\\d+',k.split('iOS')[-1])]);l=[x for x in d[ks[-1]] if x['name'].startswith('iPhone')];print(ks[-1],file=sys.stderr);print(l[-1]['udid'])")
+          xcrun simctl boot "$DEV" || true; xcrun simctl bootstatus "$DEV" -b
+          xcrun simctl install "$DEV" /tmp/simbygg/Build/Products/Release-iphonesimulator/App.app
+          xcrun simctl launch "$DEV" no.sogni.familie
+          sleep 20
+          if xcrun simctl spawn "$DEV" launchctl list | grep -q "no.sogni.familie"; then echo "Appen starter og kjører ✓"; else
+            echo "APPEN KRASJET VED OPPSTART"; find ~/Library/Logs/DiagnosticReports -name "App*" -mmin -5 -exec head -60 {} \; 2>/dev/null; exit 1; fi
+          xcrun simctl shutdown "$DEV" || true
       - name: Bygg .ipa
         script: |
           xcode-project build-ipa --project ios-app/ios/App/App.xcodeproj --scheme App || {
