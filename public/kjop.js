@@ -45,11 +45,12 @@ const KJOP=(()=>{
       if(r.status==='ok'){btn.textContent='Lagrer …';await tell(r);sub=undefined;toast('Takk! Abonnementet er i orden 🎉');paint();gate();return}
       if(r.status==='pending'){toast('Kjøpet venter på godkjenning (for eksempel «Spør om kjøp»).');}
       else if(r.status!=='cancelled')toast('Kjøpet gikk ikke gjennom. Prøv igjen.')}
-    catch(e){toast(/other_account/.test(e.message)?'Dette kjøpet hører til en annen SOGNI-konto.':'Noe gikk galt. Du er ikke trukket to ganger. Prøv «Gjenopprett kjøp».')}
+    catch(e){toast(/other_account/.test(e.message)?'Dette kjøpet hører til en annen SOGNI-konto.':'Noe gikk galt ('+String(e.message||'').slice(0,30)+'). Du er ikke trukket to ganger. Prøv «Gjenopprett kjøp».')}
     btn.disabled=false;btn.textContent=old}
 
   async function restore(btn){btn.disabled=true;btn.textContent='Henter …';let n=0;
-    try{const r=await plug().restore();for(const t of (r.items||[]))if(ALL.includes(t.productId)){await tell(t);n++}}catch(e){}
+    let err='';try{const r=await plug().restore();for(const t of (r.items||[]))if(ALL.includes(t.productId)){try{await tell(t);n++}catch(e){err=e.message||'feil'}}}catch(e){err=e.message||'feil'}
+    if(!n&&err){sub=undefined;toast('Fant kjøpet, men klarte ikke å lagre det ('+String(err).slice(0,30)+'). Prøv igjen litt senere.');paint();gate();return}
     sub=undefined;toast(n?'Kjøpet er hentet tilbake.':'Fant ingen aktive kjøp på denne Apple-kontoen.');paint();gate()}
 
   function page(el,back){
