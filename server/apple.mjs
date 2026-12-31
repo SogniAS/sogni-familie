@@ -19,9 +19,9 @@ const pemToDer = pem => Uint8Array.from(atob(String(pem).replace(/-----[^-]+----
 
 export async function appleToken(env, now = Date.now()) {
   const key = await crypto.subtle.importKey('pkcs8', pemToDer(env.APPLE_IAP_KEY), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
-  const head = b64u(enc.encode(JSON.stringify({ alg: 'ES256', kid: env.APPLE_IAP_KEY_ID, typ: 'JWT' })));
+  const head = b64u(enc.encode(JSON.stringify({ alg: 'ES256', kid: String(env.APPLE_IAP_KEY_ID).trim(), typ: 'JWT' })));
   const iat = Math.floor(now / 1000);
-  const body = b64u(enc.encode(JSON.stringify({ iss: env.APPLE_IAP_ISSUER_ID, iat, exp: iat + 1800, aud: 'appstoreconnect-v1', bid: BUNDLE_ID })));
+  const body = b64u(enc.encode(JSON.stringify({ iss: String(env.APPLE_IAP_ISSUER_ID).trim(), iat, exp: iat + 1800, aud: 'appstoreconnect-v1', bid: BUNDLE_ID })));
   const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, enc.encode(head + '.' + body));
   return `${head}.${body}.${b64u(sig)}`;
 }
@@ -90,13 +90,34 @@ export async function sync(request, env, deps = {}) {
   const mr = await f(`${base}/rest/v1/members?select=id&family_id=eq.${fam}&user_id=eq.${user.id}`, { headers: sbHead(env) });
   if (!mr.ok || !(await mr.json()).length) return json({ ok: false, error: 'family' }, 403);
   let row;
-  try { row = await lookup(env, b.transactionId, f); } catch (e) { return json({ ok: false, error: 'apple' }, 502); }
-  if (!row) return json({ ok: false, error: 'not_found' }, 404);
+  try { row = await lookup(env, b.transactionId, f); } catch (e) { console.error('apple lookup', e && e.message); return json({ ok: false, error: String(e && e.message || 'apple').slice(0, 40) }, 502); }
+  if (!row) { console.error('apple not_found', b.transactionId); return json({ ok: false, error: 'not_found' }, 404); }
   // Kjøpet må være gjort fra denne kontoen (appAccountToken = Supabase-brukerens id), så ingen kan
   // koble andres kjøp til sin familie.
   if (!row.account || row.account.toLowerCase() !== String(user.id).toLowerCase()) return json({ ok: false, error: 'other_account' }, 403);
-  await save(env, f, row, fam, user.id);
+  try { await save(env, f, row, fam, user.id); } catch (e) { console.error('apple save', e && e.message); return json({ ok: false, error: String(e && e.message || 'db').slice(0, 40) }, 500); }
   return json({ ok: true, sub: pub(row) });
+}
+
+// Sjekk av oppsettet uten å vise noen hemmeligheter: GET /api/apple
+// Spør Apple om en transaksjon som ikke finnes. 404 betyr at nøkkelen virker, 401 at nøkkelen, nøkkel-ID-en eller utsteder-ID-en er feil.
+export async function check(env, deps = {}) {
+  const f = deps.fetch || fetch;
+  const out = { ok: false, oppsett: { supabase: !!sbBase(env), service: !!env.SUPABASE_SERVICE_ROLE_KEY, key: !!env.APPLE_IAP_KEY, keyId: !!env.APPLE_IAP_KEY_ID, issuer: !!env.APPLE_IAP_ISSUER_ID } };
+  if (!ready(env)) return json(out);
+  let tok;
+  try { tok = await appleToken(env); out.nokkel = 'ok'; } catch (e) { out.nokkel = 'kan ikke leses: ' + String(e && e.name || e).slice(0, 40); return json(out); }
+  out.keyIdLengde = String(env.APPLE_IAP_KEY_ID).trim().length;
+  out.keyIdMellomrom = String(env.APPLE_IAP_KEY_ID) !== String(env.APPLE_IAP_KEY_ID).trim();
+  out.issuerForm = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(env.APPLE_IAP_ISSUER_ID).trim()) ? 'uuid' : 'ikke uuid';
+  out.issuerMellomrom = String(env.APPLE_IAP_ISSUER_ID) !== String(env.APPLE_IAP_ISSUER_ID).trim();
+  for (const [k, host] of Object.entries(HOSTS)) {
+    try { const r = await f(`${host}/inApps/v1/subscriptions/1000000000000001`, { headers: { authorization: `Bearer ${tok}` } }); out[k] = r.status; } catch (e) { out[k] = 'feil'; }
+  }
+  const db = await f(`${sbBase(env)}/rest/v1/store_subs?select=original_tx&limit=1`, { headers: sbHead(env) }).catch(() => null);
+  out.tabell = db ? db.status : 'feil';
+  out.ok = out.Production !== 401 && out.Sandbox !== 401 && out.tabell === 200;
+  return json(out);
 }
 
 // Fra Apple.
