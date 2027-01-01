@@ -27,10 +27,13 @@ const KJOP=(()=>{
     const d=await r.json().catch(()=>({}));if(!r.ok||!d.ok)throw new Error(d.error||('http_'+r.status));return d.sub}
 
   // Ved oppstart: meld fra om aktive kjøp (fanger fornyelser), og lytt etter nye.
-  async function syncNow(){if(synced||!on()||!USER||!S.fid)return;synced=true;
-    try{const r=await plug().current();for(const t of (r.items||[]))if(ALL.includes(t.productId))await tell(t).catch(()=>{})}catch(e){}
-    try{plug().addListener('transaction',t=>{if(ALL.includes(t.productId))tell(t).then(()=>{sub=undefined;if(S.hub==='abonnement')paint();gate()}).catch(()=>{})})}catch(e){}}
-  setInterval(()=>{if(!synced&&USER&&S.fid)syncNow()},2000);
+  // synced = hvilken bruker og familie som er meldt fra for, så et nytt kjøp blir sendt også etter utlogging og innlogging som en annen.
+  let listening=false;const who=()=>USER&&S.fid?USER.id+'|'+S.fid:'';
+  async function syncNow(){const k=who();if(synced===k||!on()||!k)return;synced=k;let n=0;
+    try{const r=await plug().current();for(const t of (r.items||[]))if(ALL.includes(t.productId))await tell(t).then(()=>n++).catch(()=>{})}catch(e){}
+    if(n){sub=undefined;if(S.hub==='abonnement')paint();gate()}
+    if(!listening){listening=true;try{plug().addListener('transaction',t=>{if(ALL.includes(t.productId))tell(t).then(()=>{sub=undefined;if(S.hub==='abonnement')paint();gate()}).catch(()=>{})})}catch(e){}}}
+  setInterval(()=>{if(who()&&synced!==who())syncNow()},2000);
 
   const priceLine=(p,unit)=>p?`${esc(p.price)} ${unit==='a'?'i året':'i måneden'}`:'';
   const trial=p=>p&&p.eligible&&p.intro&&p.intro.mode==='free'?(p.intro.unit==='1m'&&p.intro.count===1?'Første måned gratis':'Gratis prøveperiode'):'';
@@ -49,13 +52,15 @@ const KJOP=(()=>{
     btn.disabled=false;btn.textContent=old}
 
   async function restore(btn){btn.disabled=true;btn.textContent='Henter …';let n=0;
-    let err='';try{const r=await plug().restore();for(const t of (r.items||[]))if(ALL.includes(t.productId)){try{await tell(t);n++}catch(e){err=e.message||'feil'}}}catch(e){err=e.message||'feil'}
+    let r=null,err='';try{r=await plug().restore()}catch(e){btn.disabled=false;btn.textContent='Gjenopprett kjøp';toast('Gjenopprettingen ble avbrutt.');return}
+    for(const t of (r.items||[]))if(ALL.includes(t.productId)){try{await tell(t);n++}catch(e){err=e.message||'feil'}}
+    if(!n&&/other_account/.test(err)){sub=undefined;toast('Kjøpet på denne Apple-kontoen hører til en annen SOGNI-konto.');paint();gate();return}
     if(!n&&err){sub=undefined;toast('Fant kjøpet, men klarte ikke å lagre det ('+String(err).slice(0,30)+'). Prøv igjen litt senere.');paint();gate();return}
     sub=undefined;toast(n?'Kjøpet er hentet tilbake.':'Fant ingen aktive kjøp på denne Apple-kontoen.');paint();gate()}
 
   function page(el,back){
     el.innerHTML=back+`<div class="sechead"><div><div class="eyebrow">Hjem</div><h2>Abonnement</h2></div></div><div id="kjopBox"><div class="box muted">Henter fra App Store …</div></div>`;
-    Promise.all([loadProducts(),sub===undefined?loadSub():sub]).then(()=>{const box=$('#kjopBox');if(!box)return;
+    Promise.all([loadProducts(),(sub===undefined||subFid!==S.fid)?loadSub():sub]).then(()=>{const box=$('#kjopBox');if(!box)return;
       const n=size(),need=tierFor(n),act=isActive(sub)?sub:null,have=act&&tierOf(act.product);
       let h='';
       if(act){h+=`<div class="box stack" style="gap:6px"><b>Dere har ${esc(have?have.name:'abonnement')} ✓</b><div class="small muted">${act.status==='billing'||act.status==='grace'?'Apple får ikke trukket betalingen. Sjekk betalingsmåten i App Store.':act.expires_at?`Fornyes ${fmtDate(act.expires_at)}, hvis det ikke er sagt opp.`:''}${act.sandbox?' (testkjøp)':''}</div>
