@@ -1,0 +1,88 @@
+app-versjon i nettleseren: 7 | fullskjerm: true
+OK: siden «Kalender på hjemskjermen» vises [1 s]
+OK: slått på i appen [3 s]
+OK: SOGNI-appen åpnet valgsiden [9 s]
+OK: måneden lagt ut [14 s]
+    topResumedActivity=ActivityRecord{40e66b u0 no.sogni.familie/.WidgetSetupActivity t10}
+  [32] provider ProviderId{user:0, app:10167, cmp:ComponentInfo{com.google.android.youtube/com.google.android.apps.youtube.app.widget.YtSearchWidgetProvider}}
+    min=(57345x12801)   minResize=(48641x12801) updatePeriodMillis=72000000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0e006f initialKeyguardLayout=#0   zombie=false
+  [33] provider ProviderId{user:0, app:10209, cmp:ComponentInfo{no.sogni.familie/no.sogni.familie.MonthWidget}}
+    min=(64001x64001)   minResize=(56321x46081) updatePeriodMillis=1800000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c002b initialKeyguardLayout=#0   zombie=false
+  [34] provider ProviderId{user:0, app:10209, cmp:ComponentInfo{no.sogni.familie/no.sogni.familie.DayWidget}}
+    min=(64001x64001)   minResize=(56321x46081) updatePeriodMillis=1800000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c002b initialKeyguardLayout=#0   zombie=false
+ 
+Widgets:
+  [0] id=2
+    host=HostId{user:0, app:10175, hostId:1024, pkg:com.google.android.apps.nexuslauncher}
+    provider=ProviderId{user:0, app:10209, cmp:ComponentInfo{no.sogni.familie/no.sogni.familie.MonthWidget}}
+    host.callbacks=com.android.internal.appwidget.IAppWidgetHost$Stub$Proxy@25953bf
+    views=android.widget.RemoteViews@c470a8c
+ 
+Hosts:
+  [0] hostId=HostId{user:0, app:10175, hostId:1024, pkg:com.google.android.apps.nexuslauncher}
+    callbacks=com.android.internal.appwidget.IAppWidgetHost$Stub$Proxy@25953bf
+    widgets.size=1 zombie=false
+ 
+
+OK: valgsiden er fortsatt åpen [25 s]
+OK: dagen i dag lagt ut [29 s]
+    topResumedActivity=ActivityRecord{40e66b u0 no.sogni.familie/.WidgetSetupActivity t10}
+  [32] provider ProviderId{user:0, app:10167, cmp:ComponentInfo{com.google.android.youtube/com.google.android.apps.youtube.app.widget.YtSearchWidgetProvider}}
+    min=(57345x12801)   minResize=(48641x12801) updatePeriodMillis=72000000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0e006f initialKeyguardLayout=#0   zombie=false
+  [33] provider ProviderId{user:0, app:10209, cmp:ComponentInfo{no.sogni.familie/no.sogni.familie.MonthWidget}}
+    min=(64001x64001)   minResize=(56321x46081) updatePeriodMillis=1800000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c002b initialKeyguardLayout=#0   zombie=false
+  [34] provider ProviderId{user:0, app:10209, cmp:ComponentInfo{no.sogni.familie/no.sogni.familie.DayWidget}}
+    min=(64001x64001)   minResize=(56321x46081) updatePeriodMillis=1800000 resizeMode=3 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0c002b initialKeyguardLayout=#0   zombie=false
+ 
+Widgets:
+  [0] id=2
+    host=HostId{user:0, app:10175, hostId:1024, pkg:com.google.android.apps.nexuslauncher}
+    provider=ProviderId{user:0, app:10209, cmp:ComponentInfo{no.sogni.familie/no.sogni.familie.MonthWidget}}
+    host.callbacks=com.android.internal.appwidget.IAppWidgetHost$Stub$Proxy@25953bf
+    views=android.widget.RemoteViews@b538817
+  [1] id=3
+    host=HostId{user:0, app:10175, hostId:1024, pkg:com.google.android.apps.nexuslauncher}
+    provider=ProviderId{user:0, app:10209, cmp:ComponentInfo{no.sogni.familie/no.sogni.familie.DayWidget}}
+    host.callbacks=com.android.internal.appwidget.IAppWidgetHost$Stub$Proxy@25953bf
+    views=android.widget.RemoteViews@ed22404
+ 
+Hosts:
+  [0] hostId=HostId{user:0, app:10175, hostId:1024, pkg:com.google.android.apps.nexuslauncher}
+    callbacks=com.android.internal.appwidget.IAppWidgetHost$Stub$Proxy@25953bf
+    widgets.size=2 zombie=false
+ 
+
+OK: telefonen hentet kalenderen [32 s]
+OK: private avtaler er ikke med [32 s]
+OK: starter uten den nye avtalen [32 s]
+args: [-p, no.sogni.familie, -c, android.intent.category.LAUNCHER, 1]
+ arg: "-p"
+ arg: "no.sogni.familie"
+ arg: "-c"
+ arg: "android.intent.category.LAUNCHER"
+ arg: "1"
+data="no.sogni.familie"
+data="android.intent.category.LAUNCHER"
+OK: oppdatert av seg selv etter at appen ble lukket (1 s) [71 s]
+args: [-p, no.sogni.familie, -c, android.intent.category.LAUNCHER, 1]
+ arg: "-p"
+ arg: "no.sogni.familie"
+ arg: "-c"
+ arg: "android.intent.category.LAUNCHER"
+ arg: "1"
+data="no.sogni.familie"
+data="android.intent.category.LAUNCHER"
+OK: oppdatert igjen neste gang appen ble lukket [118 s]
+OK: trykk på widgeten åpner SOGNI [133 s]
+cat: no_backup/widget-token: No such file or directory
+cat: no_backup/widget-data: No such file or directory
+OK: nøkkel og kopi slettet fra telefonen når den slås av [157 s]
+args: [-p, no.sogni.familie, -c, android.intent.category.LAUNCHER, 1]
+ arg: "-p"
+ arg: "no.sogni.familie"
+ arg: "-c"
+ arg: "android.intent.category.LAUNCHER"
+ arg: "1"
+data="no.sogni.familie"
+data="android.intent.category.LAUNCHER"
+Ryddet opp i testkontoen

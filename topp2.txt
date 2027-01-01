@@ -1,0 +1,1 @@
+    topResumedActivity=ActivityRecord{b077a59 u0 com.android.chrome/org.chromium.chrome.browser.customtabs.TranslucentCustomTabActivity t9}
