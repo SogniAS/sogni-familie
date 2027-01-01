@@ -97,7 +97,16 @@ export async function sync(request, env, deps = {}) {
   if (!row) { console.error('apple not_found', b.transactionId); return json({ ok: false, error: 'not_found' }, 404); }
   // Kjøpet må være gjort fra denne kontoen (appAccountToken = Supabase-brukerens id), så ingen kan
   // koble andres kjøp til sin familie.
-  if (!row.account || row.account.toLowerCase() !== String(user.id).toLowerCase()) return json({ ok: false, error: 'other_account' }, 403);
+  if (!row.account || row.account.toLowerCase() !== String(user.id).toLowerCase()) {
+    // Unntak: kontoen som kjøpte er slettet. Da kan kjøpet flyttes til den som er logget inn nå
+    // (bare den som har Apple-kontoen med kjøpet, kan sende det hit).
+    let gone = false;
+    if (row.account && /^[0-9a-f-]{36}$/i.test(row.account)) {
+      const gr = await f(`${base}/auth/v1/admin/users/${row.account}`, { headers: sbHead(env) }).catch(() => null);
+      gone = !!gr && gr.status === 404;
+    }
+    if (!gone) return json({ ok: false, error: 'other_account' }, 403);
+  }
   try { await save(env, f, row, fam, user.id); } catch (e) { console.error('apple save', e && e.message); return json({ ok: false, error: String(e && e.message || 'db').slice(0, 40) }, 500); }
   return json({ ok: true, sub: pub(row) });
 }
