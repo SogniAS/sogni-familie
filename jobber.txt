@@ -1,0 +1,1423 @@
+Settings:
+  min_ready_cpu_only_jobs_count=3 
+  min_ready_non_active_jobs_count=5 
+  max_cpu_only_job_batch_delay_ms=1860000 
+  max_non_active_job_batch_delay_ms=1860000 
+  heavy_use_factor=0.9 
+  moderate_use_factor=0.5 
+  min_linear_backoff_time_ms=10000 
+  min_exp_backoff_time_ms=10000 
+  system_stop_to_failure_ratio=3 
+  abandoned_job_timeouts_before_aggressive_backoff=3 
+  conn_congestion_delay_frac=0.5 
+  conn_prefetch_relax_frac=0.5 
+  conn_use_cell_signal_strength=true 
+  conn_update_all_jobs_min_interval_ms=60000 
+  conn_low_signal_strength_relax_frac=0.5 
+  conn_transport_batch_threshold={0=3} 
+  conn_max_connectivity_job_batch_delay_ms=1860000 
+  prefetch_force_batch_relax_threshold_ms=3600000 
+  enable_api_quotas=true 
+  aq_schedule_count=250 
+  aq_schedule_window_ms=60000 
+  aq_schedule_throw_exception=true 
+  aq_schedule_return_failure=false 
+  enable_execution_safeguards_udc=true 
+  es_u_timeout_uij_count=2 
+  es_u_timeout_ej_count=5 
+  es_u_timeout_reg_count=3 
+  es_u_timeout_total_count=10 
+  es_u_timeout_window_ms=86400000 
+  es_u_anr_count=3 
+  es_u_anr_window_ms=21600000 
+  runtime_min_guarantee_ms=600000 
+  runtime_min_ej_guarantee_ms=180000 
+  runtime_free_quota_max_limit_ms=1800000 
+  runtime_min_ui_guarantee_ms=21600000 
+  runtime_ui_limit_ms=43200000 
+  runtime_min_ui_data_transfer_guarantee_buffer_factor=1.35 
+  runtime_min_ui_data_transfer_guarantee_ms=21600000 
+  runtime_cumulative_ui_limit_ms=86400000 
+  runtime_use_data_estimates_for_limits=false 
+  persist_in_split_files=true 
+  max_num_persisted_job_work_items=100000 
+  
+  PrefetchController:
+    pc_launch_time_threshold_ms=3600000 
+    pc_launch_time_allowance_ms=1800000 
+  
+  FlexibilityController:
+    fc_applied_constraints=0 (nothing)
+    fc_flexibility_deadline_proximity_limit_ms=900000 
+    fc_fallback_flexibility_deadline_ms=86400000 
+    fc_fallback_flexibility_deadlines={100=172800000, 200=86400000, 300=43200000, 400=21600000, 500=3600000} 
+    fc_fallback_flexibility_deadline_scores={100=1, 200=2, 300=3, 400=4, 500=5} 
+    fc_fallback_flexibility_deadline_additional_score_time_factors={100=60000, 200=60000, 300=120000, 400=180000, 500=0} 
+    fc_min_time_between_flexibility_alarms_ms=60000 
+    fc_percents_to_drop_flexible_constraints={100=[I@3a51b9a, 200=[I@ed1dccb, 300=[I@a30ca8, 400=[I@537c3c1, 500=[I@ea95766} 
+    fc_rescheduled_job_deadline_ms=3600000 
+    fc_max_rescheduled_deadline_ms=86400000 
+    fc_unseen_constraint_grace_period_ms=259200000 
+  
+  ConnectivityController:
+    conn_avoid_undefined_transport_affinity=false 
+    conn_network_activation_expiration_ms=10000 
+    conn_network_activation_max_wait_time_ms=1860000 
+  
+  IdleController:
+    DeviceIdlenessTracker:
+      ic_dit_inactivity_idle_threshold_ms=1860000 
+      ic_dit_inactivity_idle_stable_power_threshold_ms=1860000 
+      ic_dit_idle_window_slop_ms=300000 
+  
+  DeviceIdleJobsController:
+    dijc_background_jobs_delay_ms=3000 
+  
+  QuotaController:
+    qc_allowed_time_per_period_exempted_ms=1200000 
+    qc_allowed_time_per_period_active_ms=1200000 
+    qc_allowed_time_per_period_working_ms=600000 
+    qc_allowed_time_per_period_frequent_ms=600000 
+    qc_allowed_time_per_period_rare_ms=600000 
+    qc_allowed_time_per_period_restricted_ms=600000 
+    qc_allowed_time_per_period_addition_installer_ms=1200000 
+    qc_in_quota_buffer_ms=30000 
+    qc_window_size_exempted_ms=2400000 
+    qc_window_size_active_ms=3600000 
+    qc_window_size_working_ms=14400000 
+    qc_window_size_frequent_ms=43200000 
+    qc_window_size_rare_ms=86400000 
+    qc_window_size_restricted_ms=86400000 
+    qc_max_execution_time_ms=14400000 
+    qc_max_job_count_exempted=75 
+    qc_max_job_count_active=75 
+    qc_max_job_count_working=120 
+    qc_max_job_count_frequent=200 
+    qc_max_job_count_rare=48 
+    qc_max_job_count_restricted=10 
+    qc_rate_limiting_window_ms=60000 
+    qc_max_job_count_per_rate_limiting_window=20 
+    qc_max_session_count_exempted=75 
+    qc_max_session_count_active=75 
+    qc_max_session_count_working=10 
+    qc_max_session_count_frequent=8 
+    qc_max_session_count_rare=3 
+    qc_max_session_count_restricted=1 
+    qc_max_session_count_per_rate_limiting_window=20 
+    qc_timing_session_coalescing_duration_ms=5000 
+    qc_min_quota_check_delay_ms=60000 
+    qc_ej_limit_exempted_ms=3600000 
+    qc_ej_limit_active_ms=1800000 
+    qc_ej_limit_working_ms=900000 
+    qc_ej_limit_frequent_ms=600000 
+    qc_ej_limit_rare_ms=600000 
+    qc_ej_limit_restricted_ms=300000 
+    qc_ej_limit_addition_installer_ms=1800000 
+    qc_ej_limit_addition_special_ms=900000 
+    qc_ej_window_size_ms=86400000 
+    qc_ej_top_app_time_chunk_size_ms=300000 
+    qc_ej_reward_top_app_ms=10000 
+    qc_ej_reward_interaction_ms=5000 
+    qc_ej_reward_notification_seen_ms=0 
+    qc_ej_grace_period_temp_allowlist_ms=180000 
+    qc_ej_grace_period_top_app_ms=60000 
+
+Aconfig flags:
+  com.android.server.job.batch_active_bucket_jobs=false 
+  com.android.server.job.batch_connectivity_jobs_per_network=false 
+  com.android.server.job.do_not_force_rush_execution_at_boot=false 
+  android.app.job.ignore_important_while_foreground=true 
+  android.app.job.get_pending_job_reasons_api=true 
+  android.app.job.get_pending_job_reasons_history_api=true 
+  android.app.job.add_type_info_to_wakelock_tag=true 
+
+Thermal status: 0
+
+CountQuotaTracker:
+  QuotaTracker:
+    Is enabled: true
+    Is global quota free: false
+    Current elapsed time: 292720
+    
+    
+    In quota alarms:
+      NOT WAITING
+    
+    Per-app free quota:
+  
+  Instantaneous events:
+    <0>com.google.android.ext.services::.schedulePersisted():
+      95728
+    <0>com.google.android.googlequicksearchbox::.schedulePersisted():
+      64286, 66669, 103042, 156163, 156165, 156183, 156187, 156240, 156248, 156256, 156275, 156285, 156294, 156322, 156387, 156627, 156781, 156853, 156915, 157005, 157244, 157342, 157353, 157396, 157513, 157525, 157534, 157626, 157694, 157754, 157810, 157814
+    <0>com.google.android.apps.safetyhub::.schedulePersisted():
+      107580, 107647
+    <0>android::.schedulePersisted():
+      49273, 50990, 54162, 55387
+    <0>com.google.android.as::.schedulePersisted():
+      64051, 64106, 64648, 65182, 65368, 66753, 68423, 79322, 79324, 103630, 105579, 105918, 106464, 130695, 156187, 156208, 159577, 160690, 160710, 160752, 160759, 170782
+    <0>com.google.android.permissioncontroller::.schedulePersisted():
+      102693, 102866, 102927
+    <0>com.android.providers.settings::.schedulePersisted():
+      38549
+    <0>com.google.android.dialer::.schedulePersisted():
+      80945
+    <0>com.android.chrome::.schedulePersisted():
+      87361, 87364, 87365, 87366, 87367, 87368, 87383, 87384, 87384, 87784, 87869, 87899, 87939, 88632, 88635, 89165, 89191, 89236, 89238, 89837, 89852, 90070, 90078, 90293, 90309, 90352
+    <0>com.google.android.gms::.schedulePersisted():
+      121700
+    <0>com.google.android.apps.photos::.schedulePersisted():
+      277139, 277150, 277177, 277178
+    <0>com.google.android.settings.intelligence::.schedulePersisted():
+      84372, 84385
+  
+  Cached execution stats:
+    <0>com.google.android.ext.services::timeout-reg:
+      expirationTime=86495932, windowSizeMs=86400000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.ext.services::.schedulePersisted():
+      expirationTime=9223372036854775807, windowSizeMs=60000, countLimit=250, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.ext.services::anr:
+      expirationTime=86495887, windowSizeMs=21600000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.ext.services::timeout-total:
+      expirationTime=86495887, windowSizeMs=86400000, countLimit=10, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.googlequicksearchbox::timeout-reg:
+      expirationTime=86463822, windowSizeMs=86400000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.googlequicksearchbox::.schedulePersisted():
+      expirationTime=9223372036854775807, windowSizeMs=60000, countLimit=250, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.googlequicksearchbox::anr:
+      expirationTime=86459351, windowSizeMs=21600000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.googlequicksearchbox::timeout-total:
+      expirationTime=86459351, windowSizeMs=86400000, countLimit=10, countInWindow=0, inQuotaTime=0
+    <0>com.android.providers.calendar::.schedulePersisted():
+      expirationTime=86502472, windowSizeMs=60000, countLimit=250, countInWindow=0, inQuotaTime=0
+    <0>com.android.providers.calendar::anr:
+      expirationTime=86502472, windowSizeMs=21600000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>com.android.providers.calendar::timeout-total:
+      expirationTime=86502472, windowSizeMs=86400000, countLimit=10, countInWindow=0, inQuotaTime=0
+    <0>com.android.providers.calendar::timeout-ej:
+      expirationTime=86502479, windowSizeMs=86400000, countLimit=5, countInWindow=0, inQuotaTime=0
+    <0>com.android.providers.downloads::timeout-reg:
+      expirationTime=86471222, windowSizeMs=86400000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>com.android.providers.downloads::.schedulePersisted():
+      expirationTime=86457918, windowSizeMs=60000, countLimit=250, countInWindow=0, inQuotaTime=0
+    <0>com.android.providers.downloads::anr:
+      expirationTime=86457918, windowSizeMs=21600000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>com.android.providers.downloads::timeout-total:
+      expirationTime=86457918, windowSizeMs=86400000, countLimit=10, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.apps.messaging::timeout-reg:
+      expirationTime=86509103, windowSizeMs=86400000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.apps.messaging::.schedulePersisted():
+      expirationTime=86508881, windowSizeMs=60000, countLimit=250, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.apps.messaging::anr:
+      expirationTime=86508881, windowSizeMs=21600000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.apps.messaging::timeout-total:
+      expirationTime=86508881, windowSizeMs=86400000, countLimit=10, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.configupdater::timeout-reg:
+      expirationTime=86511054, windowSizeMs=86400000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.configupdater::.schedulePersisted():
+      expirationTime=86496730, windowSizeMs=60000, countLimit=250, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.configupdater::anr:
+      expirationTime=86496730, windowSizeMs=21600000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.configupdater::timeout-total:
+      expirationTime=86496730, windowSizeMs=86400000, countLimit=10, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.providers.media.module::timeout-reg:
+      expirationTime=86458662, windowSizeMs=86400000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.providers.media.module::.schedulePersisted():
+      expirationTime=86458636, windowSizeMs=60000, countLimit=250, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.providers.media.module::anr:
+      expirationTime=86458636, windowSizeMs=21600000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.providers.media.module::timeout-total:
+      expirationTime=86458636, windowSizeMs=86400000, countLimit=10, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.apps.safetyhub::timeout-reg:
+      expirationTime=86507587, windowSizeMs=86400000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.apps.safetyhub::.schedulePersisted():
+      expirationTime=9223372036854775807, windowSizeMs=60000, countLimit=250, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.apps.safetyhub::anr:
+      expirationTime=86507512, windowSizeMs=21600000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.apps.safetyhub::timeout-total:
+      expirationTime=86507512, windowSizeMs=86400000, countLimit=10, countInWindow=0, inQuotaTime=0
+    <0>android::timeout-reg:
+      expirationTime=86440171, windowSizeMs=86400000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>android::.schedulePersisted():
+      expirationTime=9223372036854775807, windowSizeMs=60000, countLimit=250, countInWindow=0, inQuotaTime=0
+    <0>android::anr:
+      expirationTime=86439449, windowSizeMs=21600000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>android::timeout-total:
+      expirationTime=86439449, windowSizeMs=86400000, countLimit=10, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.as::timeout-reg:
+      expirationTime=86458924, windowSizeMs=86400000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.as::.schedulePersisted():
+      expirationTime=9223372036854775807, windowSizeMs=60000, countLimit=250, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.as::anr:
+      expirationTime=86458896, windowSizeMs=21600000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.as::timeout-total:
+      expirationTime=86458896, windowSizeMs=86400000, countLimit=10, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.permissioncontroller::timeout-reg:
+      expirationTime=86504182, windowSizeMs=86400000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.permissioncontroller::.schedulePersisted():
+      expirationTime=9223372036854775807, windowSizeMs=60000, countLimit=250, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.permissioncontroller::anr:
+      expirationTime=86502572, windowSizeMs=21600000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.permissioncontroller::timeout-total:
+      expirationTime=86502572, windowSizeMs=86400000, countLimit=10, countInWindow=0, inQuotaTime=0
+    <0>com.android.providers.settings::timeout-reg:
+      expirationTime=86440159, windowSizeMs=86400000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>com.android.providers.settings::.schedulePersisted():
+      expirationTime=9223372036854775807, windowSizeMs=60000, countLimit=250, countInWindow=0, inQuotaTime=0
+    <0>com.android.providers.settings::anr:
+      expirationTime=86439450, windowSizeMs=21600000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>com.android.providers.settings::timeout-total:
+      expirationTime=86439450, windowSizeMs=86400000, countLimit=10, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.as.oss::.schedulePersisted():
+      expirationTime=86464502, windowSizeMs=60000, countLimit=250, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.as.oss::anr:
+      expirationTime=86464502, windowSizeMs=21600000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.as.oss::timeout-total:
+      expirationTime=86464502, windowSizeMs=86400000, countLimit=10, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.apps.wellbeing::timeout-reg:
+      expirationTime=86457194, windowSizeMs=86400000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.apps.wellbeing::.schedulePersisted():
+      expirationTime=86455839, windowSizeMs=60000, countLimit=250, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.apps.wellbeing::anr:
+      expirationTime=86455839, windowSizeMs=21600000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.apps.wellbeing::timeout-total:
+      expirationTime=86455839, windowSizeMs=86400000, countLimit=10, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.dialer::timeout-reg:
+      expirationTime=86483420, windowSizeMs=86400000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.dialer::.schedulePersisted():
+      expirationTime=9223372036854775807, windowSizeMs=60000, countLimit=250, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.dialer::anr:
+      expirationTime=86480945, windowSizeMs=21600000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.dialer::timeout-total:
+      expirationTime=86480945, windowSizeMs=86400000, countLimit=10, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.webview::timeout-reg:
+      expirationTime=86526052, windowSizeMs=86400000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.webview::.schedulePersisted():
+      expirationTime=86526045, windowSizeMs=60000, countLimit=250, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.webview::anr:
+      expirationTime=86526045, windowSizeMs=21600000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.webview::timeout-total:
+      expirationTime=86526045, windowSizeMs=86400000, countLimit=10, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.networkstack::.schedulePersisted():
+      expirationTime=86439615, windowSizeMs=60000, countLimit=250, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.networkstack::anr:
+      expirationTime=86439615, windowSizeMs=21600000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.networkstack::timeout-total:
+      expirationTime=86439615, windowSizeMs=86400000, countLimit=10, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.rkpdapp::timeout-reg:
+      expirationTime=86501881, windowSizeMs=86400000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.rkpdapp::.schedulePersisted():
+      expirationTime=86501881, windowSizeMs=60000, countLimit=250, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.rkpdapp::anr:
+      expirationTime=86501881, windowSizeMs=21600000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.rkpdapp::timeout-total:
+      expirationTime=86501881, windowSizeMs=86400000, countLimit=10, countInWindow=0, inQuotaTime=0
+    <0>no.sogni.familie::timeout-reg:
+      expirationTime=86542197, windowSizeMs=86400000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>no.sogni.familie::.schedulePersisted():
+      expirationTime=86542197, windowSizeMs=60000, countLimit=250, countInWindow=0, inQuotaTime=0
+    <0>no.sogni.familie::anr:
+      expirationTime=86542197, windowSizeMs=21600000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>no.sogni.familie::timeout-total:
+      expirationTime=86542197, windowSizeMs=86400000, countLimit=10, countInWindow=0, inQuotaTime=0
+    <0>com.android.chrome::timeout-reg:
+      expirationTime=86484544, windowSizeMs=86400000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>com.android.chrome::.schedulePersisted():
+      expirationTime=9223372036854775807, windowSizeMs=60000, countLimit=250, countInWindow=0, inQuotaTime=0
+    <0>com.android.chrome::anr:
+      expirationTime=86484541, windowSizeMs=21600000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>com.android.chrome::timeout-total:
+      expirationTime=86484541, windowSizeMs=86400000, countLimit=10, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.gms::timeout-reg:
+      expirationTime=86486020, windowSizeMs=86400000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.gms::.schedulePersisted():
+      expirationTime=9223372036854775807, windowSizeMs=60000, countLimit=250, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.gms::anr:
+      expirationTime=86485819, windowSizeMs=21600000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.gms::timeout-total:
+      expirationTime=86485819, windowSizeMs=86400000, countLimit=10, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.tts::timeout-reg:
+      expirationTime=86472984, windowSizeMs=86400000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.tts::.schedulePersisted():
+      expirationTime=86472032, windowSizeMs=60000, countLimit=250, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.tts::anr:
+      expirationTime=86472032, windowSizeMs=21600000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.tts::timeout-total:
+      expirationTime=86472032, windowSizeMs=86400000, countLimit=10, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.partnersetup::timeout-reg:
+      expirationTime=86475336, windowSizeMs=86400000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.partnersetup::.schedulePersisted():
+      expirationTime=86468941, windowSizeMs=60000, countLimit=250, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.partnersetup::anr:
+      expirationTime=86468941, windowSizeMs=21600000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.partnersetup::timeout-total:
+      expirationTime=86468941, windowSizeMs=86400000, countLimit=10, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.apps.photos::timeout-reg:
+      expirationTime=86677105, windowSizeMs=86400000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.apps.photos::.schedulePersisted():
+      expirationTime=337139, windowSizeMs=60000, countLimit=250, countInWindow=4, inQuotaTime=0
+    <0>com.google.android.apps.photos::anr:
+      expirationTime=86677103, windowSizeMs=21600000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.apps.photos::timeout-total:
+      expirationTime=86677103, windowSizeMs=86400000, countLimit=10, countInWindow=0, inQuotaTime=0
+    <0>com.android.imsserviceentitlement::timeout-reg:
+      expirationTime=86490952, windowSizeMs=86400000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>com.android.imsserviceentitlement::.schedulePersisted():
+      expirationTime=86490952, windowSizeMs=60000, countLimit=250, countInWindow=0, inQuotaTime=0
+    <0>com.android.imsserviceentitlement::anr:
+      expirationTime=86490952, windowSizeMs=21600000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>com.android.imsserviceentitlement::timeout-total:
+      expirationTime=86490952, windowSizeMs=86400000, countLimit=10, countInWindow=0, inQuotaTime=0
+    <0>com.android.settings::timeout-reg:
+      expirationTime=86443467, windowSizeMs=86400000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>com.android.settings::.schedulePersisted():
+      expirationTime=86443464, windowSizeMs=60000, countLimit=250, countInWindow=0, inQuotaTime=0
+    <0>com.android.settings::anr:
+      expirationTime=86443464, windowSizeMs=21600000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>com.android.settings::timeout-total:
+      expirationTime=86443464, windowSizeMs=86400000, countLimit=10, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.settings.intelligence::timeout-reg:
+      expirationTime=86485888, windowSizeMs=86400000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.settings.intelligence::.schedulePersisted():
+      expirationTime=9223372036854775807, windowSizeMs=60000, countLimit=250, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.settings.intelligence::anr:
+      expirationTime=86484308, windowSizeMs=21600000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.settings.intelligence::timeout-total:
+      expirationTime=86484308, windowSizeMs=86400000, countLimit=10, countInWindow=0, inQuotaTime=0
+    <0>com.android.devicelockcontroller::timeout-reg:
+      expirationTime=86491936, windowSizeMs=86400000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>com.android.devicelockcontroller::.schedulePersisted():
+      expirationTime=86489898, windowSizeMs=60000, countLimit=250, countInWindow=0, inQuotaTime=0
+    <0>com.android.devicelockcontroller::anr:
+      expirationTime=86489898, windowSizeMs=21600000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>com.android.devicelockcontroller::timeout-total:
+      expirationTime=86489898, windowSizeMs=86400000, countLimit=10, countInWindow=0, inQuotaTime=0
+    <0>com.android.devicelockcontroller::timeout-ej:
+      expirationTime=86489899, windowSizeMs=86400000, countLimit=5, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.inputmethod.latin::timeout-reg:
+      expirationTime=86456530, windowSizeMs=86400000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.inputmethod.latin::.schedulePersisted():
+      expirationTime=86455800, windowSizeMs=60000, countLimit=250, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.inputmethod.latin::anr:
+      expirationTime=86455800, windowSizeMs=21600000, countLimit=3, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.inputmethod.latin::timeout-total:
+      expirationTime=86455800, windowSizeMs=86400000, countLimit=10, countInWindow=0, inQuotaTime=0
+    <0>com.google.android.inputmethod.latin::timeout-ej:
+      expirationTime=86464864, windowSizeMs=86400000, countLimit=5, countInWindow=0, inQuotaTime=0
+  
+  Limits:
+    Category{timeout-reg}: 3 events in +1d0h0m0s0ms
+    Category{timeout-uij}: 2 events in +1d0h0m0s0ms
+    Category{.schedulePersisted()}: 250 events in +1m0s0ms
+    Category{anr}: 3 events in +6h0m0s0ms
+    Category{disabled}: 2147483647 events in +1m0s0ms
+    Category{timeout-total}: 10 events in +1d0h0m0s0ms
+    Category{.schedulePersisted out-of-quota logged}: 1 events in +1m0s0ms
+    Category{timeout-ej}: 5 events in +1d0h0m0s0ms
+
+Power connected: false
+Battery charging: true
+Considered charging: true
+Battery level: 100
+Battery not low: true
+
+Started users: [0]
+
+Media Cloud Providers: {0=com.google.android.apps.photos}
+
+Registered 188 jobs:
+  None.
+
+PrefetchController:
+  Cached launch times:
+  
+  
+  Prefetch threshold alarms:
+    NOT WAITING
+
+FlexibilityController:
+  Applied Flexible Constraints:
+  Satisfied Flexible Constraints: CHARGING BATTERY_NOT_LOW CONNECTIVITY [0x10000003]
+  
+  Time since constraint combos last seen:
+    -4m12s569ms: none
+    -4m12s569ms: CHARGING [0x1]
+    -3m55s528ms: CHARGING BATTERY_NOT_LOW [0x3]
+  
+  Special apps:
+    
+    Carrier privileged packages:
+    
+    Power allowlisted packages: {}
+  
+  
+  Job scores:
+    10217/no.sogni.familie: {-1m30s544ms=9}
+    10198/com.android.devicelockcontroller: {-3m22s576ms=5}
+    10194/com.google.android.permissioncontroller: {-3m8s540ms=6}
+    10192/com.google.android.providers.media.module: {-3m54s60ms=3}
+    10168/com.google.android.apps.photos: {-15s617ms=21}
+    10167/com.google.android.webview: {-2m42s150ms=6}
+    10160/com.google.android.inputmethod.latin: {-3m56s192ms=41}
+    10149/com.google.android.gms: {-2m51s14ms=3}
+    10148/com.google.android.googlequicksearchbox: {-3m48s815ms=117}
+    10147/com.google.android.apps.wellbeing: {-3m16s256ms=18}
+    10146/com.google.android.apps.messaging: {-3m1s598ms=39}
+    10145/com.google.android.settings.intelligence: {-3m26s834ms=48}
+    10144/com.google.android.apps.safetyhub: {-3m3s746ms=9}
+    10142/com.google.android.dialer: {-3m26s446ms=30}
+    10141/com.google.android.partnersetup: {-3m37s386ms=36}
+    10140/com.google.android.as: {-3m53s799ms=36}
+    10136/com.android.imsserviceentitlement: {-3m16s54ms=3}
+    10132/com.google.android.configupdater: {-3m1s668ms=36}
+    10097/com.android.providers.calendar: {-3m10s243ms=5}
+    1000/com.android.settings: {-4m9s256ms=6}
+    1000/com.android.providers.settings: {-4m12s565ms=3}
+    1000/android: {-4m12s551ms=9}
+  
+  Flexible Constraint Check alarms:
+    JobStatus{9aeae39 #1000/203142925 android/com.android.server.pm.DynamicCodeLoggingService u=0 s=1000 TIME=-4m14s222ms:+1h55m45s778ms BATNOTLOW IDLE PERIODIC satisfied:0x83600002 unsatisfied:0x4}: 21638500
+    JobStatus{11b4c52 androidx.work.systemjobscheduler:u0a160/1 @androidx.work.systemjobscheduler@com.google.android.inputmethod.latin/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10160 IDLE satisfied:0x3600000 unsatisfied:0x4}: 21656155
+    JobStatus{b097535 #1000/882313 android/com.android.server.net.watchlist.ReportWatchlistJobService u=0 s=1000 TIME=-4m13s674ms:+11h55m46s326ms BATNOTLOW IDLE PERIODIC satisfied:0x83600002 unsatisfied:0x4}: 21639048
+    JobStatus{d4587d9 #u0a194/8 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.service.v34.SafetyLabelChangesJobService u=0 s=10194 IDLE satisfied:0x3600000 unsatisfied:0x4}: 21702857
+    JobStatus{1be065e androidx.work.systemjobscheduler:u0a152/2 @androidx.work.systemjobscheduler@com.google.android.tts/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10152 CHARGING IDLE satisfied:0x3600003 unsatisfied:0x4}: 21672668
+    JobStatus{e7ac429 androidx.work.systemjobscheduler:u0a142/2 @androidx.work.systemjobscheduler@com.google.android.dialer/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10142 TIME=+1m35s509ms:none IDLE satisfied:0x3600000 unsatisfied:0x80000004}: 22348231
+    JobStatus{d6f34ed #u0a101/-101 com.android.providers.downloads/.MediaScanTriggerJob u=0 s=10101 CHARGING IDLE satisfied:0x3600003 unsatisfied:0x4}: 21658028
+    JobStatus{2f7fd02 #1000/16942831 android/com.android.server.appsearch.contactsindexer.ContactsIndexerMaintenanceService u=0 s=1000 BATNOTLOW IDLE PERSISTED satisfied:0x3600002 unsatisfied:0x4}: 21834162
+    JobStatus{ae9ffbd #1000/52418896 android/com.android.server.backup.FullBackupJob u=0 s=1000 NET CHARGING IDLE satisfied:0x13600003 unsatisfied:0x4}: 21847851
+    JobStatus{4f79cc2 androidx.work.systemjobscheduler:u0a152/3 @androidx.work.systemjobscheduler@com.google.android.tts/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10152 CHARGING IDLE satisfied:0x3600003 unsatisfied:0x4}: 21672711
+    JobStatus{efbfc34 #u0a101/-100 com.android.providers.downloads/.DownloadIdleService u=0 s=10101 TIME=-3m38s139ms:+11h56m21s861ms CHARGING IDLE PERIODIC satisfied:0x83600003 unsatisfied:0x4}: 21674583
+    JobStatus{3333ea7 androidx.work.systemjobscheduler:u0a147/11 @androidx.work.systemjobscheduler@com.google.android.apps.wellbeing/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10147 TIME=+1h7m0s641ms:none satisfied:0x3600000 unsatisfied:0x80000000}: 26453363
+    JobStatus{8b9931c androidx.work.systemjobscheduler:u0a142/4 @androidx.work.systemjobscheduler@com.google.android.dialer/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10142 TIME=+1m38s614ms:none satisfied:0x3600000 unsatisfied:0x80000000}: 22351336
+    JobStatus{bf2efb7 androidx.work.systemjobscheduler:u0a142/10 @androidx.work.systemjobscheduler@com.google.android.dialer/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10142 CHARGING IDLE satisfied:0x3600003 unsatisfied:0x4}: 22233663
+    JobStatus{566af9d #u0a140/315933870 com.google.android.as/com.google.android.apps.miphone.aiai.echo.scheduler.EchoJobService u=0 s=10140 TIME=-3m53s654ms:+11h56m6s346ms IDLE PERIODIC satisfied:0x83600000 unsatisfied:0x4}: 21839068
+    JobStatus{6a8cc12 #u0a140/405939170 com.google.android.as/com.google.android.apps.miphone.aiai.echo.scheduler.EchoJobService u=0 s=10140 TIME=-3m53s654ms:+11h56m6s346ms IDLE PERIODIC satisfied:0x83600000 unsatisfied:0x4}: 21839068
+    JobStatus{3501e27 androidx.work.systemjobscheduler:u0a140/5 @androidx.work.systemjobscheduler@com.google.android.as/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10140 CHARGING IDLE satisfied:0x3600003 unsatisfied:0x4}: 22206367
+    JobStatus{49c5ba6 androidx.work.systemjobscheduler:u0a140/6 @androidx.work.systemjobscheduler@com.google.android.as/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10140 CHARGING IDLE satisfied:0x3600003 unsatisfied:0x4}: 22207035
+    JobStatus{9117f86 androidx.work.systemjobscheduler:u0a192/2 @androidx.work.systemjobscheduler@com.google.android.providers.media.module/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10192 CHARGING IDLE satisfied:0x3600003 unsatisfied:0x4}: 21932086
+    JobStatus{5555f6 androidx.work.systemjobscheduler:u0a152/4 @androidx.work.systemjobscheduler@com.google.android.tts/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10152 NET CHARGING IDLE satisfied:0x13600003 unsatisfied:0x4}: 21672883
+    JobStatus{9576e60 #u0a148/-334 com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService u=0 s=10148 TIME=-2m15s941ms:+1h57m44s59ms IDLE PERIODIC PERSISTED satisfied:0x83600000 unsatisfied:0x4}: 26976781
+    JobStatus{7f2a518 #1000/1740526926 android/com.android.server.BinaryTransparencyService$UpdateMeasurementsJobService u=0 s=1000 TIME=-4m5s624ms:none CHARGING IDLE satisfied:0x83600003 unsatisfied:0x4}: 21827098
+    JobStatus{bc3400e #u0a140/16440 com.google.android.as/com.google.android.apps.miphone.aiai.common.superpacks.impl.AiAiPersistentDownloadJobService u=0 s=10140 TIME=-3m48s644ms:none NET CHARGING IDLE PERSISTED satisfied:0x93600003 unsatisfied:0x4}: 22204078
+    JobStatus{66d9057 androidx.work.systemjobscheduler:u0a148/27 @androidx.work.systemjobscheduler@com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10148 TIME=+2h8m41s878ms:none NET CHARGING satisfied:0x13600003 unsatisfied:0x80000000}: 36454600
+    JobStatus{dbb589c #1000/191934935 android/com.android.server.blob.BlobStoreIdleJobService u=0 s=1000 TIME=-4m4s953ms:+23h55m55s47ms CHARGING IDLE PERIODIC satisfied:0x83600003 unsatisfied:0x4}: 43247769
+    JobStatus{3407bbf #u0a192/-200 com.google.android.providers.media.module/com.android.providers.media.IdleService u=0 s=10192 TIME=-3m15s847ms:+23h56m44s153ms CHARGING IDLE PERIODIC satisfied:0x83600003 unsatisfied:0x4}: 43296875
+    JobStatus{fc46ef4 androidx.work.systemjobscheduler:u0a142/5 @androidx.work.systemjobscheduler@com.google.android.dialer/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10142 TIME=+1m39s338ms:none satisfied:0x3600000 unsatisfied:0x80000000}: 22352060
+    JobStatus{e4d20db androidx.work.systemjobscheduler:u0a142/8 @androidx.work.systemjobscheduler@com.google.android.dialer/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10142 TIME=+1m40s923ms:none satisfied:0x3600000 unsatisfied:0x80000000}: 22533645
+    JobStatus{a040324 androidx.work.systemjobscheduler:u0a142/11 @androidx.work.systemjobscheduler@com.google.android.dialer/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10142 CHARGING IDLE satisfied:0x3600003 unsatisfied:0x4}: 22233673
+    JobStatus{eb3dd60 androidx.work.systemjobscheduler:u0a160/2 @androidx.work.systemjobscheduler@com.google.android.inputmethod.latin/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10160 TIME=+5h56m8s534ms:none satisfied:0x3600000 unsatisfied:0x80000000}: 43981256
+    JobStatus{91c23b7 #u0a192/-500 com.google.android.providers.media.module/com.android.providers.media.stableuris.job.StableUriIdleMaintenanceService u=0 s=10192 TIME=-3m15s838ms:+23h56m44s162ms CHARGING IDLE PERIODIC satisfied:0x83600003 unsatisfied:0x4}: 43296884
+    JobStatus{bf88fe3 #u0a140/441325365 com.google.android.as/com.google.android.apps.miphone.aiai.echo.scheduler.EchoJobService u=0 s=10140 TIME=-3m53s653ms:+4h56m6s347ms IDLE PERIODIC satisfied:0x83600000 unsatisfied:0x4}: 21839069
+    JobStatus{d6e3267 androidx.work.systemjobscheduler:u0a140/4 @androidx.work.systemjobscheduler@com.google.android.as/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10140 CHARGING IDLE satisfied:0x3600003 unsatisfied:0x4}: 22206066
+    JobStatus{8d11113 #u0a141/4096 com.google.android.partnersetup/.InstalledAppJobService u=0 s=10141 TIME=+56m48s302ms:+56m48s302ms satisfied:0x3600000 unsatisfied:0x80000000}: 26201024
+    JobStatus{d81b600 #1000/2030028 android/com.android.server.pm.DynamicCodeLoggingService u=0 s=1000 TIME=-4m14s227ms:+23h55m45s773ms CHARGING IDLE PERIODIC satisfied:0x83600003 unsatisfied:0x4}: 43238495
+    JobStatus{c96271a androidx.work.systemjobscheduler:u0a152/1 @androidx.work.systemjobscheduler@com.google.android.tts/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10152 TIME=+6h1m6s19ms:none CHARGING satisfied:0x3600003 unsatisfied:0x80000000}: 43558741
+    JobStatus{341e9ca #u0a132/1 com.google.android.configupdater/.MainJobService u=0 s=10132 URIS=[android.app.job.JobInfo$TriggerContentUri@6510486a] satisfied:0x3600000 unsatisfied:0x4000000}: 22821899
+    JobStatus{722f95e androidx.work.systemjobscheduler:u0a192/3 @androidx.work.systemjobscheduler@com.google.android.providers.media.module/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10192 CHARGING IDLE satisfied:0x3600003 unsatisfied:0x4}: 21932101
+    JobStatus{2d3540d androidx.work.systemjobscheduler:u0a140/15 @androidx.work.systemjobscheduler@com.google.android.as/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10140 NET CHARGING IDLE satisfied:0x13600003 unsatisfied:0x4}: 22398749
+    JobStatus{704c498 androidx.work.systemjobscheduler:u0a160/6 @androidx.work.systemjobscheduler@com.google.android.inputmethod.latin/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10160 BATNOTLOW IDLE satisfied:0x3600002 unsatisfied:0x4}: 22380301
+    JobStatus{9a85e33 androidx.work.systemjobscheduler:u0a152/5 @androidx.work.systemjobscheduler@com.google.android.tts/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10152 NET CHARGING IDLE satisfied:0x13600003 unsatisfied:0x4}: 21673140
+    JobStatus{5ae9fbc #u0a140/16442 com.google.android.as/com.google.android.apps.miphone.aiai.common.superpacks.impl.AiAiPersistentDownloadJobService u=0 s=10140 TIME=+2h57m58s60ms:+3h57m58s60ms NET CHARGING IDLE PERIODIC PERSISTED satisfied:0x13600003 unsatisfied:0x80000004}: 34730782
+    JobStatus{9d1d577 #u0a148/-408 com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService u=0 s=10148 TIME=-2m15s567ms:+7h57m44s433ms IDLE PERIODIC PERSISTED satisfied:0x83600000 unsatisfied:0x4}: 27157155
+    JobStatus{88ed797 androidx.work.systemjobscheduler:u0a140/13 @androidx.work.systemjobscheduler@com.google.android.as/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10140 CHARGING IDLE satisfied:0x3600003 unsatisfied:0x4}: 22398337
+    JobStatus{d9d73fe androidx.work.systemjobscheduler:u0a140/14 @androidx.work.systemjobscheduler@com.google.android.as/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10140 CHARGING IDLE satisfied:0x3600003 unsatisfied:0x4}: 22398537
+    JobStatus{7816e8 androidx.work.systemjobscheduler:u0a140/16 @androidx.work.systemjobscheduler@com.google.android.as/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10140 NET CHARGING IDLE satisfied:0x13600003 unsatisfied:0x4}: 22399041
+    JobStatus{703a899 #u0a140/486216969 com.google.android.as/com.google.android.apps.miphone.aiai.echo.scheduler.EchoJobService u=0 s=10140 TIME=-3m53s640ms:+23h56m6s360ms IDLE PERIODIC satisfied:0x83600000 unsatisfied:0x4}: 43259082
+    JobStatus{d8de362 androidx.work.systemjobscheduler:u0a140/7 @androidx.work.systemjobscheduler@com.google.android.as/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10140 TIME=+23h56m15s36ms:none CHARGING satisfied:0x3600003 unsatisfied:0x80000000}: 108607758
+    JobStatus{b0747d3 NotificationBitmapJob:1000/290381858 @NotificationBitmapJob@android/com.android.server.notification.NotificationBitmapJobService u=0 s=1000 TIME=+4h11m8s993ms:none IDLE satisfied:0x3600000 unsatisfied:0x80000004}: 37141715
+    JobStatus{b3ffb4 #1000/204561367 android/com.android.server.people.data.DataMaintenanceService u=0 s=1000 TIME=-3m25s753ms:+23h56m34s247ms IDLE PERIODIC satisfied:0x83600000 unsatisfied:0x4}: 43286969
+    JobStatus{7201f34 companion:1000/1 @companion@android/com.android.server.companion.association.InactiveAssociationsRemovalService u=0 s=1000 TIME=-4m4s952ms:+23h55m55s48ms CHARGING IDLE PERIODIC satisfied:0x83600003 unsatisfied:0x4}: 43247770
+    JobStatus{95832f6 #u0a140/310487677 com.google.android.as/com.google.android.apps.miphone.aiai.echo.scheduler.EchoJobService u=0 s=10140 TIME=+5h56m6s174ms:+11h56m6s174ms PERIODIC satisfied:0x3600000 unsatisfied:0x80000000}: 43798896
+    JobStatus{8e8e1db #1000/16985783 android/com.android.server.appsearch.contactsindexer.ContactsIndexerMaintenanceService u=0 s=1000 TIME=+11h55m58s268ms:+23h55m58s268ms BATNOTLOW IDLE PERIODIC PERSISTED satisfied:0x3600002 unsatisfied:0x80000004}: 65030990
+    JobStatus{5defbf5 VirtualizationSystemService:1000/1 @VirtualizationSystemService@android/com.android.system.virtualmachine.SecretkeeperJobService u=0 s=1000 TIME=-4m4s900ms:+23h55m55s100ms CHARGING IDLE PERIODIC satisfied:0x83600003 unsatisfied:0x4}: 43247822
+    JobStatus{91f74f4 androidx.work.systemjobscheduler:u0a142/6 @androidx.work.systemjobscheduler@com.google.android.dialer/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10142 TIME=+1m40s766ms:none NET IDLE satisfied:0x13600000 unsatisfied:0x80000004}: 22533488
+    JobStatus{3b06e8c androidx.work.systemjobscheduler:u0a142/7 @androidx.work.systemjobscheduler@com.google.android.dialer/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10142 TIME=+16m40s876ms:none satisfied:0x3600000 unsatisfied:0x80000000}: 23433598
+    JobStatus{29c36b6 androidx.work.systemjobscheduler:u0a142/9 @androidx.work.systemjobscheduler@com.google.android.dialer/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10142 TIME=+1m40s935ms:none NET satisfied:0x13600000 unsatisfied:0x80000000}: 22533657
+    JobStatus{6bcd053 androidx.work.systemjobscheduler:u0a142/12 @androidx.work.systemjobscheduler@com.google.android.dialer/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10142 CHARGING IDLE satisfied:0x3600003 unsatisfied:0x4}: 22233677
+    JobStatus{87292bc androidx.work.systemjobscheduler:u0a142/13 @androidx.work.systemjobscheduler@com.google.android.dialer/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10142 NET CHARGING IDLE satisfied:0x13600003 unsatisfied:0x4}: 22233683
+    JobStatus{e921ac0 androidx.work.systemjobscheduler:u0a142/16 @androidx.work.systemjobscheduler@com.google.android.dialer/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10142 TIME=+12h4m8s91ms:none CHARGING satisfied:0x3600003 unsatisfied:0x80000000}: 65880813
+    JobStatus{de666e3 androidx.work.systemjobscheduler:u0a148/14 @androidx.work.systemjobscheduler@com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10148 TIME=+23h56m14s633ms:none satisfied:0x3600000 unsatisfied:0x80000000}: 114907355
+    JobStatus{eabbfed #u0a194/6 com.google.android.permissioncontroller/com.android.permissioncontroller.privacysources.AccessibilityJobService u=0 s=10194 TIME=+21h32m50s165ms:+23h56m50s165ms PERIODIC satisfied:0x3600000 unsatisfied:0x80000000}: 99462887
+    JobStatus{59669fb #u0a145/17 com.google.android.settings.intelligence/.libs.instrumentation.snapshot.SnapshotJobService u=0 s=10145 TIME=-3m11s73ms:+23h56m48s927ms CHARGING IDLE PERIODIC satisfied:0x83600003 unsatisfied:0x4}: 43301649
+    JobStatus{c47b730 androidx.work.systemjobscheduler:u0a140/17 @androidx.work.systemjobscheduler@com.google.android.as/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10140 TIME=+5h11m8s997ms:none IDLE satisfied:0x3600000 unsatisfied:0x80000004}: 41461719
+    JobStatus{d93e783 androidx.work.systemjobscheduler:u0a160/0 @androidx.work.systemjobscheduler@com.google.android.inputmethod.latin/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10160 TIME=+5h56m3s47ms:none IDLE satisfied:0x3600000 unsatisfied:0x80000004}: 43255769
+    JobStatus{b408fb2 #u0a145/14 com.google.android.settings.intelligence/.modules.search.indexing.backend.IndexingJobService u=0 s=10145 TIME=-3m10s95ms:+23h56m49s905ms CHARGING IDLE PERIODIC satisfied:0x83600003 unsatisfied:0x4}: 43302627
+    JobStatus{30e8e3f androidx.work.systemjobscheduler:u0a148/17 @androidx.work.systemjobscheduler@com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10148 TIME=+23h56m25s251ms:none satisfied:0x3600000 unsatisfied:0x80000000}: 114917973
+    JobStatus{c8193b3 androidx.work.systemjobscheduler:u0a146/1014 @androidx.work.systemjobscheduler@com.google.android.apps.messaging/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10146 TIME=+4h6m58s99ms:none NET satisfied:0x13600000 unsatisfied:0x80000000}: 38510821
+    JobStatus{e7a330a androidx.work.systemjobscheduler:u0a148/22 @androidx.work.systemjobscheduler@com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10148 TIME=+13h8m41s877ms:none NET satisfied:0x13600000 unsatisfied:0x80000000}: 76054599
+    JobStatus{fa67289 #u0a142/100 com.google.android.dialer/com.android.dialer.shortcuts.PeriodicJobService u=0 s=10142 TIME=-3m31s777ms:+23h56m28s223ms CHARGING IDLE PERIODIC PERSISTED satisfied:0x83600003 unsatisfied:0x4}: 43280945
+    JobStatus{918db1a androidx.work.systemjobscheduler:u0a144/1 @androidx.work.systemjobscheduler@com.google.android.apps.safetyhub/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10144 TIME=+6h9m35s779ms:none satisfied:0x3600000 unsatisfied:0x80000000}: 44068501
+    JobStatus{7030998 androidx.work.systemjobscheduler:u0a148/23 @androidx.work.systemjobscheduler@com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10148 TIME=+8h8m41s876ms:none NET CHARGING satisfied:0x13600003 unsatisfied:0x80000000}: 58054598
+    JobStatus{e4e2118 androidx.work.systemjobscheduler:u0a160/4 @androidx.work.systemjobscheduler@com.google.android.inputmethod.latin/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10160 TIME=+5h56m9s900ms:none NET satisfied:0x13600000 unsatisfied:0x80000000}: 43982622
+    JobStatus{2f36907 androidx.work.systemjobscheduler:u0a146/1002 @androidx.work.systemjobscheduler@com.google.android.apps.messaging/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10146 TIME=+3h1m12s566ms:none NET satisfied:0x13600000 unsatisfied:0x80000000}: 32765288
+    JobStatus{587fe6a androidx.work.systemjobscheduler:u0a148/28 @androidx.work.systemjobscheduler@com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10148 NET CHARGING IDLE satisfied:0x13600003 unsatisfied:0x4}: 28635088
+    JobStatus{b3493f #1000/237039804 android/com.android.server.notification.NotificationHistoryJobService u=0 s=1000 TIME=+15m46s633ms:+35m46s633ms PERIODIC satisfied:0x3600000 unsatisfied:0x80000000}: 23019355
+    JobStatus{eb42490 androidx.work.systemjobscheduler:u0a146/1020 @androidx.work.systemjobscheduler@com.google.android.apps.messaging/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10146 TIME=+22m20s86ms:none NET satisfied:0x13600000 unsatisfied:0x80000000}: 25572808
+    JobStatus{fbdb9a1 androidx.work.systemjobscheduler:u0a146/1010 @androidx.work.systemjobscheduler@com.google.android.apps.messaging/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10146 BATNOTLOW STORENOTLOW IDLE satisfied:0x360000a unsatisfied:0x4}: 23166905
+    JobStatus{cd629b3 #u0a148/-406 com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService u=0 s=10148 TIME=+5h57m44s154ms:+11h57m44s154ms NET PERIODIC PERSISTED satisfied:0x13600000 unsatisfied:0x80000000}: 50016877
+    JobStatus{6d2e76 androidx.work.systemjobscheduler:u0a146/1011 @androidx.work.systemjobscheduler@com.google.android.apps.messaging/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10146 TIME=+2h57m14s521ms:none NET BATNOTLOW satisfied:0x13600002 unsatisfied:0x80000000}: 33967244
+    JobStatus{750d99e #u0a150/71300 com.android.chrome/org.chromium.components.background_task_scheduler.internal.BackgroundTaskJobService u=0 s=10150 TIME=+4h56m33s493ms:+4h56m33s493ms satisfied:0x3600000 unsatisfied:0x80000000}: 39686216
+    JobStatus{5f71fc7 #u0a148/-184 com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService u=0 s=10148 TIME=-2m15s18ms:+7h57m44s982ms NET IDLE PERIODIC PERSISTED satisfied:0x93600000 unsatisfied:0x4}: 27877705
+    JobStatus{39c5765 #u0a148/-484 com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService u=0 s=10148 TIME=+1h57m43s533ms:+3h57m43s533ms NET CHARGING PERIODIC PERSISTED satisfied:0x13600003 unsatisfied:0x80000000}: 33996256
+    JobStatus{58004e1 #u0a148/-350 com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService u=0 s=10148 TIME=+11h57m43s605ms:+23h57m43s605ms PERIODIC PERSISTED satisfied:0x3600000 unsatisfied:0x80000000}: 70176328
+    JobStatus{7d0a809 #u0a148/-362 com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService u=0 s=10148 TIME=+7h57m44s209ms:+15h57m44s209ms PERIODIC PERSISTED satisfied:0x3600000 unsatisfied:0x80000000}: 57216932
+    JobStatus{4f247c8 #u0a148/-370 com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService u=0 s=10148 TIME=+3h57m43s574ms:+7h57m43s574ms NET CHARGING PERIODIC PERSISTED satisfied:0x13600003 unsatisfied:0x80000000}: 41556297
+    JobStatus{9b7b061 #u0a148/-110 com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService u=0 s=10148 TIME=-2m15s374ms:+11h57m44s626ms IDLE PERIODIC PERSISTED satisfied:0x83600000 unsatisfied:0x4}: 27157349
+    JobStatus{18bbc7e #1000/765123 android/com.android.server.PruneInstantAppsJobService u=0 s=1000 TIME=-4m14s223ms:+23h55m45s777ms IDLE PERIODIC satisfied:0x83600000 unsatisfied:0x4}: 43238500
+    JobStatus{8efa6f5 #u0a148/-353 com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService u=0 s=10148 TIME=+1m20s322ms:+1m20s322ms NET satisfied:0x13600000 unsatisfied:0x80000000}: 28993045
+    JobStatus{f75814e androidx.work.systemjobscheduler:u0a147/17 @androidx.work.systemjobscheduler@com.google.android.apps.wellbeing/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10147 URIS=[android.app.job.JobInfo$TriggerContentUri@d9b0aa70] satisfied:0x3600000 unsatisfied:0x4000000}: 22863974
+    JobStatus{5f0181f androidx.work.systemjobscheduler:u0a142/27 @androidx.work.systemjobscheduler@com.google.android.dialer/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10142 TIME=+22s455ms:none NET satisfied:0x13600000 unsatisfied:0x80000000}: 23715178
+    JobStatus{3f3bb6a #u0a168/1034 com.google.android.apps.photos/com.google.android.libraries.social.mediamonitor.MediaMonitorJobSchedulerService u=0 s=10168 URIS=[android.app.job.JobInfo$TriggerContentUri@e25fb835, android.app.job.JobInfo$TriggerContentUri@8abd8844, android.app.job.JobInfo$TriggerContentUri@fed4dc22, android.app.job.JobInfo$TriggerContentUri@691cff99, android.app.job.JobInfo$TriggerContentUri@f0fcb7fb] satisfied:0x3600000 unsatisfied:0x4000000}: 22597169
+    JobStatus{3a4f2ed androidx.work.systemjobscheduler:u0a168/555000002 @androidx.work.systemjobscheduler@com.google.android.apps.photos/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10168 TIME=+5h59m44s545ms:none CHARGING IDLE satisfied:0x3600003 unsatisfied:0x80000004}: 44557268
+    JobStatus{a04bb3 androidx.work.systemjobscheduler:u0a168/555000004 @androidx.work.systemjobscheduler@com.google.android.apps.photos/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10168 TIME=+23h59m44s550ms:none CHARGING satisfied:0x3600003 unsatisfied:0x80000000}: 109357273
+    JobStatus{c561adc androidx.work.systemjobscheduler:u0a148/26 @androidx.work.systemjobscheduler@com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10148 TIME=+6h8m41s878ms:none CHARGING satisfied:0x3600003 unsatisfied:0x80000000}: 50854601
+    JobStatus{91973a1 #u0a194/2 com.google.android.permissioncontroller/com.android.permissioncontroller.hibernation.HibernationJobService u=0 s=10194 TIME=+14d23h56m49s981ms:+29d23h56m49s981ms PERIODIC PERSISTED satisfied:0x3600000 unsatisfied:0x80000000}: 1944102704
+    JobStatus{7e3a18f #u0a140/383097104 com.google.android.as/com.google.android.apps.miphone.aiai.interestsmodel.storage.privacy.TtlExpiryService u=0 s=10140 TIME=+23h56m20s922ms:+1d23h56m20s922ms CHARGING PERIODIC satisfied:0x3600003 unsatisfied:0x80000000}: 129673645
+    JobStatus{24c5747 #1000/1145656139 android/com.android.server.storage.DiskStatsLoggingService u=0 s=1000 TIME=-4m14s296ms:+23h55m45s704ms CHARGING IDLE PERIODIC satisfied:0x83600003 unsatisfied:0x4}: 43238427
+    JobStatus{36934a7 androidx.work.systemjobscheduler:u0a142/15 @androidx.work.systemjobscheduler@com.google.android.dialer/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10142 TIME=+1d0h4m8s81ms:none satisfied:0x3600000 unsatisfied:0x80000000}: 109080804
+    JobStatus{4329597 androidx.work.systemjobscheduler:u0a142/17 @androidx.work.systemjobscheduler@com.google.android.dialer/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10142 TIME=+12h4m8s103ms:none NET satisfied:0x13600000 unsatisfied:0x80000000}: 65880826
+    JobStatus{dc1f775 androidx.work.systemjobscheduler:u0a148/21 @androidx.work.systemjobscheduler@com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10148 TIME=+6h8m41s906ms:none satisfied:0x3600000 unsatisfied:0x80000000}: 50854629
+    JobStatus{3557275 androidx.work.systemjobscheduler:u0a147/15 @androidx.work.systemjobscheduler@com.google.android.apps.wellbeing/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10147 TIME=+3d0h0m40s100ms:none CHARGING satisfied:0x3600003 unsatisfied:0x80000000}: 281672823
+    JobStatus{f5ef1cf androidx.work.systemjobscheduler:u0a147/7 @androidx.work.systemjobscheduler@com.google.android.apps.wellbeing/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10147 TIME=+23h56m43s909ms:none satisfied:0x3600000 unsatisfied:0x80000000}: 108276632
+    JobStatus{7e96473 #1000/13254266 android/com.android.server.camera.CameraStatsJobService u=0 s=1000 TIME=+23h55m54s405ms:none IDLE satisfied:0x3600000 unsatisfied:0x80000004}: 108227128
+    JobStatus{c729276 HEALTH_CONNECT_DAILY_JOB:1000/131638755 @HEALTH_CONNECT_DAILY_JOB@android/com.android.server.healthconnect.HealthConnectDailyService u=0 s=1000 TIME=+11h56m37s577ms:+23h56m37s577ms CHARGING IDLE PERIODIC satisfied:0x3600003 unsatisfied:0x80000004}: 65250300
+    JobStatus{ea6efe1 #u0a197/27 com.google.android.ext.services/android.ext.services.common.AdServicesAppsearchDeleteJob u=0 s=10197 TIME=+6d15h32m43s11ms:+6d23h56m43s11ms NET PERIODIC PERSISTED satisfied:0x13600000 unsatisfied:0x80000000}: 596255734
+    JobStatus{a2f44a2 #u0a146/30000 com.google.android.apps.messaging/com.google.android.ims.metrics.PeriodicMetricsJobService u=0 s=10146 TIME=+23h57m13s857ms:+1d23h57m13s857ms NET PERIODIC satisfied:0x13600000 unsatisfied:0x80000000}: 129726580
+    JobStatus{7645c3c #u0a194/3 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.service.PermissionEventCleanupJobService u=0 s=10194 TIME=+23h56m50s204ms:+1d23h56m50s204ms PERIODIC PERSISTED satisfied:0x3600000 unsatisfied:0x80000000}: 129702927
+    JobStatus{628849e #u0a145/1976 com.google.android.settings.intelligence/.modules.routines.impl.PruneDatabaseJobService u=0 s=10145 TIME=+23h56m31s649ms:+1d23h56m31s649ms PERIODIC PERSISTED satisfied:0x3600000 unsatisfied:0x80000000}: 129684372
+    JobStatus{b24b65c #u0a142/201 com.google.android.dialer/com.android.voicemail.impl.StatusCheckJobService u=0 s=10142 TIME=+23h56m30s696ms:+1d23h56m30s696ms NET CHARGING PERIODIC satisfied:0x13600003 unsatisfied:0x80000000}: 129683419
+    JobStatus{a67cf5b androidx.work.systemjobscheduler:u0a148/3 @androidx.work.systemjobscheduler@com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10148 TIME=+5h57m31s89ms:none CHARGING satisfied:0x3600003 unsatisfied:0x80000000}: 50183812
+    JobStatus{bd80367 androidx.work.systemjobscheduler:u0a160/3 @androidx.work.systemjobscheduler@com.google.android.inputmethod.latin/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10160 TIME=+23h56m11s806ms:none satisfied:0x3600000 unsatisfied:0x80000000}: 108784529
+    JobStatus{fd76f03 androidx.work.systemjobscheduler:u0a140/1 @androidx.work.systemjobscheduler@com.google.android.as/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10140 TIME=+3h56m11s569ms:none CHARGING BATNOTLOW satisfied:0x3600003 unsatisfied:0x80000000}: 36604292
+    JobStatus{9676a23 SettingsProviderJobsNamespace:1000/1 @SettingsProviderJobsNamespace@com.android.providers.settings/.WriteFallbackSettingsFilesJobService u=0 s=1000 TIME=+23h55m45s826ms:+1d23h55m45s826ms CHARGING PERIODIC PERSISTED satisfied:0x3600003 unsatisfied:0x80000000}: 129638549
+    JobStatus{c0092b3 androidx.work.systemjobscheduler:u0a146/1001 @androidx.work.systemjobscheduler@com.google.android.apps.messaging/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10146 TIME=+31m12s469ms:none satisfied:0x3600000 unsatisfied:0x80000000}: 23765192
+    JobStatus{5e4324e #u0a194/9 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.service.v34.SafetyLabelChangesJobService u=0 s=10194 TIME=-3m9s856ms:+29d23h56m50s144ms IDLE PERIODIC PERSISTED satisfied:0x83600000 unsatisfied:0x4}: 1296102867
+    JobStatus{d7bbd5c #u0a133/412882778 com.google.android.as.oss/com.google.android.apps.miphone.astrea.networkusage.db.impl.NetworkUsageLogTtlService u=0 s=10133 TIME=-3m48s221ms:+23h56m11s779ms CHARGING IDLE PERIODIC satisfied:0x83600003 unsatisfied:0x4}: 43264502
+    JobStatus{8e39486 #u0a140/360265855 com.google.android.as/com.google.android.apps.miphone.aiai.smartrec.pixelsearch.cronjob.PixelSearchCronJobService u=0 s=10140 TIME=-3m47s899ms:+23h56m12s101ms CHARGING IDLE PERIODIC satisfied:0x83600003 unsatisfied:0x4}: 43264824
+    JobStatus{a175d9a androidx.work.systemjobscheduler:u0a142/14 @androidx.work.systemjobscheduler@com.google.android.dialer/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10142 NET CHARGING IDLE satisfied:0x13600003 unsatisfied:0x4}: 22233689
+    JobStatus{8cd4417 usagestats_mapping:1000/0 @usagestats_mapping@android/com.android.server.usage.UsageStatsIdleService u=0 s=1000 TIME=+23h55m56s550ms:+1d23h55m56s550ms PERSISTED satisfied:0x3600000 unsatisfied:0x80000000}: 129649273
+    JobStatus{16f680a #u0a145/1981 com.google.android.settings.intelligence/.modules.routines.impl.ComputeNewInferencesJobService u=0 s=10145 TIME=+23h56m31s662ms:+1d23h56m31s662ms PERIODIC PERSISTED satisfied:0x3600000 unsatisfied:0x80000000}: 129684385
+    JobStatus{ba4ff2d #u0a148/-480 com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService u=0 s=10148 TIME=+23h57m45s91ms:+1d23h57m45s91ms NET PERIODIC PERSISTED satisfied:0x13600000 unsatisfied:0x80000000}: 129757814
+    JobStatus{5d25764 class com.android.server.healthconnect.migration.MigrationStateChangeJob:1000/182070396 @class com.android.server.healthconnect.migration.MigrationStateChangeJob@android/com.android.server.healthconnect.HealthConnectDailyService u=0 s=1000 TIME=+23h56m37s676ms:+1d23h56m37s676ms PERIODIC satisfied:0x3600000 unsatisfied:0x80000000}: 129690399
+    JobStatus{bea3f50 androidx.work.systemjobscheduler:u0a142/24 @androidx.work.systemjobscheduler@com.google.android.dialer/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10142 TIME=+23h56m48s16ms:none satisfied:0x3600000 unsatisfied:0x80000000}: 109180739
+    JobStatus{f833ec4 androidx.work.systemjobscheduler:u0a208/2 @androidx.work.systemjobscheduler@com.google.android.rkpdapp/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10208 TIME=+23h56m50s232ms:none NET BATNOTLOW satisfied:0x13600002 unsatisfied:0x80000000}: 108102955
+    JobStatus{491b246 #u0a141/4097 com.google.android.partnersetup/.RlzPingJobService u=0 s=10141 TIME=+6d23h56m48s780ms:+6d23h56m48s780ms satisfied:0x3600000 unsatisfied:0x80000000}: 627761503
+    JobStatus{43f30c androidx.work.systemjobscheduler:u0a148/20 @androidx.work.systemjobscheduler@com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10148 TIME=+23h56m46s874ms:none satisfied:0x3600000 unsatisfied:0x80000000}: 114939597
+    JobStatus{c2dd16c androidx.work.systemjobscheduler:u0a147/8 @androidx.work.systemjobscheduler@com.google.android.apps.wellbeing/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10147 TIME=+23h56m49s50ms:none satisfied:0x3600000 unsatisfied:0x80000000}: 108641773
+    JobStatus{42f3fcb #u0a148/-188 com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService u=0 s=10148 TIME=-2m14s962ms:+23h57m45s38ms NET IDLE PERIODIC PERSISTED satisfied:0x93600000 unsatisfied:0x4}: 43357761
+    JobStatus{b0f0bd7 androidx.work.systemjobscheduler:u0a160/9 @androidx.work.systemjobscheduler@com.google.android.inputmethod.latin/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10160 TIME=+5h56m12s948ms:none NET satisfied:0x13600000 unsatisfied:0x80000000}: 44285671
+    JobStatus{e85f316 #u0a194/0 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.service.LocationAccessCheck$LocationAccessCheckJobService u=0 s=10194 TIME=+21h32m49s849ms:+23h56m49s849ms PERIODIC satisfied:0x3600000 unsatisfied:0x80000000}: 99462572
+    JobStatus{c047f91 #1000/52417896 android/com.android.server.backup.KeyValueBackupJob u=0 s=1000 TIME=+4h1m26s578ms:+23h56m0s70ms NET CHARGING satisfied:0x13600003 unsatisfied:0x80000000}: 50616047
+    JobStatus{bf19b03 #u0a194/4 com.google.android.permissioncontroller/com.android.permissioncontroller.privacysources.NotificationListenerCheckJobService u=0 s=10194 TIME=+21h32m49s909ms:+23h56m49s909ms PERIODIC satisfied:0x3600000 unsatisfied:0x80000000}: 99462632
+    JobStatus{78b638e #u0a148/-148 com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService u=0 s=10148 TIME=+23h57m44s685ms:+1d23h57m44s685ms NET PERIODIC PERSISTED satisfied:0x13600000 unsatisfied:0x80000000}: 129757408
+    JobStatus{97b1284 #u0a140/485394179 com.google.android.as/com.google.android.apps.miphone.aiai.fedass.ekho.service.EkhoTtlService u=0 s=10140 TIME=+23h56m12s47ms:+1d23h56m12s47ms CHARGING PERIODIC satisfied:0x3600003 unsatisfied:0x80000000}: 129664770
+    JobStatus{992fe99 #u0a194/7 com.google.android.permissioncontroller/com.android.permissioncontroller.safetycenter.service.SafetyCenterBackgroundRefreshJobService u=0 s=10194 TIME=-3m9s898ms:+23h56m50s102ms CHARGING IDLE PERIODIC satisfied:0x83600003 unsatisfied:0x4}: 43302825
+    JobStatus{13e9de0 #u0a140/452416931 com.google.android.as/com.google.android.apps.miphone.aiai.echo.scheduler.EchoJobService u=0 s=10140 TIME=-3m53s649ms:+23h56m6s351ms IDLE PERIODIC satisfied:0x83600000 unsatisfied:0x4}: 43259074
+    JobStatus{57ccf2f #u0a140/272538963 com.google.android.as/com.google.android.apps.miphone.aiai.common.superpacks.impl.PeriodicCleanupService u=0 s=10140 TIME=+23h56m12s459ms:+1d23h56m12s459ms PERIODIC PERSISTED satisfied:0x3600000 unsatisfied:0x80000000}: 129665182
+    JobStatus{eb403ad androidx.work.systemjobscheduler:u0a146/1003 @androidx.work.systemjobscheduler@com.google.android.apps.messaging/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10146 TIME=+1d0h1m12s635ms:none CHARGING satisfied:0x3600003 unsatisfied:0x80000000}: 108365358
+    JobStatus{d6c79ba #u0a149/2 com.google.android.gms/.backup.component.MmsBackupSchedulerService u=0 s=10149 TIME=+23h57m23s995ms:none NET CHARGING IDLE satisfied:0x13600003 unsatisfied:0x80000004}: 108316718
+    JobStatus{6f00da7 #u0a148/-462 com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService u=0 s=10148 TIME=+11h57m44s815ms:+23h57m44s815ms PERIODIC PERSISTED satisfied:0x3600000 unsatisfied:0x80000000}: 71257538
+    JobStatus{b509a5e androidx.work.systemjobscheduler:u0a148/4 @androidx.work.systemjobscheduler@com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10148 TIME=+23h56m15s354ms:none CHARGING satisfied:0x3600003 unsatisfied:0x80000000}: 114908077
+    JobStatus{273664b androidx.work.systemjobscheduler:u0a144/2 @androidx.work.systemjobscheduler@com.google.android.apps.safetyhub/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10144 TIME=+3d0h9m35s826ms:none CHARGING satisfied:0x3600003 unsatisfied:0x80000000}: 281668549
+    JobStatus{550ba3c #u0a144/111007999 com.google.android.apps.safetyhub/com.google.android.libraries.notifications.entrypoints.scheduled.ScheduledTaskService u=0 s=10144 TIME=+23h56m54s924ms:+1d23h56m54s924ms NET PERIODIC PERSISTED satisfied:0x13600000 unsatisfied:0x80000000}: 129707647
+    JobStatus{fe8fc54 #u0a140/249456912 com.google.android.as/com.google.android.apps.miphone.aiai.common.brella.service.AiAiExampleStoreTtlService u=0 s=10140 TIME=+23h56m11s678ms:+1d23h56m11s678ms CHARGING PERIODIC satisfied:0x3600003 unsatisfied:0x80000000}: 129664401
+    JobStatus{2bc24a5 androidx.work.systemjobscheduler:u0a144/4 @androidx.work.systemjobscheduler@com.google.android.apps.safetyhub/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10144 TIME=+7h56m58s615ms:none NET satisfied:0x13600000 unsatisfied:0x80000000}: 51051338
+    JobStatus{b08773b androidx.work.systemjobscheduler:u0a144/5 @androidx.work.systemjobscheduler@com.google.android.apps.safetyhub/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10144 TIME=+7h56m56s14ms:none satisfied:0x3600000 unsatisfied:0x80000000}: 50688737
+    JobStatus{ac333f8 androidx.work.systemjobscheduler:u0a148/5 @androidx.work.systemjobscheduler@com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10148 TIME=+5h57m33s693ms:none NET CHARGING satisfied:0x13600003 unsatisfied:0x80000000}: 50186416
+    JobStatus{b38d4a0 #u0a148/-352 com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService u=0 s=10148 TIME=+11h57m44s34ms:+23h57m44s34ms NET PERIODIC PERSISTED satisfied:0x13600000 unsatisfied:0x80000000}: 70896757
+    JobStatus{6be569f SelinuxAuditLogsNamespace:1000/25327386 @SelinuxAuditLogsNamespace@android/com.android.server.selinux.SelinuxAuditLogsService u=0 s=1000 TIME=-2m23s429ms:+23h57m36s571ms BATNOTLOW IDLE PERIODIC satisfied:0x83600002 unsatisfied:0x4}: 43349294
+    JobStatus{8445455 androidx.work.systemjobscheduler:u0a148/25 @androidx.work.systemjobscheduler@com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10148 TIME=+1d0h8m41s875ms:none NET satisfied:0x13600000 unsatisfied:0x80000000}: 115654598
+    JobStatus{e66775e androidx.work.systemjobscheduler:u0a160/12 @androidx.work.systemjobscheduler@com.google.android.inputmethod.latin/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10160 BATNOTLOW IDLE satisfied:0x3600002 unsatisfied:0x4}: 23368171
+    JobStatus{87d1bb1 androidx.work.systemjobscheduler:u0a142/28 @androidx.work.systemjobscheduler@com.google.android.dialer/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10142 TIME=+22s533ms:none NET satisfied:0x13600000 unsatisfied:0x80000000}: 23715256
+    JobStatus{5393826 #u0a148/-12 com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService u=0 s=10148 TIME=-2m16s559ms:+1d23h57m43s441ms IDLE PERIODIC PERSISTED satisfied:0x83600000 unsatisfied:0x4}: 86556164
+    JobStatus{c3800a4 #u0a148/-48 com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService u=0 s=10148 TIME=-2m16s481ms:+23h57m43s519ms NET CHARGING IDLE PERIODIC PERSISTED satisfied:0x93600003 unsatisfied:0x4}: 43356242
+    JobStatus{ae623dc #u0a148/-30 com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService u=0 s=10148 TIME=-2m16s540ms:+23h57m43s460ms IDLE PERIODIC PERSISTED satisfied:0x83600000 unsatisfied:0x4}: 43356183
+    JobStatus{70b23ba #u0a148/-382 com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService u=0 s=10148 TIME=-2m16s536ms:+23h57m43s464ms IDLE PERIODIC PERSISTED satisfied:0x83600000 unsatisfied:0x4}: 43356187
+    JobStatus{815ced1 androidx.work.systemjobscheduler:u0a140/9 @androidx.work.systemjobscheduler@com.google.android.as/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10140 TIME=+23h56m18s475ms:none CHARGING satisfied:0x3600003 unsatisfied:0x80000000}: 108791198
+    JobStatus{8c2e0d1 androidx.work.systemjobscheduler:u0a148/6 @androidx.work.systemjobscheduler@com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10148 TIME=+5h57m33s974ms:none NET CHARGING satisfied:0x13600003 unsatisfied:0x80000000}: 50186697
+    JobStatus{6e26e0d #u0a148/-324 com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService u=0 s=10148 TIME=+23h57m43s442ms:+1d23h57m43s442ms CHARGING PERIODIC PERSISTED satisfied:0x3600003 unsatisfied:0x80000000}: 129756165
+    JobStatus{4e760ab androidx.work.systemjobscheduler:u0a140/10 @androidx.work.systemjobscheduler@com.google.android.as/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10140 TIME=+23h56m20s409ms:none satisfied:0x3600000 unsatisfied:0x80000000}: 108793132
+    JobStatus{9379923 androidx.work.systemjobscheduler:u0a147/14 @androidx.work.systemjobscheduler@com.google.android.apps.wellbeing/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10147 TIME=+7d0h0m40s77ms:none NET satisfied:0x13600000 unsatisfied:0x80000000}: 627272800
+    JobStatus{1ce72e7 #u0a148/-486 com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService u=0 s=10148 TIME=+23h57m43s553ms:+1d23h57m43s553ms NET PERIODIC PERSISTED satisfied:0x13600000 unsatisfied:0x80000000}: 129756276
+    JobStatus{ae297e2 #1000/16964307 android/com.android.server.appsearch.contactsindexer.ContactsIndexerMaintenanceService u=0 s=1000 TIME=+14d23h56m3s141ms:+29d23h56m3s141ms BATNOTLOW IDLE PERIODIC PERSISTED satisfied:0x3600002 unsatisfied:0x80000004}: 1944055864
+    JobStatus{a767ae6 #u0a148/-268 com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService u=0 s=10148 TIME=-2m16s438ms:+23h57m43s562ms CHARGING IDLE PERIODIC PERSISTED satisfied:0x83600003 unsatisfied:0x4}: 43356285
+    JobStatus{147da6 #u0a148/-358 com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService u=0 s=10148 TIME=+23h57m43s525ms:+1d23h57m43s525ms NET CHARGING PERIODIC PERSISTED satisfied:0x13600003 unsatisfied:0x80000000}: 129756248
+    JobStatus{8b1c027 androidx.work.systemjobscheduler:u0a140/0 @androidx.work.systemjobscheduler@com.google.android.as/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10140 TIME=+23h56m11s313ms:none satisfied:0x3600000 unsatisfied:0x80000000}: 108604036
+    JobStatus{6fbff67 androidx.work.systemjobscheduler:u0a148/2 @androidx.work.systemjobscheduler@com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10148 TIME=+19h56m11s201ms:none BATNOTLOW satisfied:0x3600002 unsatisfied:0x80000000}: 100503924
+    JobStatus{73ad07a #u0a148/-446 com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService u=0 s=10148 TIME=+11h57m43s685ms:+23h57m43s685ms NET PERIODIC PERSISTED satisfied:0x13600000 unsatisfied:0x80000000}: 70716408
+    JobStatus{f821fe2 #u0a148/2000007999 com.google.android.googlequicksearchbox/com.google.android.libraries.notifications.entrypoints.scheduled.ScheduledTaskService u=0 s=10148 TIME=+23h56m13s946ms:+1d23h56m13s946ms NET PERIODIC PERSISTED satisfied:0x13600000 unsatisfied:0x80000000}: 129666669
+    JobStatus{4ce8c62 #u0a148/-202 com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService u=0 s=10148 TIME=+2d23h57m45s87ms:+5d23h57m45s87ms NET CHARGING PERIODIC PERSISTED satisfied:0x13600003 unsatisfied:0x80000000}: 388957810
+    JobStatus{763f1c5 androidx.work.systemjobscheduler:u0a152/0 @androidx.work.systemjobscheduler@com.google.android.tts/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10152 TIME=+1d6h1m5s995ms:none satisfied:0x3600000 unsatisfied:0x80000000}: 129958718
+    JobStatus{1858529 #u0a148/-380 com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService u=0 s=10148 TIME=-2m15s447ms:+23h57m44s553ms IDLE PERIODIC PERSISTED satisfied:0x83600000 unsatisfied:0x4}: 43357276
+    JobStatus{bce9e8a androidx.work.systemjobscheduler:u0a192/0 @androidx.work.systemjobscheduler@com.google.android.providers.media.module/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10192 TIME=+364d23h56m10s357ms:none satisfied:0x3600000 unsatisfied:0x80000000}: 31557843080
+    JobStatus{565100b #u0a148/-170 com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService u=0 s=10148 TIME=-2m15s68ms:+23h57m44s932ms IDLE PERIODIC PERSISTED satisfied:0x83600000 unsatisfied:0x4}: 43357655
+    JobStatus{25a8435 #u0a148/-128 com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService u=0 s=10148 TIME=+9h27m44s632ms:+18h57m44s632ms NET PERIODIC PERSISTED satisfied:0x13600000 unsatisfied:0x80000000}: 61537355
+    JobStatus{b404ed #u0a148/-154 com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService u=0 s=10148 TIME=-2m15s208ms:+6d23h57m44s792ms CHARGING IDLE PERIODIC PERSISTED satisfied:0x83600003 unsatisfied:0x4}: 302557515
+    JobStatus{835e4a5 #u0a148/-166 com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService u=0 s=10148 TIME=-2m15s198ms:+6d23h57m44s802ms IDLE PERIODIC PERSISTED satisfied:0x83600000 unsatisfied:0x4}: 302557525
+    JobStatus{f8dd522 androidx.work.systemjobscheduler:u0a168/555000003 @androidx.work.systemjobscheduler@com.google.android.apps.photos/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10168 TIME=+1d23h59m44s547ms:none BATNOTLOW satisfied:0x3600002 unsatisfied:0x80000000}: 195757270
+    JobStatus{7af6340 androidx.work.systemjobscheduler:u0a145/2 @androidx.work.systemjobscheduler@com.google.android.settings.intelligence/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10145 URIS=[android.app.job.JobInfo$TriggerContentUri@394a5196] satisfied:0x3600000 unsatisfied:0x4000000}: 24697957
+    JobStatus{95a3cb1 #u0a168/605007999 com.google.android.apps.photos/com.google.android.libraries.notifications.entrypoints.scheduled.ScheduledTaskService u=0 s=10168 TIME=+23h59m44s428ms:+1d23h59m44s428ms NET PERIODIC PERSISTED satisfied:0x13600000 unsatisfied:0x80000000}: 129877151
+    JobStatus{c620403 androidx.work.systemjobscheduler:u0a168/555000001 @androidx.work.systemjobscheduler@com.google.android.apps.photos/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10168 TIME=+2h59m44s386ms:none satisfied:0x3600000 unsatisfied:0x80000000}: 32857109
+    JobStatus{ce7c593 androidx.work.systemjobscheduler:u0a146/1005 @androidx.work.systemjobscheduler@com.google.android.apps.messaging/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10146 TIME=+23h56m56s750ms:none satisfied:0x3600000 unsatisfied:0x80000000}: 108109473
+    JobStatus{8b4e8af androidx.work.systemjobscheduler:u0a142/3 @androidx.work.systemjobscheduler@com.google.android.dialer/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10142 TIME=+23h56m47s381ms:none satisfied:0x3600000 unsatisfied:0x80000000}: 109180104
+
+ConnectivityController:
+  Aconfig flags:
+    com.android.server.job.relax_prefetch_connectivity_constraint_only_on_charger=true 
+  
+  Available networks:
+    100: CNM{[ Transports: WIFI Capabilities: NOT_METERED&INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&VALIDATED&NOT_ROAMING&FOREGROUND&NOT_CONGESTED&NOT_SUSPENDED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED LinkUpBandwidth>=12000Kbps LinkDnBandwidth>=30000Kbps TransportInfo: <SSID: <unknown ssid>, BSSID: 02:00:00:00:00:00, MAC: 02:00:00:00:00:00, IP: /10.0.2.16, Security type: 0, Supplicant state: COMPLETED, Wi-Fi standard: legacy, RSSI: -50, Link speed: 6Mbps, Tx Link speed: 6Mbps, Max Supported Tx Link speed: 54Mbps, Rx Link speed: 2Mbps, Max Supported Rx Link speed: 54Mbps, Frequency: 2437MHz, Net ID: -1, Metered hint: false, score: 60, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none><none>MLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>> SignalStrength: -50 AdminUids: [10179] SSID: "AndroidWifi" UnderlyingNetworks: Null], satisfiesTransportAffinities=true, capabilitiesFirstAcquiredTimeElapsed=57194, defaultNetworkActivationLastCheckTimeElapsed=0, defaultNetworkActivationLastConfirmedTimeElapsed=0}
+    101: CNM{[ Transports: CELLULAR Capabilities: MMS&SUPL&DUN&FOTA&IMS&CBS&INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&VALIDATED&NOT_ROAMING&FOREGROUND&NOT_CONGESTED&NOT_SUSPENDED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED LinkUpBandwidth>=60000Kbps LinkDnBandwidth>=145000Kbps Specifier: <TelephonyNetworkSpecifier [mSubId = 1]> SubscriptionIds: {1} UnderlyingNetworks: Null], satisfiesTransportAffinities=true, capabilitiesFirstAcquiredTimeElapsed=255068, defaultNetworkActivationLastCheckTimeElapsed=0, defaultNetworkActivationLastConfirmedTimeElapsed=0}
+  
+  Subscription ID signal strengths:
+    1: 4
+  
+  Current default network callbacks:
+    UID: 1000; Network: 100 (blocked=REASON_NONE)
+    UID: 10132; Network: 100 (blocked=REASON_APP_BACKGROUND)
+    UID: 10136; Network: 100 (blocked=REASON_NONE)
+    UID: 10140; Network: 100 (blocked=REASON_NONE)
+    UID: 10142; Network: 100 (blocked=REASON_APP_BACKGROUND)
+    UID: 10144; Network: 100 (blocked=REASON_NONE)
+    UID: 10146; Network: 100 (blocked=REASON_NONE)
+    UID: 10147; Network: 100 (blocked=REASON_NONE)
+    UID: 10148; Network: 100 (blocked=REASON_NONE)
+    UID: 10149; Network: 100 (blocked=REASON_NONE)
+    UID: 10150; Network: 100 (blocked=REASON_NONE)
+    UID: 10152; Network: 100 (blocked=REASON_APP_BACKGROUND)
+    UID: 10160; Network: 100 (blocked=REASON_NONE)
+    UID: 10167; Network: 100 (blocked=REASON_APP_BACKGROUND)
+    UID: 10168; Network: 100 (blocked=REASON_APP_BACKGROUND)
+    UID: 10197; Network: 100 (blocked=REASON_NONE)
+    UID: 10198; Network: 100 (blocked=REASON_NONE)
+    UID: 10208; Network: 100 (blocked=REASON_NONE)
+    UID: 10217; Network: 100 (blocked=REASON_NONE)
+  
+  UID Pecking Order:
+    0: UidStats{uid=1000 pri=0 #run=0 #readyWithConn=-3 #netAvail=0 #EJs=0 #reg=0 earliestEnqueue=0 earliestEJEnqueue=0 earliestUIJEnqueue=0 updated=-4m52s723ms}
+    1: UidStats{uid=10147 pri=30 #run=0 #readyWithConn=-2 #netAvail=0 #EJs=0 #reg=0 earliestEnqueue=0 earliestEJEnqueue=0 earliestUIJEnqueue=0 updated=-4m52s723ms}
+    2: UidStats{uid=10160 pri=0 #run=0 #readyWithConn=-7 #netAvail=0 #EJs=0 #reg=0 earliestEnqueue=0 earliestEJEnqueue=0 earliestUIJEnqueue=0 updated=-4m52s723ms}
+    3: UidStats{uid=10148 pri=30 #run=0 #readyWithConn=-11 #netAvail=0 #EJs=0 #reg=0 earliestEnqueue=0 earliestEJEnqueue=0 earliestUIJEnqueue=0 updated=-4m52s723ms}
+    4: UidStats{uid=10140 pri=0 #run=0 #readyWithConn=-19 #netAvail=0 #EJs=0 #reg=0 earliestEnqueue=0 earliestEJEnqueue=0 earliestUIJEnqueue=0 updated=-4m52s723ms}
+    5: UidStats{uid=10152 pri=0 #run=0 #readyWithConn=0 #netAvail=0 #EJs=0 #reg=0 earliestEnqueue=0 earliestEJEnqueue=0 earliestUIJEnqueue=0 updated=-4m52s723ms}
+    6: UidStats{uid=10142 pri=0 #run=0 #readyWithConn=-10 #netAvail=0 #EJs=0 #reg=0 earliestEnqueue=0 earliestEJEnqueue=0 earliestUIJEnqueue=0 updated=-4m52s723ms}
+    7: UidStats{uid=10149 pri=35 #run=0 #readyWithConn=-2 #netAvail=0 #EJs=0 #reg=0 earliestEnqueue=0 earliestEJEnqueue=0 earliestUIJEnqueue=0 updated=-4m52s723ms}
+    8: UidStats{uid=10150 pri=40 #run=0 #readyWithConn=-17 #netAvail=0 #EJs=0 #reg=0 earliestEnqueue=0 earliestEJEnqueue=0 earliestUIJEnqueue=0 updated=-4m52s723ms}
+    9: UidStats{uid=10198 pri=0 #run=0 #readyWithConn=-1 #netAvail=0 #EJs=0 #reg=0 earliestEnqueue=0 earliestEJEnqueue=0 earliestUIJEnqueue=0 updated=-4m52s723ms}
+    10: UidStats{uid=10136 pri=0 #run=0 #readyWithConn=0 #netAvail=0 #EJs=0 #reg=0 earliestEnqueue=0 earliestEJEnqueue=0 earliestUIJEnqueue=0 updated=-4m52s723ms}
+    11: UidStats{uid=10197 pri=30 #run=0 #readyWithConn=0 #netAvail=0 #EJs=0 #reg=0 earliestEnqueue=0 earliestEJEnqueue=0 earliestUIJEnqueue=0 updated=-4m52s723ms}
+    12: UidStats{uid=10208 pri=0 #run=0 #readyWithConn=2 #netAvail=0 #EJs=0 #reg=0 earliestEnqueue=0 earliestEJEnqueue=0 earliestUIJEnqueue=0 updated=-4m52s723ms}
+    13: UidStats{uid=10144 pri=0 #run=0 #readyWithConn=4 #netAvail=0 #EJs=0 #reg=0 earliestEnqueue=0 earliestEJEnqueue=0 earliestUIJEnqueue=0 updated=-4m52s723ms}
+    14: UidStats{uid=10146 pri=30 #run=0 #readyWithConn=-5 #netAvail=0 #EJs=0 #reg=0 earliestEnqueue=0 earliestEJEnqueue=0 earliestUIJEnqueue=0 updated=-4m52s723ms}
+    15: UidStats{uid=10132 pri=0 #run=0 #readyWithConn=-9 #netAvail=0 #EJs=0 #reg=0 earliestEnqueue=0 earliestEJEnqueue=0 earliestUIJEnqueue=0 updated=-4m52s723ms}
+    16: UidStats{uid=10167 pri=0 #run=0 #readyWithConn=-1 #netAvail=0 #EJs=0 #reg=0 earliestEnqueue=0 earliestEJEnqueue=0 earliestUIJEnqueue=0 updated=-4m52s723ms}
+    17: UidStats{uid=10217 pri=35 #run=0 #readyWithConn=-8 #netAvail=0 #EJs=0 #reg=0 earliestEnqueue=0 earliestEJEnqueue=0 earliestUIJEnqueue=0 updated=-4m52s723ms}
+    18: UidStats{uid=10168 pri=0 #run=0 #readyWithConn=-3 #netAvail=0 #EJs=0 #reg=0 earliestEnqueue=0 earliestEJEnqueue=0 earliestUIJEnqueue=0 updated=-4m52s723ms}
+  
+
+TimeController:
+  Elapsed clock: 292726
+  Next delay alarm in +28s721ms
+  Last delay alarm fired @ +1s279ms
+  Next deadline alarm in +1m20s319ms
+  
+
+IdleController:
+  Currently idle: false
+  Idleness tracker:
+    mIdle: false
+    mScreenOn: true
+    mIsStablePower: true
+    mDockIdle: false
+    mProjectionActive: false
+    mIdlenessCheckScheduledElapsed: -1
+    mIdleStartElapsed: 9223372036854775807
+  
+
+BatteryController:
+  Stable power: true
+  Not low: true
+
+StorageController:
+  Not low: true
+  Sequence: -1
+  
+
+BackgroundJobsController:
+  Aconfig flags:
+    android.content.pm.stay_stopped=true 
+  
+  Current AppStateTracker State:
+    Force all apps standby: false
+    Small Battery Device: false
+    Force all apps standby for small battery device: false
+    Plugged In: true
+    Active uids: [u0a133 u0a140 u0a146 u0a147 u0a148 u0a149 u0a150 u0a160 u0a168 u0a182 u0a187 u0a192 u0a194 u0a197 u0a206 u0a217 u0ai2 u0ai3]
+    Except-idle + user exemption list appids: [2000, 10095, 10097, 10099, 10101, 10110, 10136, 10143, 10144, 10149, 10188, 10198, 10208, 10211]
+    User exemption list appids: []
+    Temp exemption list appids: [10149]
+    Exempted bucket packages:
+      User 0
+        com.google.android.networkstack.tethering
+        com.android.providers.telephony
+        com.android.dynsystem
+        com.google.android.cellbroadcastservice
+        com.android.providers.calendar
+        com.android.mms.service
+        com.android.providers.downloads
+        com.google.android.apps.safetyhub
+        com.android.vending
+        android
+        com.android.nfc
+        com.android.ons
+        com.android.stk
+        com.google.android.bluetooth
+        com.android.providers.settings
+        com.android.se
+        com.android.inputdevices
+        com.android.cellbroadcastreceiver
+        com.google.android.networkstack
+        com.google.android.rkpdapp
+        com.android.server.telecom
+        com.android.keychain
+        com.google.android.gms
+        com.google.android.nfc
+        com.android.localtransport
+        com.android.DeviceAsWebcam
+        com.android.proxyhandler
+        com.android.emulator.multidisplay
+        com.android.imsserviceentitlement
+        com.android.settings
+        com.android.phone
+        com.android.shell
+        com.android.emergency
+        com.android.location.fused
+        com.google.android.cellbroadcastreceiver
+        com.android.bluetooth
+        com.android.providers.contacts
+        com.android.devicelockcontroller
+    
+    Restricted packages:
+    Stats:
+      UID_FG_STATE_CHANGED: count=0, total=0.0ms, avg=0.000ms, max calls/s=0 max dur/s=0.0ms max time=0.0ms
+      UID_ACTIVE_STATE_CHANGED: count=128, total=83.1ms, avg=0.649ms, max calls/s=16 max dur/s=52.3ms max time=48.2ms
+      RUN_ANY_CHANGED: count=0, total=0.0ms, avg=0.000ms, max calls/s=0 max dur/s=0.0ms max time=0.0ms
+      ALL_UNEXEMPTED: count=0, total=0.0ms, avg=0.000ms, max calls/s=0 max dur/s=0.0ms max time=0.0ms
+      ALL_EXEMPTION_LIST_CHANGED: count=0, total=0.0ms, avg=0.000ms, max calls/s=0 max dur/s=0.0ms max time=0.0ms
+      TEMP_EXEMPTION_LIST_CHANGED: count=84, total=820.5ms, avg=9.768ms, max calls/s=9 max dur/s=244.1ms max time=232.9ms
+      EXEMPTED_BUCKET_CHANGED: count=4, total=0.2ms, avg=0.046ms, max calls/s=2 max dur/s=0.1ms max time=0.1ms
+      FORCE_ALL_CHANGED: count=0, total=0.0ms, avg=0.000ms, max calls/s=0 max dur/s=0.0ms max time=0.0ms
+      IS_UID_ACTIVE_CACHED: count=0, total=0.0ms, avg=0.000ms, max calls/s=0 max dur/s=0.0ms max time=0.0ms
+      IS_UID_ACTIVE_RAW: count=10, total=34.7ms, avg=3.469ms, max calls/s=4 max dur/s=32.4ms max time=32.4ms
+  
+  Stopped packages:
+    10217:no.sogni.familie=false
+    10208:com.google.android.rkpdapp=false
+    10198:com.android.devicelockcontroller=false
+    10197:com.google.android.ext.services=false
+    10194:com.google.android.permissioncontroller=false
+    10192:com.google.android.providers.media.module=false
+    10168:com.google.android.apps.photos=false
+    10167:com.google.android.webview=false
+    10160:com.google.android.inputmethod.latin=false
+    10152:com.google.android.tts=false
+    10150:com.android.chrome=false
+    10149:com.google.android.gms=false
+    10148:com.google.android.googlequicksearchbox=false
+    10147:com.google.android.apps.wellbeing=false
+    10146:com.google.android.apps.messaging=false
+    10145:com.google.android.settings.intelligence=false
+    10144:com.google.android.apps.safetyhub=false
+    10142:com.google.android.dialer=false
+    10141:com.google.android.partnersetup=false
+    10140:com.google.android.as=false
+    10136:com.android.imsserviceentitlement=false
+    10133:com.google.android.as.oss=false
+    10132:com.google.android.configupdater=false
+    10102:com.google.android.documentsui=false
+    10101:com.android.providers.downloads=false
+    10097:com.android.providers.calendar=false
+    1073:com.google.android.networkstack=false
+    1000:com.android.settings=false
+    1000:com.android.providers.settings=false
+    1000:android=false
+    
+  
+  ContentObserverController:
+    
+    Observers:
+  
+  DeviceIdleJobsController:
+    Idle mode: false
+    
+  
+  QuotaController:
+    Aconfig Flags:
+        com.android.server.job.adjust_quota_default_constants: true
+        com.android.server.job.enforce_quota_policy_to_fgs_jobs: true
+        com.android.server.job.enforce_quota_policy_to_top_started_jobs: true
+        com.android.server.job.additional_quota_for_system_installer: true
+    
+    Current elapsed time: 292729
+    
+    Foreground UIDs: {1001=true, 1002=true, 1037=true, 1068=true, 1073=true, 10149=true, 10150=true, 10187=true, 10192=true, 10206=true, 10217=true, 90002=true, 90003=true}
+    
+    Cached top apps: {1001=true, 1002=true, 1037=true, 1068=true, 1073=true, 10150=true, 10187=true, 10192=true}
+    Cached top app grace period: {10182=342182, 10217=319285}
+    Cached temp allowlist: {10149=true}
+    Cached temp allowlist grace period: {1000=294386, 1001=287992, 1002=232623, 1027=299750, 2000=296297, 10097=293823, 10101=293822, 10103=294061, 10106=300556, 10108=293712, 10132=296819, 10133=295801, 10134=300837, 10135=292938, 10140=295795, 10141=301448, 10142=293617, 10145=302645, 10147=307280, 10148=303424, 10149=286326, 10151=293276, 10152=305872, 10160=299111, 10186=294340, 10187=287160, 10192=296915, 10194=302896, 10197=295822, 10200=300099, 10201=298354, 10208=302005, 10209=298928}
+    
+    Special apps:
+      System installers={0->{com.android.vending, com.google.android.packageinstaller, com.android.managedprovisioning, com.android.shell}}
+    
+    
+    Timer<REG>{<0>com.google.android.googlequicksearchbox} NOT active, 0 running bg jobs
+    
+    Timer<REG>{<0>com.google.android.apps.messaging} NOT active, 0 running bg jobs
+    
+    Timer<REG>{<0>com.google.android.configupdater} NOT active, 0 running bg jobs
+    
+    Timer<REG>{<0>com.google.android.providers.media.module} NOT active, 0 running bg jobs
+    
+    Timer<REG>{<0>com.google.android.apps.safetyhub} NOT active, 0 running bg jobs
+    
+    Timer<REG>{<0>android} NOT active, 0 running bg jobs
+    
+    Timer<REG>{<0>com.google.android.as} NOT active, 0 running bg jobs
+    
+    Timer<REG>{<0>com.google.android.permissioncontroller} NOT active, 0 running bg jobs
+    
+    Timer<REG>{<0>com.android.providers.settings} NOT active, 0 running bg jobs
+    
+    Timer<REG>{<0>com.google.android.apps.wellbeing} NOT active, 0 running bg jobs
+    
+    Timer<REG>{<0>com.google.android.dialer} NOT active, 0 running bg jobs
+    
+    Timer<REG>{<0>com.google.android.webview} NOT active, 0 running bg jobs
+    
+    Timer<REG>{<0>no.sogni.familie} NOT active, 0 running bg jobs
+    
+    Timer<REG>{<0>com.android.chrome} NOT active, 0 running bg jobs
+    
+    Timer<REG>{<0>com.google.android.gms} NOT active, 0 running bg jobs
+    
+    Timer<REG>{<0>com.google.android.partnersetup} NOT active, 0 running bg jobs
+    
+    Timer<REG>{<0>com.google.android.apps.photos} NOT active, 0 running bg jobs
+    
+    Timer<REG>{<0>com.android.imsserviceentitlement} NOT active, 0 running bg jobs
+    
+    Timer<REG>{<0>com.android.settings} NOT active, 0 running bg jobs
+    
+    Timer<REG>{<0>com.google.android.settings.intelligence} NOT active, 0 running bg jobs
+    
+    Timer<REG>{<0>com.google.android.inputmethod.latin} NOT active, 0 running bg jobs
+    
+    
+    Timer<EJ>{<0>com.android.providers.calendar} NOT active, 0 running bg jobs (debit adj=0)
+    
+    Timer<EJ>{<0>com.android.devicelockcontroller} NOT active, 0 running bg jobs (debit adj=0)
+    
+    Timer<EJ>{<0>com.google.android.inputmethod.latin} NOT active, 0 running bg jobs (debit adj=0)
+    
+    
+    TopAppTimer{<0>com.google.android.apps.nexuslauncher} NOT active
+    TopAppTimer{<0>com.google.android.googlesdksetup} NOT active
+    TopAppTimer{<0>com.android.chrome} started at 281594 (11135ms ago)
+      org.chromium.chrome.browser.customtabs.TranslucentCustomTabActivity
+    TopAppTimer{<0>no.sogni.familie} NOT active
+    
+    Cached execution stats:
+      <0>com.google.android.ext.services
+        ACTIVE: expirationTime=86550896, allowedTimePerPeriodMs=1200000, windowSizeMs=3600000, jobCountLimit=75, sessionCountLimit=75, executionTimeInWindow=0, bgJobCountInWindow=0, executionTimeInMaxPeriod=0, bgJobCountInMaxPeriod=0, sessionCountInWindow=0, inQuotaTime=0, rateLimitJobCountExpirationTime=0, rateLimitJobCountWindow=0, rateLimitSessionCountExpirationTime=0, rateLimitSessionCountWindow=0
+      <0>com.google.android.googlequicksearchbox
+        ACTIVE: expirationTime=86473246, allowedTimePerPeriodMs=1200000, windowSizeMs=3600000, jobCountLimit=75, sessionCountLimit=75, executionTimeInWindow=0, bgJobCountInWindow=0, executionTimeInMaxPeriod=0, bgJobCountInMaxPeriod=0, sessionCountInWindow=0, inQuotaTime=0, rateLimitJobCountExpirationTime=0, rateLimitJobCountWindow=0, rateLimitSessionCountExpirationTime=0, rateLimitSessionCountWindow=0
+      <0>com.android.providers.downloads
+        EXEMPTED: expirationTime=86493657, allowedTimePerPeriodMs=1200000, windowSizeMs=2400000, jobCountLimit=75, sessionCountLimit=75, executionTimeInWindow=0, bgJobCountInWindow=0, executionTimeInMaxPeriod=0, bgJobCountInMaxPeriod=0, sessionCountInWindow=0, inQuotaTime=0, rateLimitJobCountExpirationTime=0, rateLimitJobCountWindow=0, rateLimitSessionCountExpirationTime=0, rateLimitSessionCountWindow=0
+      <0>com.google.android.apps.messaging
+        ACTIVE: expirationTime=86511501, allowedTimePerPeriodMs=1200000, windowSizeMs=3600000, jobCountLimit=75, sessionCountLimit=75, executionTimeInWindow=0, bgJobCountInWindow=0, executionTimeInMaxPeriod=0, bgJobCountInMaxPeriod=0, sessionCountInWindow=0, inQuotaTime=0, rateLimitJobCountExpirationTime=0, rateLimitJobCountWindow=0, rateLimitSessionCountExpirationTime=0, rateLimitSessionCountWindow=0
+      <0>com.google.android.providers.media.module
+        ACTIVE: expirationTime=86486687, allowedTimePerPeriodMs=1200000, windowSizeMs=3600000, jobCountLimit=75, sessionCountLimit=75, executionTimeInWindow=0, bgJobCountInWindow=0, executionTimeInMaxPeriod=0, bgJobCountInMaxPeriod=0, sessionCountInWindow=0, inQuotaTime=0, rateLimitJobCountExpirationTime=0, rateLimitJobCountWindow=0, rateLimitSessionCountExpirationTime=0, rateLimitSessionCountWindow=0
+      <0>android
+        ACTIVE: expirationTime=86441393, allowedTimePerPeriodMs=1200000, windowSizeMs=3600000, jobCountLimit=75, sessionCountLimit=75, executionTimeInWindow=0, bgJobCountInWindow=0, executionTimeInMaxPeriod=0, bgJobCountInMaxPeriod=0, sessionCountInWindow=0, inQuotaTime=0, rateLimitJobCountExpirationTime=0, rateLimitJobCountWindow=0, rateLimitSessionCountExpirationTime=0, rateLimitSessionCountWindow=0
+        EXEMPTED: expirationTime=86486119, allowedTimePerPeriodMs=1200000, windowSizeMs=2400000, jobCountLimit=75, sessionCountLimit=75, executionTimeInWindow=0, bgJobCountInWindow=0, executionTimeInMaxPeriod=0, bgJobCountInMaxPeriod=0, sessionCountInWindow=0, inQuotaTime=0, rateLimitJobCountExpirationTime=0, rateLimitJobCountWindow=0, rateLimitSessionCountExpirationTime=0, rateLimitSessionCountWindow=0
+      <0>com.google.android.as
+        ACTIVE: expirationTime=86495379, allowedTimePerPeriodMs=1200000, windowSizeMs=3600000, jobCountLimit=75, sessionCountLimit=75, executionTimeInWindow=0, bgJobCountInWindow=0, executionTimeInMaxPeriod=0, bgJobCountInMaxPeriod=0, sessionCountInWindow=0, inQuotaTime=0, rateLimitJobCountExpirationTime=0, rateLimitJobCountWindow=0, rateLimitSessionCountExpirationTime=0, rateLimitSessionCountWindow=0
+      <0>com.google.android.permissioncontroller
+        ACTIVE: expirationTime=86502619, allowedTimePerPeriodMs=1200000, windowSizeMs=3600000, jobCountLimit=75, sessionCountLimit=75, executionTimeInWindow=0, bgJobCountInWindow=0, executionTimeInMaxPeriod=0, bgJobCountInMaxPeriod=0, sessionCountInWindow=0, inQuotaTime=0, rateLimitJobCountExpirationTime=0, rateLimitJobCountWindow=0, rateLimitSessionCountExpirationTime=0, rateLimitSessionCountWindow=0
+      <0>com.android.providers.settings
+        EXEMPTED: expirationTime=86441394, allowedTimePerPeriodMs=1200000, windowSizeMs=2400000, jobCountLimit=75, sessionCountLimit=75, executionTimeInWindow=0, bgJobCountInWindow=0, executionTimeInMaxPeriod=0, bgJobCountInMaxPeriod=0, sessionCountInWindow=0, inQuotaTime=0, rateLimitJobCountExpirationTime=0, rateLimitJobCountWindow=0, rateLimitSessionCountExpirationTime=0, rateLimitSessionCountWindow=0
+      <0>com.google.android.as.oss
+        ACTIVE: expirationTime=86495652, allowedTimePerPeriodMs=1200000, windowSizeMs=3600000, jobCountLimit=75, sessionCountLimit=75, executionTimeInWindow=0, bgJobCountInWindow=0, executionTimeInMaxPeriod=0, bgJobCountInMaxPeriod=0, sessionCountInWindow=0, inQuotaTime=0, rateLimitJobCountExpirationTime=0, rateLimitJobCountWindow=0, rateLimitSessionCountExpirationTime=0, rateLimitSessionCountWindow=0
+      <0>com.google.android.apps.wellbeing
+        ACTIVE: expirationTime=86473382, allowedTimePerPeriodMs=1200000, windowSizeMs=3600000, jobCountLimit=75, sessionCountLimit=75, executionTimeInWindow=0, bgJobCountInWindow=0, executionTimeInMaxPeriod=0, bgJobCountInMaxPeriod=0, sessionCountInWindow=0, inQuotaTime=0, rateLimitJobCountExpirationTime=0, rateLimitJobCountWindow=0, rateLimitSessionCountExpirationTime=0, rateLimitSessionCountWindow=0
+      <0>com.google.android.dialer
+        ACTIVE: expirationTime=86488956, allowedTimePerPeriodMs=1200000, windowSizeMs=3600000, jobCountLimit=75, sessionCountLimit=75, executionTimeInWindow=0, bgJobCountInWindow=0, executionTimeInMaxPeriod=0, bgJobCountInMaxPeriod=0, sessionCountInWindow=0, inQuotaTime=0, rateLimitJobCountExpirationTime=0, rateLimitJobCountWindow=0, rateLimitSessionCountExpirationTime=0, rateLimitSessionCountWindow=0
+      <0>no.sogni.familie
+        ACTIVE: expirationTime=86623202, allowedTimePerPeriodMs=1200000, windowSizeMs=3600000, jobCountLimit=75, sessionCountLimit=75, executionTimeInWindow=0, bgJobCountInWindow=0, executionTimeInMaxPeriod=0, bgJobCountInMaxPeriod=0, sessionCountInWindow=0, inQuotaTime=0, rateLimitJobCountExpirationTime=0, rateLimitJobCountWindow=0, rateLimitSessionCountExpirationTime=0, rateLimitSessionCountWindow=0
+      <0>com.android.chrome
+        ACTIVE: expirationTime=86497835, allowedTimePerPeriodMs=1200000, windowSizeMs=3600000, jobCountLimit=75, sessionCountLimit=75, executionTimeInWindow=0, bgJobCountInWindow=0, executionTimeInMaxPeriod=0, bgJobCountInMaxPeriod=0, sessionCountInWindow=0, inQuotaTime=0, rateLimitJobCountExpirationTime=0, rateLimitJobCountWindow=0, rateLimitSessionCountExpirationTime=0, rateLimitSessionCountWindow=0
+      <0>com.google.android.gms
+        EXEMPTED: expirationTime=86486700, allowedTimePerPeriodMs=1200000, windowSizeMs=2400000, jobCountLimit=75, sessionCountLimit=75, executionTimeInWindow=0, bgJobCountInWindow=0, executionTimeInMaxPeriod=0, bgJobCountInMaxPeriod=0, sessionCountInWindow=0, inQuotaTime=0, rateLimitJobCountExpirationTime=0, rateLimitJobCountWindow=0, rateLimitSessionCountExpirationTime=0, rateLimitSessionCountWindow=0
+      <0>com.google.android.tts
+        ACTIVE: expirationTime=86505943, allowedTimePerPeriodMs=1200000, windowSizeMs=3600000, jobCountLimit=75, sessionCountLimit=75, executionTimeInWindow=0, bgJobCountInWindow=0, executionTimeInMaxPeriod=0, bgJobCountInMaxPeriod=0, sessionCountInWindow=0, inQuotaTime=0, rateLimitJobCountExpirationTime=0, rateLimitJobCountWindow=0, rateLimitSessionCountExpirationTime=0, rateLimitSessionCountWindow=0
+      <0>com.google.android.partnersetup
+        ACTIVE: expirationTime=86478942, allowedTimePerPeriodMs=1200000, windowSizeMs=3600000, jobCountLimit=75, sessionCountLimit=75, executionTimeInWindow=0, bgJobCountInWindow=0, executionTimeInMaxPeriod=0, bgJobCountInMaxPeriod=0, sessionCountInWindow=0, inQuotaTime=0, rateLimitJobCountExpirationTime=0, rateLimitJobCountWindow=0, rateLimitSessionCountExpirationTime=0, rateLimitSessionCountWindow=0
+      <0>com.android.imsserviceentitlement
+        EXEMPTED: expirationTime=86491396, allowedTimePerPeriodMs=1200000, windowSizeMs=2400000, jobCountLimit=75, sessionCountLimit=75, executionTimeInWindow=0, bgJobCountInWindow=0, executionTimeInMaxPeriod=0, bgJobCountInMaxPeriod=0, sessionCountInWindow=0, inQuotaTime=0, rateLimitJobCountExpirationTime=0, rateLimitJobCountWindow=0, rateLimitSessionCountExpirationTime=0, rateLimitSessionCountWindow=0
+      <0>com.google.android.settings.intelligence
+        ACTIVE: expirationTime=86501608, allowedTimePerPeriodMs=1200000, windowSizeMs=3600000, jobCountLimit=75, sessionCountLimit=75, executionTimeInWindow=0, bgJobCountInWindow=0, executionTimeInMaxPeriod=0, bgJobCountInMaxPeriod=0, sessionCountInWindow=0, inQuotaTime=0, rateLimitJobCountExpirationTime=0, rateLimitJobCountWindow=0, rateLimitSessionCountExpirationTime=0, rateLimitSessionCountWindow=0
+      <0>com.google.android.inputmethod.latin
+        ACTIVE: expirationTime=86499039, allowedTimePerPeriodMs=1200000, windowSizeMs=3600000, jobCountLimit=75, sessionCountLimit=75, executionTimeInWindow=0, bgJobCountInWindow=0, executionTimeInMaxPeriod=0, bgJobCountInMaxPeriod=0, sessionCountInWindow=0, inQuotaTime=0, rateLimitJobCountExpirationTime=0, rateLimitJobCountWindow=0, rateLimitSessionCountExpirationTime=0, rateLimitSessionCountWindow=0
+    
+    EJ debits:
+      <0>com.google.android.ext.services: ShrinkableDebits { debit tally: 0, bucket: 0 }
+      <0>com.google.android.googlequicksearchbox: ShrinkableDebits { debit tally: 0, bucket: 0 }
+      <0>com.android.providers.downloads: ShrinkableDebits { debit tally: 0, bucket: 6 }
+      <0>com.google.android.apps.messaging: ShrinkableDebits { debit tally: 0, bucket: 0 }
+      <0>com.google.android.providers.media.module: ShrinkableDebits { debit tally: 0, bucket: 0 }
+      <0>android: ShrinkableDebits { debit tally: 0, bucket: 6 }
+      <0>com.google.android.as: ShrinkableDebits { debit tally: 0, bucket: 0 }
+      <0>com.google.android.permissioncontroller: ShrinkableDebits { debit tally: 0, bucket: 0 }
+      <0>com.android.providers.settings: ShrinkableDebits { debit tally: 0, bucket: 6 }
+      <0>com.google.android.as.oss: ShrinkableDebits { debit tally: 0, bucket: 0 }
+      <0>com.google.android.apps.wellbeing: ShrinkableDebits { debit tally: 0, bucket: 0 }
+      <0>com.google.android.dialer: ShrinkableDebits { debit tally: 0, bucket: 0 }
+      <0>no.sogni.familie: ShrinkableDebits { debit tally: 0, bucket: 0 }
+      <0>com.android.chrome: ShrinkableDebits { debit tally: 0, bucket: 0 }
+      <0>com.google.android.gms: ShrinkableDebits { debit tally: 0, bucket: 6 }
+      <0>com.google.android.tts: ShrinkableDebits { debit tally: 0, bucket: 0 }
+      <0>com.google.android.googlesdksetup: ShrinkableDebits { debit tally: 0, bucket: 0 }
+      <0>com.google.android.partnersetup: ShrinkableDebits { debit tally: 0, bucket: 0 }
+      <0>com.google.android.apps.nexuslauncher: ShrinkableDebits { debit tally: 0, bucket: 0 }
+      <0>com.android.imsserviceentitlement: ShrinkableDebits { debit tally: 0, bucket: 6 }
+      <0>com.google.android.settings.intelligence: ShrinkableDebits { debit tally: 0, bucket: 0 }
+      <0>com.google.android.inputmethod.latin: ShrinkableDebits { debit tally: 0, bucket: 0 }
+    
+    In quota alarms:
+      NOT WAITING
+
+ComponentController:
+  0-ComponentInfo{com.google.android.apps.safetyhub/com.google.android.libraries.notifications.entrypoints.scheduled.ScheduledTaskService}: com.google.android.apps.safetyhub
+  0-ComponentInfo{com.google.android.rkpdapp/androidx.work.impl.background.systemjob.SystemJobService}: com.google.android.rkpdapp
+  0-ComponentInfo{com.google.android.partnersetup/com.google.android.partnersetup.ClientIdJobService}: com.google.android.partnersetup
+  0-ComponentInfo{com.google.android.partnersetup/com.google.android.partnersetup.AppHidingJobService}: com.google.android.partnersetup
+  0-ComponentInfo{android/com.android.server.PruneInstantAppsJobService}: system
+  0-ComponentInfo{com.google.android.tts/androidx.work.impl.background.systemjob.SystemJobService}: com.google.android.tts
+  0-ComponentInfo{com.google.android.permissioncontroller/com.android.permissioncontroller.hibernation.HibernationJobService}: com.google.android.permissioncontroller
+  0-ComponentInfo{com.google.android.dialer/com.android.dialer.shortcuts.PeriodicJobService}: com.google.android.dialer
+  0-ComponentInfo{com.google.android.permissioncontroller/com.android.permissioncontroller.permission.service.PermissionEventCleanupJobService}: com.google.android.permissioncontroller
+  0-ComponentInfo{com.google.android.settings.intelligence/com.google.android.settings.intelligence.libs.instrumentation.snapshot.SnapshotJobService}: com.google.android.settings.intelligence
+  0-ComponentInfo{android/com.android.server.appsearch.contactsindexer.ContactsIndexerMaintenanceService}: system
+  0-ComponentInfo{com.google.android.apps.photos/androidx.work.impl.background.systemjob.SystemJobService}: com.google.android.apps.photos
+  0-ComponentInfo{com.google.android.settings.intelligence/com.google.android.settings.intelligence.modules.search.indexing.backend.IndexingJobService}: com.google.android.settings.intelligence
+  0-ComponentInfo{com.google.android.configupdater/com.google.android.configupdater.MainJobService}: com.google.android.configupdater
+  0-ComponentInfo{android/com.android.server.camera.CameraStatsJobService}: system
+  0-ComponentInfo{com.google.android.ext.services/android.ext.services.common.AdServicesAppsearchDeleteJob}: com.google.android.ext.services
+  0-ComponentInfo{com.android.providers.downloads/com.android.providers.downloads.DownloadJobService}: android.process.media
+  0-ComponentInfo{com.google.android.as/com.google.android.apps.miphone.aiai.smartrec.pixelsearch.cronjob.PixelSearchCronJobService}: com.google.android.as
+  0-ComponentInfo{no.sogni.familie/no.sogni.familie.WidgetJob}: no.sogni.familie
+  0-ComponentInfo{com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService}: com.google.android.googlequicksearchbox:search
+  0-ComponentInfo{com.google.android.webview/org.chromium.android_webview.nonembedded.AwComponentUpdateService}: com.google.android.webview:webview_apk
+  0-ComponentInfo{android/com.android.server.notification.NotificationBitmapJobService}: system
+  0-ComponentInfo{com.google.android.webview/org.chromium.android_webview.services.AwVariationsSeedFetcher}: com.google.android.webview:webview_service
+  0-ComponentInfo{com.android.providers.settings/com.android.providers.settings.WriteFallbackSettingsFilesJobService}: system
+  0-ComponentInfo{com.google.android.settings.intelligence/androidx.work.impl.background.systemjob.SystemJobService}: com.google.android.settings.intelligence
+  0-ComponentInfo{android/com.android.server.blob.BlobStoreIdleJobService}: system
+  0-ComponentInfo{com.google.android.providers.media.module/com.android.providers.media.stableuris.job.StableUriIdleMaintenanceService}: com.google.android.providers.media.module
+  0-ComponentInfo{com.android.providers.calendar/com.android.providers.calendar.CalendarProviderJobService}: com.android.providers.calendar
+  0-ComponentInfo{com.android.chrome/org.chromium.components.background_task_scheduler.internal.BackgroundTaskJobService}: com.android.chrome
+  0-ComponentInfo{android/com.android.server.BinaryTransparencyService$UpdateMeasurementsJobService}: system
+  0-ComponentInfo{com.google.android.apps.messaging/com.google.android.ims.metrics.PeriodicMetricsJobService}: com.google.android.apps.messaging:rcs
+  0-ComponentInfo{com.google.android.as/com.google.android.apps.miphone.aiai.common.brella.service.AiAiExampleStoreTtlService}: com.google.android.as
+  0-ComponentInfo{com.google.android.apps.messaging/com.google.android.apps.messaging.shared.datamodel.action.execution.ActionJobService}: com.google.android.apps.messaging
+  0-ComponentInfo{com.google.android.as/com.google.android.apps.miphone.aiai.common.superpacks.impl.PeriodicCleanupService}: com.google.android.as
+  0-ComponentInfo{com.google.android.apps.photos/com.google.android.libraries.notifications.entrypoints.scheduled.ScheduledTaskService}: com.google.android.apps.photos
+  0-ComponentInfo{android/com.android.system.virtualmachine.SecretkeeperJobService}: system
+  0-ComponentInfo{android/com.android.server.art.BackgroundDexoptJobService}: system
+  0-ComponentInfo{com.google.android.permissioncontroller/com.android.permissioncontroller.privacysources.NotificationListenerCheckJobService}: com.google.android.permissioncontroller
+  0-ComponentInfo{com.google.android.as.oss/com.google.android.apps.miphone.astrea.networkusage.db.impl.NetworkUsageLogTtlService}: com.google.android.as.oss
+  0-ComponentInfo{com.google.android.permissioncontroller/com.android.permissioncontroller.privacysources.AccessibilityJobService}: com.google.android.permissioncontroller
+  0-ComponentInfo{com.android.devicelockcontroller/androidx.work.impl.background.systemjob.SystemJobService}: null
+  0-ComponentInfo{com.google.android.inputmethod.latin/androidx.work.impl.background.systemjob.SystemJobService}: com.google.android.inputmethod.latin
+  0-ComponentInfo{com.google.android.as/com.google.android.apps.miphone.aiai.fedass.ekho.service.EkhoTtlService}: com.google.android.as
+  0-ComponentInfo{com.google.android.providers.media.module/com.android.providers.media.IdleService}: com.google.android.providers.media.module
+  0-ComponentInfo{android/com.android.server.backup.KeyValueBackupJob}: system
+  0-ComponentInfo{com.google.android.settings.intelligence/com.google.android.settings.intelligence.modules.routines.impl.RoutinesJobIntentService}: com.google.android.settings.intelligence
+  0-ComponentInfo{com.google.android.apps.wellbeing/com.google.android.apps.wellbeing.autodnd.impl.AutoDndJobService}: com.google.android.apps.wellbeing
+  0-ComponentInfo{android/com.android.server.healthconnect.HealthConnectDailyService}: system
+  0-ComponentInfo{com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService}: com.google.android.googlequicksearchbox:search
+  0-ComponentInfo{com.android.providers.downloads/com.android.providers.downloads.MediaScanTriggerJob}: android.process.media
+  0-ComponentInfo{android/com.android.server.storage.DiskStatsLoggingService}: system
+  0-ComponentInfo{android/com.android.server.pm.DynamicCodeLoggingService}: system
+  0-ComponentInfo{android/com.android.server.net.watchlist.ReportWatchlistJobService}: system
+  0-ComponentInfo{com.google.android.apps.messaging/androidx.work.impl.background.systemjob.SystemJobService}: com.google.android.apps.messaging
+  0-ComponentInfo{com.google.android.apps.photos/com.google.android.libraries.social.async.BackgroundTaskJobService}: com.google.android.apps.photos
+  0-ComponentInfo{android/com.android.server.people.data.DataMaintenanceService}: system
+  0-ComponentInfo{com.android.providers.downloads/com.android.providers.downloads.DownloadIdleService}: android.process.media
+  0-ComponentInfo{com.google.android.apps.photos/com.google.android.apps.photos.account.full.SyncAccountsForLoginService}: com.google.android.apps.photos
+  0-ComponentInfo{com.google.android.providers.media.module/androidx.work.impl.background.systemjob.SystemJobService}: com.google.android.providers.media.module
+  0-ComponentInfo{com.google.android.apps.safetyhub/androidx.work.impl.background.systemjob.SystemJobService}: com.google.android.apps.safetyhub
+  0-ComponentInfo{com.google.android.networkstack/com.android.networkstack.ipmemorystore.RegularMaintenanceJobService}: com.android.networkstack.process
+  0-ComponentInfo{android/com.android.server.selinux.SelinuxAuditLogsService}: system
+  0-ComponentInfo{com.google.android.partnersetup/com.google.android.partnersetup.InstalledAppJobService}: com.google.android.partnersetup
+  0-ComponentInfo{android/com.android.server.usage.UsageStatsIdleService}: system
+  0-ComponentInfo{com.google.android.as/com.google.android.apps.miphone.aiai.echo.scheduler.EchoJobService}: com.google.android.as
+  0-ComponentInfo{com.google.android.settings.intelligence/com.google.android.settings.intelligence.modules.routines.impl.ComputeNewInferencesJobService}: com.google.android.settings.intelligence
+  0-ComponentInfo{com.google.android.gms/com.google.android.gms.backup.component.MmsBackupSchedulerService}: com.google.android.gms
+  0-ComponentInfo{com.google.android.googlequicksearchbox/com.google.android.libraries.notifications.entrypoints.scheduled.ScheduledTaskService}: com.google.android.googlequicksearchbox:search
+  0-ComponentInfo{android/com.android.server.content.SyncJobService}: system
+  0-ComponentInfo{com.android.imsserviceentitlement/com.android.imsserviceentitlement.fcm.FcmRegistrationService}: com.android.imsserviceentitlement
+  0-ComponentInfo{com.google.android.permissioncontroller/com.android.permissioncontroller.permission.service.LocationAccessCheck$LocationAccessCheckJobService}: com.google.android.permissioncontroller
+  0-ComponentInfo{com.google.android.settings.intelligence/com.google.android.settings.intelligence.modules.appsearchindexing.impl.AppSearchIndexUpdateJobService}: com.google.android.settings.intelligence
+  0-ComponentInfo{com.google.android.as/androidx.work.impl.background.systemjob.SystemJobService}: com.google.android.as
+  0-ComponentInfo{com.google.android.as/com.google.android.apps.miphone.aiai.interestsmodel.storage.privacy.TtlExpiryService}: com.google.android.as
+  0-ComponentInfo{android/com.android.server.companion.association.InactiveAssociationsRemovalService}: system
+  0-ComponentInfo{com.google.android.permissioncontroller/com.android.permissioncontroller.safetycenter.service.SafetyCenterBackgroundRefreshJobService}: com.google.android.permissioncontroller
+  0-ComponentInfo{com.google.android.dialer/com.android.voicemail.impl.StatusCheckJobService}: com.google.android.dialer
+  0-ComponentInfo{com.google.android.partnersetup/com.google.android.partnersetup.RlzPingJobService}: com.google.android.partnersetup
+  0-ComponentInfo{com.google.android.apps.photos/com.google.android.libraries.social.mediamonitor.MediaMonitorJobSchedulerService}: com.google.android.apps.photos
+  0-ComponentInfo{com.google.android.as/com.google.android.apps.miphone.aiai.common.superpacks.impl.AiAiPersistentDownloadJobService}: com.google.android.as
+  0-ComponentInfo{android/com.android.server.backup.FullBackupJob}: system
+  0-ComponentInfo{com.google.android.permissioncontroller/com.android.permissioncontroller.permission.service.v34.SafetyLabelChangesJobService}: com.google.android.permissioncontroller
+  0-ComponentInfo{com.google.android.apps.wellbeing/androidx.work.impl.background.systemjob.SystemJobService}: com.google.android.apps.wellbeing
+  0-ComponentInfo{com.google.android.dialer/androidx.work.impl.background.systemjob.SystemJobService}: com.google.android.dialer
+  0-ComponentInfo{android/com.android.server.notification.NotificationHistoryJobService}: system
+  0-ComponentInfo{com.google.android.settings.intelligence/com.google.android.settings.intelligence.modules.routines.impl.PruneDatabaseJobService}: com.google.android.settings.intelligence
+  0-ComponentInfo{com.google.android.partnersetup/com.google.android.partnersetup.PhenotypeJobService}: com.google.android.partnersetup
+  0-ComponentInfo{android/com.android.server.MountServiceIdler}: system
+
+Uid proc states:
+  u0a217: BTOP
+
+Uid bias overrides:
+  u0a217: 35
+
+Uid capabilities:
+  u0a217: ---NFU-T
+
+Cached UID->package map:
+  10217: {no.sogni.familie}
+
+Current stats at 2027-01-01-21-44-36 (-4m14s345ms) over +4m14s345ms:
+  Max concurrency: 12 total, 1 foreground
+  
+  u0a217 / no.sogni.familie:
+    6x pending 1% 3x active 1% 3x active-top
+    6x successful_finish
+
+  Job history:
+        -2m18s156ms   START: #u0a217/4101 no.sogni.familie/.WidgetJob
+        -2m16s710ms    STOP: #u0a217/4101 no.sogni.familie/.WidgetJob app called jobFinished
+        -2m12s941ms   START: #u0a217/4101 no.sogni.familie/.WidgetJob
+        -2m11s897ms    STOP: #u0a217/4101 no.sogni.familie/.WidgetJob app called jobFinished
+        -1m30s550ms   START: #u0a217/4101 no.sogni.familie/.WidgetJob
+        -1m29s506ms    STOP: #u0a217/4101 no.sogni.familie/.WidgetJob app called jobFinished
+          -39s804ms   START: #u0a217/4101 no.sogni.familie/.WidgetJob
+          -38s580ms    STOP: #u0a217/4101 no.sogni.familie/.WidgetJob app called jobFinished
+          -15s512ms   START: #u0a217/4101 no.sogni.familie/.WidgetJob
+          -15s265ms    STOP: #u0a217/4101 no.sogni.familie/.WidgetJob app called jobFinished
+
+Pending queue:
+  None
+
+Active jobs:
+  N/A
+
+Idle contexts (16):
+  ID=15354341: inactive since -5s448ms, stopped because: app called jobFinished
+  ID=22161259: inactive since -10s430ms, stopped because: app called jobFinished
+  ID=29212080: inactive since -15s253ms, stopped because: app called jobFinished
+  ID=38666797: inactive since -15s503ms, stopped because: app called jobFinished
+  ID=40070330: inactive since -15s451ms, stopped because: app called jobFinished
+  ID=62231593: inactive since -15s450ms, stopped because: app called jobFinished
+  ID=93715276: inactive since -2m46s87ms, stopped because: app called jobFinished
+  ID=121177308: inactive since -2m29s250ms, stopped because: cancel() called by app, callingUid=10148 uid=10148 jobId=-183
+  ID=137020334: inactive since -2m11s885ms, stopped because: app called jobFinished
+  ID=141067599: inactive
+  ID=163762500: inactive since -2m14s937ms, stopped because: app called jobFinished
+  ID=164943857: inactive since -2m14s975ms, stopped because: app called jobFinished
+  ID=196006754: inactive since -2m15s148ms, stopped because: app called jobFinished
+  ID=228855027: inactive since -2m43s140ms, stopped because: app called jobFinished
+  ID=244425303: inactive since -1m25s53ms, stopped because: unexpectedly disconnected
+  ID=264213192: inactive since -2m42s880ms, stopped because: cancel() called by app, callingUid=10146 uid=10146 jobId=1012
+
+Recently completed jobs:
+  -15s250ms
+      6d04166 #u0a217/4101 no.sogni.familie/.WidgetJob
+      u0a217 tag=*job*r/no.sogni.familie/.WidgetJob
+      Source: uid=u0a217 user=0 pkg=no.sogni.familie
+      JobInfo:
+        Service: no.sogni.familie/.WidgetJob
+        Priority: 300 [DEFAULT]
+        Requires: charging=false batteryNotLow=false deviceIdle=false
+        Network type: NetworkRequest [ NONE id=0, [ Capabilities: INTERNET&TRUSTED&VALIDATED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10217 UnderlyingNetworks: Null] ]
+        Minimum latency: +1s500ms
+        Max execution delay: +20m1s500ms
+        Backoff: policy=1 initial=+1m0s0ms
+        Has early constraint
+        Has late constraint
+      Required constraints: TIMING_DELAY DEADLINE CONNECTIVITY FLEXIBILITY [0xd0200000]
+      Dynamic constraints:
+      Satisfied constraints: TIMING_DELAY CONNECTIVITY FLEXIBILITY DEVICE_NOT_DOZING BACKGROUND_NOT_RESTRICTED WITHIN_QUOTA [0x93600000]
+      Unsatisfied constraints: DEADLINE [0x40000000]
+      Num Required Flexible constraints: 0
+      Num Dropped Flexible constraints: 0
+      Constraint history:
+        -21s224ms = FLEXIBILITY [0x200000]
+        -21s224ms = CONNECTIVITY FLEXIBILITY [0x10200000]
+        -21s224ms = CONNECTIVITY FLEXIBILITY BACKGROUND_NOT_RESTRICTED [0x10600000]
+        -21s224ms = CONNECTIVITY FLEXIBILITY DEVICE_NOT_DOZING BACKGROUND_NOT_RESTRICTED [0x12600000]
+        -21s224ms = CONNECTIVITY FLEXIBILITY DEVICE_NOT_DOZING BACKGROUND_NOT_RESTRICTED WITHIN_QUOTA [0x13600000]
+        -15s502ms = TIMING_DELAY CONNECTIVITY FLEXIBILITY DEVICE_NOT_DOZING BACKGROUND_NOT_RESTRICTED WITHIN_QUOTA [0x93600000]
+      Uid: active
+      Implicit constraints:
+        readyNotDozing: true
+        readyNotRestrictedInBg: true
+        readyDeadlineSatisfied: false
+        readyComponentEnabled: true
+      Started with foreground flag: false
+      Network: 100
+      Standby bucket: ACTIVE
+      Enqueue time: -21s224ms
+      Run time: earliest=-19s725ms, latest=+19m40s275ms, original latest=+19m40s275ms
+      Cumulative execution time=+248ms
+  -38s564ms
+      31f5d14 #u0a217/4101 no.sogni.familie/.WidgetJob
+      u0a217 tag=*job*r/no.sogni.familie/.WidgetJob
+      Source: uid=u0a217 user=0 pkg=no.sogni.familie
+      JobInfo:
+        Service: no.sogni.familie/.WidgetJob
+        Priority: 300 [DEFAULT]
+        Requires: charging=false batteryNotLow=false deviceIdle=false
+        Network type: NetworkRequest [ NONE id=0, [ Capabilities: INTERNET&TRUSTED&VALIDATED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10217 UnderlyingNetworks: Null] ]
+        Minimum latency: +1s500ms
+        Max execution delay: +20m1s500ms
+        Backoff: policy=1 initial=+1m0s0ms
+        Has early constraint
+        Has late constraint
+      Required constraints: TIMING_DELAY DEADLINE CONNECTIVITY FLEXIBILITY [0xd0200000]
+      Dynamic constraints:
+      Satisfied constraints: TIMING_DELAY CONNECTIVITY FLEXIBILITY DEVICE_NOT_DOZING BACKGROUND_NOT_RESTRICTED WITHIN_QUOTA [0x93600000]
+      Unsatisfied constraints: DEADLINE [0x40000000]
+      Num Required Flexible constraints: 0
+      Num Dropped Flexible constraints: 0
+      Constraint history:
+        -1m21s262ms = FLEXIBILITY [0x200000]
+        -1m21s262ms = CONNECTIVITY FLEXIBILITY [0x10200000]
+        -1m21s262ms = CONNECTIVITY FLEXIBILITY BACKGROUND_NOT_RESTRICTED [0x10600000]
+        -1m21s262ms = CONNECTIVITY FLEXIBILITY DEVICE_NOT_DOZING BACKGROUND_NOT_RESTRICTED [0x12600000]
+        -1m21s262ms = CONNECTIVITY FLEXIBILITY DEVICE_NOT_DOZING BACKGROUND_NOT_RESTRICTED WITHIN_QUOTA [0x13600000]
+        -39s822ms = TIMING_DELAY CONNECTIVITY FLEXIBILITY DEVICE_NOT_DOZING BACKGROUND_NOT_RESTRICTED WITHIN_QUOTA [0x93600000]
+      Uid: active
+      Implicit constraints:
+        readyNotDozing: true
+        readyNotRestrictedInBg: true
+        readyDeadlineSatisfied: false
+        readyComponentEnabled: true
+      Started with foreground flag: false
+      Network: 100
+      Standby bucket: ACTIVE
+      Enqueue time: -1m21s262ms
+      Run time: earliest=-1m19s762ms, latest=+18m40s238ms, original latest=+18m40s238ms
+      Cumulative execution time=+1s234ms
+  -1m29s492ms
+      6e3d294 #u0a217/4101 no.sogni.familie/.WidgetJob
+      u0a217 tag=*job*r/no.sogni.familie/.WidgetJob
+      Source: uid=u0a217 user=0 pkg=no.sogni.familie
+      JobInfo:
+        Service: no.sogni.familie/.WidgetJob
+        Priority: 300 [DEFAULT]
+        Requires: charging=false batteryNotLow=false deviceIdle=false
+        Network type: NetworkRequest [ NONE id=0, [ Capabilities: INTERNET&TRUSTED&VALIDATED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10217 UnderlyingNetworks: Null] ]
+        Minimum latency: +1s500ms
+        Max execution delay: +20m1s500ms
+        Backoff: policy=1 initial=+1m0s0ms
+        Has early constraint
+        Has late constraint
+      Required constraints: TIMING_DELAY DEADLINE CONNECTIVITY FLEXIBILITY [0xd0200000]
+      Dynamic constraints:
+      Satisfied constraints: TIMING_DELAY CONNECTIVITY FLEXIBILITY DEVICE_NOT_DOZING BACKGROUND_NOT_RESTRICTED WITHIN_QUOTA [0x93600000]
+      Unsatisfied constraints: DEADLINE [0x40000000]
+      Num Required Flexible constraints: 0
+      Num Dropped Flexible constraints: 0
+      Constraint history:
+        -1m32s46ms = FLEXIBILITY [0x200000]
+        -1m32s46ms = CONNECTIVITY FLEXIBILITY [0x10200000]
+        -1m32s46ms = CONNECTIVITY FLEXIBILITY BACKGROUND_NOT_RESTRICTED [0x10600000]
+        -1m32s46ms = CONNECTIVITY FLEXIBILITY DEVICE_NOT_DOZING BACKGROUND_NOT_RESTRICTED [0x12600000]
+        -1m32s46ms = CONNECTIVITY FLEXIBILITY DEVICE_NOT_DOZING BACKGROUND_NOT_RESTRICTED WITHIN_QUOTA [0x13600000]
+        -1m30s547ms = TIMING_DELAY CONNECTIVITY FLEXIBILITY DEVICE_NOT_DOZING BACKGROUND_NOT_RESTRICTED WITHIN_QUOTA [0x93600000]
+      Uid: active
+      Implicit constraints:
+        readyNotDozing: true
+        readyNotRestrictedInBg: true
+        readyDeadlineSatisfied: false
+        readyComponentEnabled: true
+      Started with foreground flag: false
+      Network: 100
+      Standby bucket: ACTIVE
+      Enqueue time: -1m32s46ms
+      Run time: earliest=-1m30s547ms, latest=+18m29s453ms, original latest=+18m29s453ms
+      Cumulative execution time=+1s46ms
+
+
+
+Concurrency:
+  Configuration:
+    concurrency_limit=16 
+    concurrency_screen_off_adjustment_delay_ms=30000 
+    concurrency_pkg_concurrency_limit_ej=3 
+    concurrency_pkg_concurrency_limit_regular=8 
+    concurrency_enable_max_wait_time_bypass=true 
+    concurrency_max_wait_ui_ms=300000 
+    concurrency_max_wait_ej_ms=300000 
+    concurrency_max_wait_regular_ms=1800000 
+    
+    concurrency_max_total_screen_on_normal=12 
+    concurrency_min_ratio_top_screen_on_normal=4 
+    concurrency_max_ratio_top_screen_on_normal=12 
+    concurrency_min_ratio_fgs_screen_on_normal=2 
+    concurrency_max_ratio_fgs_screen_on_normal=12 
+    concurrency_min_ratio_ui_screen_on_normal=1 
+    concurrency_max_ratio_ui_screen_on_normal=12 
+    concurrency_min_ratio_ej_screen_on_normal=1 
+    concurrency_max_ratio_ej_screen_on_normal=12 
+    concurrency_min_ratio_bg_screen_on_normal=0 
+    concurrency_max_ratio_bg_screen_on_normal=6 
+    concurrency_min_ratio_bguser_screen_on_normal=0 
+    concurrency_max_ratio_bguser_screen_on_normal=3 
+    concurrency_min_ratio_bguser_screen_on_normal=0 
+    concurrency_max_ratio_bguser_screen_on_normal=2 
+    
+    concurrency_max_total_screen_on_moderate=8 
+    concurrency_min_ratio_top_screen_on_moderate=3 
+    concurrency_max_ratio_top_screen_on_moderate=8 
+    concurrency_min_ratio_fgs_screen_on_moderate=0 
+    concurrency_max_ratio_fgs_screen_on_moderate=8 
+    concurrency_min_ratio_ui_screen_on_moderate=0 
+    concurrency_max_ratio_ui_screen_on_moderate=8 
+    concurrency_min_ratio_ej_screen_on_moderate=0 
+    concurrency_max_ratio_ej_screen_on_moderate=8 
+    concurrency_min_ratio_bg_screen_on_moderate=0 
+    concurrency_max_ratio_bg_screen_on_moderate=3 
+    concurrency_min_ratio_bguser_screen_on_moderate=0 
+    concurrency_max_ratio_bguser_screen_on_moderate=1 
+    concurrency_min_ratio_bguser_screen_on_moderate=0 
+    concurrency_max_ratio_bguser_screen_on_moderate=1 
+    
+    concurrency_max_total_screen_on_low=6 
+    concurrency_min_ratio_top_screen_on_low=3 
+    concurrency_max_ratio_top_screen_on_low=6 
+    concurrency_min_ratio_fgs_screen_on_low=0 
+    concurrency_max_ratio_fgs_screen_on_low=6 
+    concurrency_min_ratio_ui_screen_on_low=0 
+    concurrency_max_ratio_ui_screen_on_low=6 
+    concurrency_min_ratio_ej_screen_on_low=0 
+    concurrency_max_ratio_ej_screen_on_low=6 
+    concurrency_min_ratio_bg_screen_on_low=0 
+    concurrency_max_ratio_bg_screen_on_low=2 
+    concurrency_min_ratio_bguser_screen_on_low=0 
+    concurrency_max_ratio_bguser_screen_on_low=1 
+    concurrency_min_ratio_bguser_screen_on_low=0 
+    concurrency_max_ratio_bguser_screen_on_low=1 
+    
+    concurrency_max_total_screen_on_critical=6 
+    concurrency_min_ratio_top_screen_on_critical=4 
+    concurrency_max_ratio_top_screen_on_critical=6 
+    concurrency_min_ratio_fgs_screen_on_critical=0 
+    concurrency_max_ratio_fgs_screen_on_critical=6 
+    concurrency_min_ratio_ui_screen_on_critical=0 
+    concurrency_max_ratio_ui_screen_on_critical=6 
+    concurrency_min_ratio_ej_screen_on_critical=0 
+    concurrency_max_ratio_ej_screen_on_critical=6 
+    concurrency_min_ratio_bg_screen_on_critical=0 
+    concurrency_max_ratio_bg_screen_on_critical=1 
+    concurrency_min_ratio_bguser_screen_on_critical=0 
+    concurrency_max_ratio_bguser_screen_on_critical=1 
+    concurrency_min_ratio_bguser_screen_on_critical=0 
+    concurrency_max_ratio_bguser_screen_on_critical=1 
+    
+    concurrency_max_total_screen_off_normal=16 
+    concurrency_min_ratio_top_screen_off_normal=4 
+    concurrency_max_ratio_top_screen_off_normal=16 
+    concurrency_min_ratio_fgs_screen_off_normal=3 
+    concurrency_max_ratio_fgs_screen_off_normal=16 
+    concurrency_min_ratio_ui_screen_off_normal=3 
+    concurrency_max_ratio_ui_screen_off_normal=16 
+    concurrency_min_ratio_ej_screen_off_normal=2 
+    concurrency_max_ratio_ej_screen_off_normal=16 
+    concurrency_min_ratio_bg_screen_off_normal=1 
+    concurrency_max_ratio_bg_screen_off_normal=9 
+    concurrency_min_ratio_bguser_screen_off_normal=0 
+    concurrency_max_ratio_bguser_screen_off_normal=3 
+    concurrency_min_ratio_bguser_screen_off_normal=0 
+    concurrency_max_ratio_bguser_screen_off_normal=3 
+    
+    concurrency_max_total_screen_off_moderate=14 
+    concurrency_min_ratio_top_screen_off_moderate=4 
+    concurrency_max_ratio_top_screen_off_moderate=14 
+    concurrency_min_ratio_fgs_screen_off_moderate=2 
+    concurrency_max_ratio_fgs_screen_off_moderate=14 
+    concurrency_min_ratio_ui_screen_off_moderate=2 
+    concurrency_max_ratio_ui_screen_off_moderate=14 
+    concurrency_min_ratio_ej_screen_off_moderate=2 
+    concurrency_max_ratio_ej_screen_off_moderate=14 
+    concurrency_min_ratio_bg_screen_off_moderate=1 
+    concurrency_max_ratio_bg_screen_off_moderate=7 
+    concurrency_min_ratio_bguser_screen_off_moderate=0 
+    concurrency_max_ratio_bguser_screen_off_moderate=1 
+    concurrency_min_ratio_bguser_screen_off_moderate=0 
+    concurrency_max_ratio_bguser_screen_off_moderate=1 
+    
+    concurrency_max_total_screen_off_low=9 
+    concurrency_min_ratio_top_screen_off_low=2 
+    concurrency_max_ratio_top_screen_off_low=9 
+    concurrency_min_ratio_fgs_screen_off_low=1 
+    concurrency_max_ratio_fgs_screen_off_low=9 
+    concurrency_min_ratio_ui_screen_off_low=1 
+    concurrency_max_ratio_ui_screen_off_low=9 
+    concurrency_min_ratio_ej_screen_off_low=0 
+    concurrency_max_ratio_ej_screen_off_low=9 
+    concurrency_min_ratio_bg_screen_off_low=0 
+    concurrency_max_ratio_bg_screen_off_low=2 
+    concurrency_min_ratio_bguser_screen_off_low=0 
+    concurrency_max_ratio_bguser_screen_off_low=1 
+    concurrency_min_ratio_bguser_screen_off_low=0 
+    concurrency_max_ratio_bguser_screen_off_low=1 
+    
+    concurrency_max_total_screen_off_critical=6 
+    concurrency_min_ratio_top_screen_off_critical=1 
+    concurrency_max_ratio_top_screen_off_critical=6 
+    concurrency_min_ratio_fgs_screen_off_critical=0 
+    concurrency_max_ratio_fgs_screen_off_critical=6 
+    concurrency_min_ratio_ui_screen_off_critical=0 
+    concurrency_max_ratio_ui_screen_off_critical=6 
+    concurrency_min_ratio_ej_screen_off_critical=0 
+    concurrency_max_ratio_ej_screen_off_critical=6 
+    concurrency_min_ratio_bg_screen_off_critical=0 
+    concurrency_max_ratio_bg_screen_off_critical=1 
+    concurrency_min_ratio_bguser_screen_off_critical=0 
+    concurrency_max_ratio_bguser_screen_off_critical=1 
+    concurrency_min_ratio_bguser_screen_off_critical=0 
+    concurrency_max_ratio_bguser_screen_off_critical=1 
+    
+  Screen state: current ON  effective ON
+  Last screen ON: 2027-01-01 21:44:37.006 (-4m13s996ms)
+  Last screen OFF: 2027-01-01 21:43:58.284 (-4m52s718ms)
+  
+  Current work counts: Config={tot=12 mins={1=4, 2=2, 4=1, 8=1, 16=0, 32=0, 64=0} maxs={1=12, 2=12, 4=12, 8=12, 16=6, 32=3, 64=2}}, act res={1=0, 2=0, 4=0, 8=0, 16=0, 32=0, 64=0}, Pending={16=0}, Running={16=0}, Staged={}, # unspecialized remaining=12
+  
+  mLastMemoryTrimLevel: 0
+  
+  Active Package stats:
+    PackageStats{0-com.android.devicelockcontroller#runEJ=0 #runReg=0 #stagedEJ=0 #stagedReg=0 }
+  
+  User Grace Period: {}
+  
+  Stats:
+    assignJobsToContexts: count=1510, total=5280.9ms, avg=3.497ms, max calls/s=304 max dur/s=1519.9ms max time=376.6ms
+    refreshSystemState: count=93, total=1030.6ms, avg=11.081ms, max calls/s=8 max dur/s=203.9ms max time=203.9ms
+
+PersistStats: FirstLoad: 0/0/0 LastSave: 1/0/0
+
