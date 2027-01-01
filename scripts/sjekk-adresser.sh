@@ -4,7 +4,7 @@
 set -u
 BASE="${1:-https://sogni-familie.pages.dev}"
 # Nøklene fra Play Console (appsignering). Nye Android-versjoner kan få en annen nøkkel enn eldre, så alle må ligge i assetlinks.json.
-FPS="E6:7A:0D:ED:60:37:F9:16:7E:B2:4A:4C:E6:43:3A:4D:61:CE:2D:4D:42:92:59:C0:23:13:04:83:B3:D5:90:8B 65:74:92:14:4B:31:EA:71:49:77:B3:2D:26:B3:D6:B5:5D:ED:44:80:79:55:8E:6E:69:10:83:08:6F:5A:9C:37"
+FPS="E6:7A:0D:ED:60:37:F9:16:7E:B2:4A:4C:E6:43:3A:4D:61:CE:2D:4D:42:92:59:C0:23:13:04:83:B3:D5:90:8B 65:74:92:14:4B:31:EA:71:49:77:B3:2D:26:B3:D6:B5:5D:ED:44:80:79:55:8E:6E:69:10:83:08:6F:5A:9C:37 AA:B5:14:04:32:A5:E9:64:24:A2:E7:D9:B5:38:9E:72:29:63:99:70:FD:9A:B1:8E:C3:43:12:02:CF:31:2E:04"
 feil=0
 ok(){ echo "OK    $*"; }
 # Google husker den gamle filen i opptil en time, så rett etter en publisering er dette bare en advarsel.
