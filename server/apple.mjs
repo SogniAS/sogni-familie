@@ -33,10 +33,12 @@ const STATUS = { 1: 'active', 2: 'expired', 3: 'billing', 4: 'grace', 5: 'revoke
 export async function lookup(env, transactionId, f = fetch) {
   if (!/^\d{1,20}$/.test(String(transactionId))) return null;
   const tok = await appleToken(env);
+  // Før appen er godkjent i App Store svarer ekte butikk 401 (ikke 404) for testkjøp, så da prøver vi sandkassen.
+  let err = null;
   for (const [envName, host] of Object.entries(HOSTS)) {
     const r = await f(`${host}/inApps/v1/subscriptions/${transactionId}`, { headers: { authorization: `Bearer ${tok}` } });
     if (r.status === 404) continue;
-    if (!r.ok) throw new Error('apple_' + r.status);
+    if (!r.ok) { err = err || new Error('apple_' + r.status); continue; }
     const d = await r.json();
     if (d.bundleId && d.bundleId !== BUNDLE_ID) return null;
     let best = null;
@@ -56,6 +58,7 @@ export async function lookup(env, transactionId, f = fetch) {
     }
     return best;
   }
+  if (err) throw err;
   return null;
 }
 
@@ -116,7 +119,7 @@ export async function check(env, deps = {}) {
   }
   const db = await f(`${sbBase(env)}/rest/v1/store_subs?select=original_tx&limit=1`, { headers: sbHead(env) }).catch(() => null);
   out.tabell = db ? db.status : 'feil';
-  out.ok = out.Production !== 401 && out.Sandbox !== 401 && out.tabell === 200;
+  out.ok = out.Sandbox !== 401 && out.tabell === 200;   // ekte butikk svarer 401 til appen er godkjent i App Store
   return json(out);
 }
 
